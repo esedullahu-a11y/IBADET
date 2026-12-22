@@ -196,9 +196,27 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                     AllahDhikrWidgetProvider.refreshAll(context)
                 }
                 refreshWidgetActionLists()
-            }
+            },
+            onBack = { selectedSection = null }
         )
     } else when {
+        selectedSection == "Widget İşlem Geçmişi" -> WidgetApprovalScreen(
+            pending = emptyList(),
+            history = widgetActionHistory,
+            onApprove = {},
+            onReject = {},
+            onUndo = { action ->
+                val values = WidgetActionStore.rollback(context, action.id)
+                if (values != null && action.operation.startsWith("ZIKIR_")) {
+                    val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+                    zikirPrefs.edit().putInt("dhikr_" + action.item, values.first.toIntOrNull() ?: 0).apply()
+                    WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
+                    AllahDhikrWidgetProvider.refreshAll(context)
+                }
+                refreshWidgetActionLists()
+            },
+            onBack = { selectedSection = null }
+        )
         selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { selectedSection = null }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
@@ -510,6 +528,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         item { SectionCard("Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
         item { SectionCard("Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
         item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
+        item { SectionCard("Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
         item {
             Text(
                 "Vakitler konumuna göre hesaplanır. Konum izni verilmeden gerçek vakit gösterilmez.",
@@ -1070,14 +1089,19 @@ private fun WidgetApprovalScreen(
     history: List<PendingWidgetAction>,
     onApprove: (PendingWidgetAction) -> Unit,
     onReject: (PendingWidgetAction) -> Unit,
-    onUndo: (PendingWidgetAction) -> Unit
+    onUndo: (PendingWidgetAction) -> Unit,
+    onBack: () -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("WIDGET İŞLEM ONAYI", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("Widget üzerinden gelen işlemler ana kayda uygulanmadan önce onayını bekliyor.", color = Muted, fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp))
+            Text(if (pending.isNotEmpty()) "WIDGET İŞLEM ONAYI" else "WIDGET İŞLEM GEÇMİŞİ", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(if (pending.isNotEmpty()) "Widget üzerinden gelen işlemler ana kayda uygulanmadan önce onayını bekliyor." else "Onayladığın ve reddettiğin işlemler burada saklanır.", color = Muted, fontSize = 13.sp)
+        if (pending.isEmpty()) Text("Bekleyen işlem yok.", color = Muted, fontSize = 12.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
             items(pending.size) { index ->
                 val action = pending[index]
