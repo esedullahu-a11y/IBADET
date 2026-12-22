@@ -54,6 +54,25 @@ class LocalBackupManagerTest {
     }
 
     @Test
+    fun restoreCanRecreateCustomSectionPreferencesOnANewInstall() {
+        val sectionName = "ibadet_feature_Yeni Bölüm"
+        val backup = JSONObject()
+            .put("format", "IBADET_BACKUP")
+            .put("version", 1)
+            .put(
+                "preferences",
+                JSONObject().put(sectionName, JSONObject().put("saved_entry", "korunmuş kayıt"))
+            )
+            .toString()
+
+        LocalBackupManager.restoreBackup(context, backup)
+
+        val restored = context.getSharedPreferences(sectionName, 0)
+        assertEquals("korunmuş kayıt", restored.getString("saved_entry", null))
+        restored.edit().clear().commit()
+    }
+
+    @Test
     fun restoreRejectsFilesThatAreNotIbadetBackupsWithoutChangingPreferences() {
         val prefs = context.getSharedPreferences("ibadet_heading_appearance", 0)
         prefs.edit().putString("mode_Namazlarım", "text").commit()
