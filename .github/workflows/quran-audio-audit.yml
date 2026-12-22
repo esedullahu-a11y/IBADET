@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: quran-audio-full-audit
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
@@ -28,7 +28,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 20 ses kaynağının 114 suredeki tüm ayet kayıtlarını denetle
+      - name: 30 ses kaynağının 114 suredeki tüm ayet kayıtlarını denetle
         run: python scripts/quran_audio_audit.py
       - name: Ayrıntılı CSV raporunu sakla
         if: always()
