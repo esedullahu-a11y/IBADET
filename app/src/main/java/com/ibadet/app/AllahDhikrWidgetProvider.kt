@@ -11,15 +11,17 @@ import android.widget.RemoteViews
 class AllahDhikrWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        val operation = when (intent.action) {
-            ACTION_PLUS -> "ZIKIR_PLUS"
-            ACTION_MINUS -> "ZIKIR_MINUS"
-            else -> return
-        }
         val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
+        val section = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_section", "Zikirlerim") ?: "Zikirlerim" else "Zikirlerim"
         val item = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_item", "Allah") ?: "Allah" else "Allah"
-        WidgetActionStore.enqueue(context, "Zikirlerim", operation, item)
+        val operation = when (intent.action) {
+            ACTION_PLUS -> if (section == "Zikirlerim") "ZIKIR_PLUS" else "TRACK_PLUS"
+            ACTION_MINUS -> if (section == "Zikirlerim") "ZIKIR_MINUS" else "TRACK_MINUS"
+            else -> return
+        }
+        if (section !in setOf("Zikirlerim", "Namazlarım", "Hatimlerim", "Oruçlarım")) return
+        WidgetActionStore.enqueue(context, section, operation, item)
         val open = Intent(context, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_OPEN_SECTION, "Zikirlerim")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -72,7 +74,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 13f else if (compact) 17f else 22f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 11f else if (compact) 14f else 19f) * scale * imageScale)
             views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
-            views.setViewVisibility(R.id.allah_widget_controls, if (section == "Zikirlerim" && !compact) android.view.View.VISIBLE else android.view.View.GONE)
+            val supportsCounter = section in setOf("Zikirlerim", "Namazlarım", "Hatimlerim", "Oruçlarım")
+            views.setViewVisibility(R.id.allah_widget_controls, if (supportsCounter && !compact) android.view.View.VISIBLE else android.view.View.GONE)
             views.setTextViewText(R.id.allah_widget_count, widgetSummary(context, section, item, count))
             val pendingCount = WidgetActionStore.pending(context).size
             views.setTextViewText(R.id.allah_widget_title, if (pendingCount > 0) "İBADET • $pendingCount ONAY BEKLİYOR" else "ﷲ • İBADET ZİKİR WIDGET'I")
