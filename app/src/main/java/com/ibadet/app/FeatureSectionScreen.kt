@@ -87,6 +87,9 @@ fun FeatureSectionScreen(
             dhikrCounts = dhikrNames.associateWith { ALLAH_DHIKR_BASELINE }
         }
     }
+    LaunchedEffect(dhikrCounts) {
+        if (title == "Zikirlerim") AllahDhikrWidgetProvider.refreshAll(context)
+    }
     var voiceStatus by remember { mutableStateOf("Sesli sayım için cihazda Türkçe çevrimdışı konuşma hizmeti gerekir.") }
     var voiceListening by remember { mutableStateOf(false) }
     var hasMicPermission by remember {
