@@ -24,6 +24,18 @@ data class WidgetActionDecision(
     val timestamp: Long
 )
 
+internal fun widgetCounterValueAfterUndo(current: Int, before: Int, after: Int, operation: String): Int {
+    if (current == after) return before
+    return when (operation) {
+        "ZIKIR_PLUS", "COUNTER_PLUS" -> (current - 1).coerceAtLeast(0)
+        "ZIKIR_MINUS", "COUNTER_MINUS" -> current + 1
+        else -> current
+    }
+}
+
+internal fun widgetTrackValueAfterUndo(currentPresent: Boolean, beforePresent: Boolean, afterPresent: Boolean): Boolean? =
+    if (currentPresent == afterPresent) beforePresent else null
+
 object WidgetActionStore {
     private const val PREFS = "ibadet_widget_actions"
     private const val KEY_IDS = "pending_ids"
@@ -103,9 +115,19 @@ object WidgetActionStore {
     fun decide(context: Context, id: String, decision: String) {
         require(decision in setOf("ONAYLANDI", "REDDEDILDI", "GERI_ALINDI"))
         synchronized(lock) {
+            val action = readAction(context, id) ?: error("Widget işlemi bulunamadı.")
+            val p = prefs(context)
+            when (decision) {
+                "ONAYLANDI", "REDDEDILDI" -> require(action.decision == "BEKLIYOR") {
+                    "Bu widget işlemi daha önce karara bağlanmış."
+                }
+                "GERI_ALINDI" -> require(action.applied && action.decision == "ONAYLANDI") {
+                    "Yalnızca uygulanmış ve onaylanmış işlem geri alınabilir."
+                }
+            }
             val now = System.currentTimeMillis()
             if (decision == "GERI_ALINDI") {
-                prefs(context).edit().putBoolean("action_${id}_applied", false).apply()
+                p.edit().putBoolean("action_${id}_applied", false).apply()
             }
             recordDecision(context, id, decision, now)
         }
@@ -126,6 +148,8 @@ object WidgetActionStore {
     fun markApplied(context: Context, id: String, beforeValue: String, afterValue: String, recordKey: String = "") {
         synchronized(lock) {
             val p = prefs(context)
+            val action = readAction(context, id) ?: error("Widget işlemi bulunamadı.")
+            require(action.decision == "BEKLIYOR") { "Widget işlemi zaten karara bağlanmış." }
             p.edit()
                 .putString("action_${id}_before", beforeValue)
                 .putString("action_${id}_after", afterValue)
