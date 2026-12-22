@@ -182,6 +182,7 @@ fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
         val next = value.coerceAtLeast(0)
         counts = counts + (entry.name to next)
         prefs.edit().putInt("dhikr_" + entry.name, next).apply()
+        if (entry.name == "Allah") AllahDhikrWidgetProvider.refreshAll(context)
     }
     fun normalize(value: String): String = value.lowercase(Locale("tr","TR"))
         .replace("ı","i").replace("â","a").replace("î","i").replace("û","u").replace("ü","u").replace("ö","o").replace("ş","s").replace("ç","c").replace("ğ","g")
