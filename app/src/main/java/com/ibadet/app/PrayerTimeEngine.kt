@@ -47,13 +47,14 @@ object PrayerTimeEngine {
         latitude: Double,
         longitude: Double,
         zoneId: ZoneId = ZoneId.systemDefault(),
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        madhab: Madhab = Madhab.HANAFI
     ): PrayerDashboardState {
         val now = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
         val today = now.toLocalDate()
         val tomorrow = today.plusDays(1)
         val coordinates = Coordinates(latitude, longitude)
-        val parameters = CalculationMethod.TURKEY.parameters.copy(madhab = Madhab.HANAFI)
+        val parameters = CalculationMethod.TURKEY.parameters.copy(madhab = madhab)
 
         fun timesFor(date: LocalDate): List<Long> {
             val components = DateComponents(date.year, date.monthValue, date.dayOfMonth)
