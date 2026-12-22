@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.text.SimpleDateFormat
@@ -179,7 +180,7 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
         Card(shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AndroidView(
-                    modifier = Modifier.fillMaxWidth().height(220.dp).background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxWidth().height(220.dp).background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(12.dp)).testTag("live-broadcast-webview"),
                     factory = { ctx ->
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = true
