@@ -45,15 +45,22 @@ object WidgetActionStore {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun recordDecision(context: Context, id: String, decision: String, timestamp: Long) {
-        val p = prefs(context)
-        val audit = p.getStringSet(KEY_AUDIT, emptySet())?.toMutableSet() ?: mutableSetOf()
+    private fun appendDecision(
+        editor: android.content.SharedPreferences.Editor,
+        existingAudit: Set<String>,
+        id: String,
+        decision: String,
+        timestamp: Long
+    ) {
+        val audit = existingAudit.toMutableSet()
         audit.add("$timestamp|$id|$decision")
-        p.edit()
-            .putStringSet(KEY_AUDIT, audit.toSet())
+        editor.putStringSet(KEY_AUDIT, audit.toSet())
             .putLong("action_${id}_decision_at", timestamp)
             .putString("action_${id}_decision", decision)
-            .apply()
+    }
+
+    private fun persist(editor: android.content.SharedPreferences.Editor) {
+        check(editor.commit()) { "Widget işlem kaydı diske yazılamadı." }
     }
 
     fun enqueue(context: Context, section: String, operation: String, item: String = ""): String =
@@ -62,15 +69,17 @@ object WidgetActionStore {
             val p = prefs(context)
             val ids = p.getStringSet(KEY_IDS, emptySet())?.toMutableSet() ?: mutableSetOf()
             ids.add(id)
-            p.edit()
+            val now = System.currentTimeMillis()
+            val editor = p.edit()
                 .putStringSet(KEY_IDS, ids.toSet())
                 .putString("action_${id}_section", section)
                 .putString("action_${id}_operation", operation)
                 .putString("action_${id}_item", item)
-                .putLong("action_${id}_created", System.currentTimeMillis())
+                .putLong("action_${id}_created", now)
                 .putLong("action_${id}_decision_at", 0L)
                 .putString("action_${id}_decision", "BEKLIYOR")
-                .apply()
+            appendDecision(editor, p.getStringSet(KEY_AUDIT, emptySet()).orEmpty(), id, "BEKLIYOR", now)
+            persist(editor)
             id
         }
 
@@ -126,10 +135,10 @@ object WidgetActionStore {
                 }
             }
             val now = System.currentTimeMillis()
-            if (decision == "GERI_ALINDI") {
-                p.edit().putBoolean("action_${id}_applied", false).apply()
-            }
-            recordDecision(context, id, decision, now)
+            val editor = p.edit()
+            if (decision == "GERI_ALINDI") editor.putBoolean("action_${id}_applied", false)
+            appendDecision(editor, p.getStringSet(KEY_AUDIT, emptySet()).orEmpty(), id, decision, now)
+            persist(editor)
         }
     }
 
@@ -140,7 +149,11 @@ object WidgetActionStore {
                 "Yalnızca reddedilen veya geri alınan işlem yeniden değerlendirilebilir."
             }
             require(!action.applied) { "Uygulanmış işlem önce geri alınmalıdır." }
-            recordDecision(context, id, "BEKLIYOR", System.currentTimeMillis())
+            val p = prefs(context)
+            val now = System.currentTimeMillis()
+            val editor = p.edit()
+            appendDecision(editor, p.getStringSet(KEY_AUDIT, emptySet()).orEmpty(), id, "BEKLIYOR", now)
+            persist(editor)
         }
     }
 
@@ -151,13 +164,14 @@ object WidgetActionStore {
             val p = prefs(context)
             val action = readAction(context, id) ?: error("Widget işlemi bulunamadı.")
             require(action.decision == "BEKLIYOR") { "Widget işlemi zaten karara bağlanmış." }
-            p.edit()
+            val now = System.currentTimeMillis()
+            val editor = p.edit()
                 .putString("action_${id}_before", beforeValue)
                 .putString("action_${id}_after", afterValue)
                 .putString("action_${id}_record_key", recordKey)
                 .putBoolean("action_${id}_applied", true)
-                .apply()
-            recordDecision(context, id, "ONAYLANDI", System.currentTimeMillis())
+            appendDecision(editor, p.getStringSet(KEY_AUDIT, emptySet()).orEmpty(), id, "ONAYLANDI", now)
+            persist(editor)
         }
     }
 
