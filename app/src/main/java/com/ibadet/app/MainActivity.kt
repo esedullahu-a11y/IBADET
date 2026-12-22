@@ -81,6 +81,10 @@ private val appThemes = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_SECTION = "com.ibadet.app.extra.OPEN_SECTION"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -123,7 +127,8 @@ class MainActivity : ComponentActivity() {
                                 themeId = it
                                 preferences.edit().putString("theme_id", it).apply()
                                 PrayerWidgetProvider.refreshAll(applicationContext)
-                            }
+                            },
+                            initialSection = intent.getStringExtra(EXTRA_OPEN_SECTION)
                         )
                     }
                 }
@@ -133,8 +138,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit) {
-    var selectedSection by remember { mutableStateOf<String?>(null) }
+private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit, initialSection: String? = null) {
+    var selectedSection by remember { mutableStateOf(initialSection) }
     var page by remember { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     var completed by remember { mutableStateOf(preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()) }
@@ -541,6 +546,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             ).toMap()
         )
     }
+    var widgetShowSections by remember { mutableStateOf(appPreferences.getBoolean("widget_show_app_sections", true)) }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -703,6 +709,29 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
             }
             Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    widgetShowSections = !widgetShowSections
+                    appPreferences.edit().putBoolean("widget_show_app_sections", widgetShowSections).apply()
+                    PrayerWidgetProvider.refreshAll(context)
+                }.padding(vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Uygulama sekmelerini widget'ta göster", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Widget üzerinden tüm ana bölümlere geçiş kısayolları.", color = Muted, fontSize = 11.sp)
+                }
+                Switch(
+                    checked = widgetShowSections,
+                    onCheckedChange = {
+                        widgetShowSections = it
+                        appPreferences.edit().putBoolean("widget_show_app_sections", it).apply()
+                        PrayerWidgetProvider.refreshAll(context)
+                    }
+                )
+            }
         }
         item {
             Spacer(Modifier.height(10.dp))
