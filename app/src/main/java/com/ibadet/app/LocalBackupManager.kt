@@ -39,7 +39,7 @@ object LocalBackupManager {
             val values = JSONObject()
             source.all.forEach { (key, value) ->
                 when (value) {
-                    is Set<*> -> values.put(key, JSONArray(value.filterIsInstance<String>()))
+                    is Set<*> -> values.put(key, JSONArray(value.filterIsInstance<String>().toSet()))
                     null -> values.put(key, JSONObject.NULL)
                     else -> values.put(key, value)
                 }
