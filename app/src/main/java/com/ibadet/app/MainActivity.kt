@@ -851,8 +851,11 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 val data = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                     ?: error("Yedek dosyası okunamadı.")
                 LocalBackupManager.restoreBackup(context, data)
+                PrayerAlarmScheduler.schedule(context)
+                PrayerWidgetProvider.refreshAll(context)
+                AllahDhikrWidgetProvider.refreshAll(context)
             }.onSuccess {
-                Toast.makeText(context, "Yedek geri yüklendi. Yeni ayarların uygulanması için uygulamayı yeniden aç.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Yedek geri yüklendi. Görünüm değişiklikleri için uygulamayı yeniden aç.", Toast.LENGTH_LONG).show()
                 onBack()
             }.onFailure {
                 Toast.makeText(context, "Geri yükleme başarısız: ${it.message}", Toast.LENGTH_LONG).show()
