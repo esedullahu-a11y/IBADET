@@ -110,7 +110,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             return when (section) {
                 "Zikirlerim" -> numberFormat.format(zikirCount)
                 "Namazlarım", "Hatimlerim", "Oruçlarım" -> {
-                    val count = completed.count { it.startsWith("$section:") || (section == "Namazlarım" && it.startsWith("Namazlarım •")) }
+                    val prefix = if (section == "Namazlarım" && item != "Genel") "Namazlarım • $item:" else "$section:"
+                    val count = completed.count { it.startsWith(prefix) || (section == "Namazlarım" && item == "Genel" && it.startsWith("Namazlarım:")) }
                     val target = if (section == "Hatimlerim") " / 604" else ""
                     "Tamamlanan: ${numberFormat.format(count)}$target"
                 }
