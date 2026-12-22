@@ -193,6 +193,7 @@ fun FeatureSectionScreen(
         val next = historyEntries.filterNot { it == entry }
         historyEntries = next
         historyPrefs.edit().putStringSet("entries", next.toSet()).apply()
+        AllahDhikrWidgetProvider.refreshAll(context)
     }
     val todayLabel = remember(title) {
         SimpleDateFormat("EEEE, d MMMM yyyy", Locale("tr", "TR")).format(Date())
