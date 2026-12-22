@@ -93,6 +93,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             }
             val sectionPending = PendingIntent.getActivity(context, id + 7000, sectionOpen, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             views.setOnClickPendingIntent(R.id.allah_widget_root, sectionPending)
+            views.setOnClickPendingIntent(R.id.allah_widget_name, configurePending)
             views.setOnClickPendingIntent(R.id.allah_widget_plus, actionIntent(context, ACTION_PLUS, id + 7100, id))
             views.setOnClickPendingIntent(R.id.allah_widget_minus, actionIntent(context, ACTION_MINUS, id + 7200, id))
             val configure = Intent(context, ProgressWidgetConfigureActivity::class.java).apply {
