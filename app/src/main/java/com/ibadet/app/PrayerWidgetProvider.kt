@@ -92,7 +92,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 R.id.widget_status to 9f
             )
             widgetTextSizes.forEach { (viewId, baseSize) ->
-                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, baseSize * textScale)
+                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, baseSize * textScale * imageScale)
             }
             val palette = when (themeId) {
                 "mint" -> intArrayOf(Color.parseColor("#F1F8F6"), Color.WHITE, Color.parseColor("#318878"), Color.parseColor("#71847E"))
