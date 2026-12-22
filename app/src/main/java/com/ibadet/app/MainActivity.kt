@@ -332,7 +332,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
         selectedSection == "Allah" -> AllahNamesScreen(context, initialItem) { selectedSection = null }
         selectedSection == "Canlı Yayın" -> LiveBroadcastScreen { selectedSection = null }
-        selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim", onBack = { selectedSection = null })
+        selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim", initialItem = initialItem, onBack = { selectedSection = null })
         selectedSection == "Geçmişlerim" -> FeatureSectionScreen(
             context = context,
             title = "Geçmişlerim",
