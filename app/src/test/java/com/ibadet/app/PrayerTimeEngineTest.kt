@@ -53,7 +53,8 @@ class PrayerTimeEngineTest {
         assertEquals(3, kerahat.size)
         assertTrue(kerahat.all { it.timeText.contains(" – ") })
         assertTrue(kerahat.all { (it.endMillis!! - it.startMillis!!) == 60L * 60_000L })
-        assertEquals("—", entries.first { it.name == "KABİR NUR" }.timeText)
+        assertEquals("UYUMADAN ÖNCE", entries.first { it.name == "KABİR NUR" }.timeText)
+        assertTrue(entries.none { it.name == "GÜNEŞ" })
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 20L * 60_000L), entries.first { it.name == "İŞRAK" }.timeText)
         assertEquals(
             PrayerTimeEngine.formatClock(state.maghribMillis) + " – " + PrayerTimeEngine.formatClock(state.ishaMillis),
