@@ -74,6 +74,13 @@ object WidgetActionStore {
         prefs(context).edit().putString("action_${id}_decision", decision).apply()
     }
 
+    fun reopen(context: Context, id: String) {
+        prefs(context).edit()
+            .putBoolean("action_${id}_applied", false)
+            .putString("action_${id}_decision", "BEKLIYOR")
+            .apply()
+    }
+
     fun action(context: Context, id: String): PendingWidgetAction? {
         val p = prefs(context)
         val section = p.getString("action_${id}_section", null) ?: return null
