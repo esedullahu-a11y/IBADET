@@ -53,6 +53,13 @@ internal fun pruneDeletedNoteRecords(records: Set<String>, now: Long): Set<Strin
             deletedNoteEntry(record).isNotBlank()
     }
 
+internal fun historyUndoRestoredState(currentPresent: Boolean, action: String): Boolean? =
+    when (action) {
+        "Tamamlandı" -> if (currentPresent) false else null
+        "İşaret kaldırıldı" -> if (!currentPresent) true else null
+        else -> null
+    }
+
 @Composable
 fun FeatureSectionScreen(
     context: Context,
@@ -168,15 +175,21 @@ fun FeatureSectionScreen(
         val number = parts.getOrNull(parts.lastIndex - 1)?.toIntOrNull()
         val action = parts.lastOrNull()
         val section = if (parts.size >= 3) parts.dropLast(2).joinToString(" • ") else ""
-        if (parts.size >= 3 && number != null && action != null && section.isNotBlank()) {
-            val trackingPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
-            val completed = trackingPrefs.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
-            val key = "$section:$number"
-            if (action == "Tamamlandı") completed.remove(key)
-            else if (action == "İşaret kaldırıldı") completed.add(key)
-            trackingPrefs.edit().putStringSet("completed", completed.toSet()).apply()
-            onDataChanged()
+        if (parts.size < 3 || number == null || action == null || section.isBlank()) {
+            Toast.makeText(context, "Bu geçmiş kaydı güvenli biçimde geri alınamıyor.", Toast.LENGTH_LONG).show()
+            return
         }
+        val trackingPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+        val completed = trackingPrefs.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
+        val key = "$section:$number"
+        val restoredState = historyUndoRestoredState(key in completed, action)
+        if (restoredState == null) {
+            Toast.makeText(context, "Bu kayıt sonradan değiştirildi. Başka bir işlemin üzerine yazmamak için geri alma uygulanmadı.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (restoredState) completed.add(key) else completed.remove(key)
+        trackingPrefs.edit().putStringSet("completed", completed.toSet()).apply()
+        onDataChanged()
         val next = historyEntries.filterNot { it == entry }
         historyEntries = next
         historyPrefs.edit().putStringSet("entries", next.toSet()).apply()
