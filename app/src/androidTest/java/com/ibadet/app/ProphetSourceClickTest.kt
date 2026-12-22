@@ -84,16 +84,22 @@ class ProphetSourceClickTest {
     fun everyProphetSourceButtonLaunchesItsExpectedUrl() {
         compose.onNodeWithText("Peygamberlerimiz").performScrollTo().performClick()
 
+        val expandedProfiles = mutableSetOf<String>()
         cases.forEach { source ->
-            compose.onNodeWithText(source.profile, useUnmergedTree = true)
-                .performScrollTo()
-                .performClick()
+            if (expandedProfiles.add(source.profile)) {
+                compose.onNodeWithText(source.profile, useUnmergedTree = true)
+                    .performScrollTo()
+                    .performClick()
+            }
 
             compose.onNodeWithText("↗ " + source.label, useUnmergedTree = true)
                 .performScrollTo()
                 .performClick()
 
-            intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(source.url)))
+            intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(source.url)), org.hamcrest.Matchers.times(1))
+            Intents.release()
+            Intents.init()
+            intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_OK, null))
         }
     }
 }
