@@ -61,10 +61,11 @@ object PrayerTimeEngine {
             )
         }
 
+        val yesterdayIsha = timesFor(today.minusDays(1)).last()
         val todayTimes = timesFor(today)
         val tomorrowFajr = timesFor(tomorrow).first()
-        val allTimes = todayTimes + tomorrowFajr
-        val allLabels = labels + "Sabah"
+        val allTimes = listOf(yesterdayIsha) + todayTimes + tomorrowFajr
+        val allLabels = listOf("Yatsı") + labels + "Sabah"
         val nextIndex = allTimes.indexOfFirst { it > nowMillis }.let { if (it < 0) allTimes.lastIndex else it }
         val currentIndex = (nextIndex - 1).coerceAtLeast(0)
         val endIndex = (currentIndex + 1).coerceAtMost(allTimes.lastIndex)
