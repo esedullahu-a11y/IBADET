@@ -13,22 +13,29 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 
+internal val widgetConfigSections = listOf(
+    "Vakitler", "Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim",
+    "Kur’an-ı Kerim", "Peygamberlerimiz", "Allah", "Canlı Yayın",
+    "Notlarım", "Geçmişlerim", "Ramazanlarım",
+    "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım"
+)
+
+internal val widgetPrayerCategories = listOf(
+    "Genel", "Farz • Sabah", "Farz • Öğlen", "Farz • İkindi", "Farz • Akşam", "Farz • Yatsı",
+    "Sünnet • Sabah", "Sünnet • Öğlen ilk", "Sünnet • Öğlen son", "Sünnet • İkindi",
+    "Sünnet • Akşam", "Sünnet • Yatsı ilk", "Sünnet • Yatsı son",
+    "Nafile • Vitir", "Nafile • Cuma", "Nafile • Şükür", "Nafile • İşrak", "Nafile • Seher",
+    "Nafile • Kadir", "Nafile • Miraç", "Nafile • Berat", "Nafile • Evvabin",
+    "Nafile • Mevlid", "Nafile • Regaip", "Nafile • Teheccüd", "Nafile • Kabir Nur",
+    "Nafile • Ramazan", "Nafile • Bayram"
+)
+
+internal fun widgetPrayerCategoryForItem(item: String): String =
+    widgetPrayerCategories.firstOrNull { it == item } ?: "Genel"
+
 class ProgressWidgetConfigureActivity : Activity() {
-    private val sections = listOf(
-        "Vakitler", "Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim",
-        "Kur’an-ı Kerim", "Peygamberlerimiz", "Allah", "Canlı Yayın",
-        "Notlarım", "Geçmişlerim", "Ramazanlarım",
-        "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım"
-    )
-    private val prayerCategories = listOf(
-        "Genel", "Farz • Sabah", "Farz • Öğlen", "Farz • İkindi", "Farz • Akşam", "Farz • Yatsı",
-        "Sünnet • Sabah", "Sünnet • Öğlen ilk", "Sünnet • Öğlen son", "Sünnet • İkindi",
-        "Sünnet • Akşam", "Sünnet • Yatsı ilk", "Sünnet • Yatsı son",
-        "Nafile • Vitir", "Nafile • Cuma", "Nafile • Şükür", "Nafile • İşrak", "Nafile • Seher",
-        "Nafile • Kadir", "Nafile • Miraç", "Nafile • Berat", "Nafile • Evvabin",
-        "Nafile • Mevlid", "Nafile • Regaip", "Nafile • Teheccüd", "Nafile • Kabir Nur",
-        "Nafile • Ramazan", "Nafile • Bayram"
-    )
+    private val sections = widgetConfigSections
+    private val prayerCategories = widgetPrayerCategories
 
     private fun itemsFor(section: String): List<String> = when (section) {
         "Namazlarım" -> prayerCategories
