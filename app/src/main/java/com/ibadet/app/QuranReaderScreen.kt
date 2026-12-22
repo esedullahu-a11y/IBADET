@@ -250,7 +250,12 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             audioPlayer = null
             playingVerse = null
             isAudioPaused = false
-            audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
+            if (allowFallback && sourceFolder != DEFAULT_QURAN_AUDIO_FOLDER) {
+                audioStatus = "Seçilen kârî kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
+                playVerseAudio(globalIndex, verseKey, DEFAULT_QURAN_AUDIO_FOLDER, false)
+            } else {
+                audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
+            }
         }
     }
 
