@@ -17,7 +17,9 @@ data class PrayerDisplayItem(
     val name: String,
     val timeText: String,
     val detailText: String = "",
-    val isKerahat: Boolean = false
+    val isKerahat: Boolean = false,
+    val startMillis: Long? = null,
+    val endMillis: Long? = null
 )
 
 data class PrayerDashboardState(
@@ -122,7 +124,9 @@ object PrayerTimeEngine {
                 name = name,
                 timeText = formatClock(start) + " – " + formatClock(end),
                 detailText = detail,
-                isKerahat = true
+                isKerahat = true,
+                startMillis = start,
+                endMillis = end
             )
         }
 
