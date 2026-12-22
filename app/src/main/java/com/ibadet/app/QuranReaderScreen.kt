@@ -235,9 +235,10 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 if (audioPlayer === failed) audioPlayer = null
                 if (playingVerse == verseKey) playingVerse = null
                 isAudioPaused = false
-                if (allowFallback && sourceFolder != DEFAULT_QURAN_AUDIO_FOLDER) {
+                val fallbackFolder = quranAudioFallbackFolder(sourceFolder, allowFallback)
+                if (fallbackFolder != null) {
                     audioStatus = "Seçilen kârî kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
-                    playVerseAudio(globalIndex, verseKey, DEFAULT_QURAN_AUDIO_FOLDER, false)
+                    playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
                 } else {
                     audioStatus = "Ses açılamadı. İnternet bağlantısını veya ses kaynağını kontrol et."
                 }
@@ -250,9 +251,10 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             audioPlayer = null
             playingVerse = null
             isAudioPaused = false
-            if (allowFallback && sourceFolder != DEFAULT_QURAN_AUDIO_FOLDER) {
+            val fallbackFolder = quranAudioFallbackFolder(sourceFolder, allowFallback)
+            if (fallbackFolder != null) {
                 audioStatus = "Seçilen kârî kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
-                playVerseAudio(globalIndex, verseKey, DEFAULT_QURAN_AUDIO_FOLDER, false)
+                playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
             } else {
                 audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
             }
