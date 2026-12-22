@@ -132,19 +132,34 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
                 }
                 "Notlarım" -> {
                     val p = context.getSharedPreferences("ibadet_feature_Notlarım", Context.MODE_PRIVATE)
-                    "Not: ${p.getStringSet("items", emptySet()).orEmpty().size}"
+                    val latest = p.getStringSet("items", emptySet()).orEmpty()
+                        .maxByOrNull { it.substringBefore("|").toLongOrNull() ?: 0L }
+                    if (latest == null) "Henüz not yok" else "Son not: ${latest.substringAfter("|", latest).take(42)}"
                 }
                 "Geçmişlerim" -> {
                     val p = context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
                     "Kayıt: ${p.getStringSet("entries", emptySet()).orEmpty().size}"
                 }
-                "Vakitler" -> "Vakitleri görüntüle"
-                "Kur’an-ı Kerim" -> "Kur’an'ı aç"
-                "Peygamberlerimiz" -> "Peygamberleri görüntüle"
+                "Vakitler" -> "17 vakit • 3 kerahat"
+                "Kur’an-ı Kerim" -> {
+                    val quran = context.getSharedPreferences("ibadet_quran", Context.MODE_PRIVATE)
+                    val location = quran.getString("last_location", "Sayfalar:1") ?: "Sayfalar:1"
+                    "Kaldığın yer: ${location.replace(":", " ")}"
+                }
+                "Peygamberlerimiz" -> "Peygamberlerin hayatı ve kıssaları"
                 "Allah" -> "Esmaü'l-Hüsna"
                 "Canlı Yayın" -> "Mekke • Medine"
-                "Takvimim" -> "Takvimi aç"
-                "Ayarlarım" -> "Ayarları aç"
+                "Takvimim" -> {
+                    val today = java.time.LocalDate.now()
+                    val gregorian = today.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM", java.util.Locale("tr", "TR")))
+                    val hijri = java.time.chrono.HijrahDate.now()
+                    "$gregorian • Hicrî ${hijri.get(java.time.temporal.ChronoField.DAY_OF_MONTH)}/${hijri.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)}"
+                }
+                "Ayarlarım" -> {
+                    val theme = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+                        .getString("theme_id", "emerald") ?: "emerald"
+                    "Tema: $theme"
+                }
                 else -> "Bölümü açmak için dokun"
             }
         }
