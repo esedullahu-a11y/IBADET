@@ -232,8 +232,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         }
     }
 
-    fun undoWidgetAction(action: PendingWidgetAction) {
-        val values = WidgetActionStore.rollback(context, action.id) ?: return
+    fun undoWidgetAction(action: PendingWidgetAction): Boolean {
+        val values = WidgetActionStore.rollback(context, action.id) ?: return false
         if (action.operation.startsWith("ZIKIR_")) {
             val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
             val key = "dhikr_" + action.item
@@ -260,15 +260,18 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 val afterPresent = values.second == "PRESENT"
                 val currentPresent = recordKey in updated
                 val restoredPresence = widgetTrackValueAfterUndo(currentPresent, beforePresent, afterPresent)
-                if (restoredPresence != null) {
-                    if (restoredPresence) updated.add(recordKey) else updated.remove(recordKey)
-                    preferences.edit().putStringSet("completed", updated.toSet()).apply()
-                    completed = updated
+                if (restoredPresence == null) {
+                    Toast.makeText(context, "Bu kayıt sonradan değiştirildi. Başka bir işlemin üzerine yazmamak için geri alma uygulanmadı.", Toast.LENGTH_LONG).show()
+                    return false
                 }
+                if (restoredPresence) updated.add(recordKey) else updated.remove(recordKey)
+                preferences.edit().putStringSet("completed", updated.toSet()).apply()
+                completed = updated
             }
         }
         WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
         AllahDhikrWidgetProvider.refreshAll(context)
+        return true
     }
 
     if (pendingWidgetActions.isNotEmpty()) {
@@ -1273,6 +1276,36 @@ private fun SimpleSectionScreen(title: String, onBack: () -> Unit) {
 
 
 @Composable
+private fun WidgetHistoryEntry(
+    action: PendingWidgetAction,
+    onUndo: (PendingWidgetAction) -> Unit,
+    onReopen: (PendingWidgetAction) -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("${action.section} • ${action.item}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            val operationLabel = when {
+                action.operation.endsWith("_PLUS") -> "+1 artır"
+                action.operation.endsWith("_MINUS") -> "−1 azalt"
+                else -> action.operation
+            }
+            val decisionLabel = when (action.decision) {
+                "ONAYLANDI" -> "Kabul edildi"
+                "REDDEDILDI" -> "Kabul edilmedi"
+                "GERI_ALINDI" -> "Geri alındı"
+                else -> action.decision
+            }
+            Text("$operationLabel • $decisionLabel" + if (action.decisionAt > 0L) " • " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.decisionAt)) else "", color = Muted, fontSize = 10.sp)
+        }
+        if (action.decision == "ONAYLANDI" && action.applied) {
+            TextButton(onClick = { onUndo(action) }) { Text("Geri al") }
+        } else if (action.decision == "REDDEDILDI" || action.decision == "GERI_ALINDI") {
+            TextButton(onClick = { onReopen(action) }) { Text("Yeniden değerlendir") }
+        }
+    }
+}
+
+@Composable
 private fun WidgetApprovalScreen(
     pending: List<PendingWidgetAction>,
     history: List<PendingWidgetAction>,
@@ -1313,24 +1346,23 @@ private fun WidgetApprovalScreen(
                 }
             }
         }
-        Text("İŞLEM GEÇMİŞİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(0.8f)) {
-            items(history.filter { it.decision != "BEKLIYOR" }.take(20).size) { index ->
-                val action = history.filter { it.decision != "BEKLIYOR" }.take(20)[index]
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${action.section} • ${action.item}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(action.decision + if (action.decisionAt > 0L) " • " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.decisionAt)) else "", color = Muted, fontSize = 10.sp)
-                    }
-                    if (action.decision == "ONAYLANDI" && action.applied &&
-                        (action.operation.startsWith("ZIKIR_") ||
-                         action.operation.startsWith("TRACK_") ||
-                         action.operation.startsWith("COUNTER_"))) {
-                        TextButton(onClick = { onUndo(action) }) { Text("Geri al") }
-                    } else if (action.decision == "REDDEDILDI" || action.decision == "GERI_ALINDI") {
-                        TextButton(onClick = { onReopen(action) }) { Text("Yeniden değerlendir") }
-                    }
-                }
+            val accepted = history.filter { it.decision == "ONAYLANDI" || it.decision == "GERI_ALINDI" }.take(30)
+            val rejected = history.filter { it.decision == "REDDEDILDI" }.take(30)
+            item {
+                Text("KABUL EDİLENLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            if (accepted.isEmpty()) item { Text("Henüz kabul edilen işlem yok.", color = Muted, fontSize = 12.sp) }
+            items(accepted, key = { it.id }) { action ->
+                WidgetHistoryEntry(action, onUndo, onReopen)
+            }
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text("KABUL EDİLMEYENLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            if (rejected.isEmpty()) item { Text("Henüz reddedilen işlem yok.", color = Muted, fontSize = 12.sp) }
+            items(rejected, key = { it.id }) { action ->
+                WidgetHistoryEntry(action, onUndo, onReopen)
             }
         }
     }
