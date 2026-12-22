@@ -10,6 +10,7 @@ import java.net.URL
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -129,6 +130,11 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var selectedIndex by remember { mutableIntStateOf(0) }
     var mealTranslations by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var mealLoading by remember { mutableStateOf(false) }
+    var bookmarks by remember { mutableStateOf(prefs.getStringSet("bookmarks", emptySet())?.toSet() ?: emptySet()) }
+    var noteDialogKey by remember { mutableStateOf<String?>(null) }
+    var noteDraft by remember { mutableStateOf("") }
+    var focusAyah by remember { mutableIntStateOf(0) }
+    val verseListState = rememberLazyListState()
 
     val lastLocation = remember {
         prefs.getString("last_location", "Sayfalar:1") ?: "Sayfa:1"
@@ -160,7 +166,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf("Sureler", "Sayfalar", "Cüzler").forEach { tab ->
+                listOf("Sureler", "Sayfalar", "Cüzler", "Yer imleri").forEach { tab ->
                     FilterChip(
                         selected = mode == tab,
                         onClick = { mode = tab },
@@ -174,6 +180,28 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
             )
             when (mode) {
+                "Yer imleri" -> {
+                    val orderedBookmarks = bookmarks.sortedWith(compareBy({ it.substringBefore(":").toIntOrNull() ?: 999 }, { it.substringAfter(":").toIntOrNull() ?: 999 }))
+                    if (orderedBookmarks.isEmpty()) {
+                        item { Text("Henüz yer imi eklemedin.", color = quranMuted, modifier = Modifier.padding(18.dp)) }
+                    }
+                    items(orderedBookmarks, key = { it }) { key ->
+                        val suraNo = key.substringBefore(":").toIntOrNull() ?: 1
+                        val ayaNo = key.substringAfter(":").toIntOrNull() ?: 1
+                        val suraInfo = data.suras.getOrNull(suraNo - 1)
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                mode = "Sureler"
+                                selectedIndex = suraNo
+                                focusAyah = ayaNo
+                                prefs.edit().putString("last_location", "Sureler:$suraNo").apply()
+                            },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Text("${suraInfo?.latinName ?: "Sure $suraNo"} • Ayet $ayaNo", modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
                 "Sureler" -> LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(data.suras, key = { it.index }) { sura ->
                         Card(
@@ -252,7 +280,11 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             val neededSuras = range.mapNotNull { globalIndex ->
                 data.suras.lastOrNull { it.start <= globalIndex }?.index
             }.distinct()
-            LaunchedEffect(mode, selectedIndex) {
+            LaunchedEffect(mode, selectedIndex, focusAyah) {
+                if (focusAyah > 0 && mode == "Sureler") {
+                    runCatching { verseListState.animateScrollToItem((focusAyah - 1).coerceAtLeast(0)) }
+                    focusAyah = 0
+                }
                 mealLoading = true
                 val loaded = mutableMapOf<String, String>()
                 neededSuras.forEach { suraNumber ->
@@ -277,6 +309,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 )
             }
             LazyColumn(
+                state = verseListState,
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -298,11 +331,26 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                             lineHeight = 43.sp,
                             textAlign = TextAlign.Right
                         )
-                        val meal = mealTranslations["${sura?.index}:$ayahNumber"]
+                        val verseKey = "${sura?.index}:$ayahNumber"
+                        val meal = mealTranslations[verseKey]
                         if (meal != null) {
                             Text(meal, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 23.sp)
                         } else if (mealLoading) {
                             Text("Meal yükleniyor…", color = quranMuted, fontSize = 10.sp)
+                        }
+                        val existingNote = prefs.getString("note_" + verseKey, null)
+                        if (existingNote != null) {
+                            Text("Not: $existingNote", color = quranMuted, fontSize = 11.sp)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                bookmarks = if (verseKey in bookmarks) bookmarks - verseKey else bookmarks + verseKey
+                                prefs.edit().putStringSet("bookmarks", bookmarks).apply()
+                            }) { Text(if (verseKey in bookmarks) "Yer imini kaldır" else "Yer imi ekle") }
+                            TextButton(onClick = {
+                                noteDraft = existingNote ?: ""
+                                noteDialogKey = verseKey
+                            }) { Text(if (existingNote == null) "Not ekle" else "Notu düzenle") }
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
@@ -323,6 +371,34 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             }
         }
 
+        if (noteDialogKey != null) {
+            AlertDialog(
+                onDismissRequest = { noteDialogKey = null },
+                title = { Text("Ayet notu") },
+                text = {
+                    OutlinedTextField(
+                        value = noteDraft,
+                        onValueChange = { noteDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        label = { Text("Kişisel notun") }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val key = noteDialogKey
+                        if (key != null) {
+                            if (noteDraft.isBlank()) prefs.edit().remove("note_" + key).apply()
+                            else prefs.edit().putString("note_" + key, noteDraft.trim()).apply()
+                        }
+                        noteDialogKey = null
+                    }) { Text("Kaydet") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { noteDialogKey = null }) { Text("Vazgeç") }
+                }
+            )
+        }
         Text(
             "Arapça: Tanzil Project, Uthmani 1.1 • Türkçe anlam: Rowwad Tercüme Merkezi, QuranEnc v1.0.4. Meal ilk indirmede internet ister; indirilen sureler çevrimdışı açılır.",
             color = quranMuted, fontSize = 9.sp,
