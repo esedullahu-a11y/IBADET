@@ -133,6 +133,25 @@ private val traditionalAllahNames = listOf(
     AllahName("Es-Sabûr","الصَّبُور","Cezalandırmakta acele etmeyen.","Geleneksel 99'luk tertip", listOf("Sabur"))
 )
 
+private val additionalQuranNames = listOf(
+    AllahName("El-Ehad","الْأَحَد","Eşi ve benzeri olmayan, mutlak bir olan.","İhlâs 112/1", listOf("Ehad")),
+    AllahName("El-A’lâ","الْأَعْلَى","En yüce olan.","A’lâ 87/1", listOf("Ala")),
+    AllahName("El-Ekrem","الْأَكْرَم","En cömert ve kerem sahibi olan.","Alak 96/3", listOf("Ekrem")),
+    AllahName("El-Kâhir","الْقَاهِر","Her şey üzerinde mutlak hâkim olan.","En’âm 6/18", listOf("Kahir")),
+    AllahName("El-Karîb","الْقَرِيب","Kullarına yakın olan.","Hûd 11/61", listOf("Karib")),
+    AllahName("El-Hafiyy","الْحَفِيّ","Lütuf ve iyiliği bol olan.","Meryem 19/47", listOf("Hafiyy")),
+    AllahName("El-Fâtır","فَاطِر","Gökleri ve yeri yoktan var eden.","Fâtır 35/1", listOf("Fatir")),
+    AllahName("El-Gâfir","الْغَافِر","Günahları bağışlayan.","Gâfir 40/3", listOf("Gafir")),
+    AllahName("Kâbilü’t-Tevbe","قَابِلِ التَّوْب","Tövbeyi kabul eden.","Gâfir 40/3", listOf("Kabilut Tevbe","Kabiluttevbe")),
+    AllahName("Şedîdü’l-İkâb","شَدِيدُ الْعِقَاب","Adaletle karşılık vermesi çetin olan.","Gâfir 40/3", listOf("Şedidul Ikab","Şedidül Ikab")),
+    AllahName("Zü’t-Tavl","ذِي الطَّوْل","Lütuf, ihsan ve geniş nimet sahibi.","Gâfir 40/3", listOf("Zut Tavl","Züt Tavl")),
+    AllahName("El-Kâfî","الْكَافِي","Kuluna yeten.","Zümer 39/36", listOf("Kafi")),
+    AllahName("El-Mevlâ","الْمَوْلَى","Müminlerin velisi ve yardımcısı.","Hac 22/78", listOf("Mevla")),
+    AllahName("En-Nasîr","النَّصِير","Yardım eden ve destek olan.","Hac 22/78", listOf("Nasir")),
+    AllahName("El-Muhît","الْمُحِيط","İlmi ve kudretiyle her şeyi kuşatan.","Nisâ 4/126", listOf("Muhit")),
+    AllahName("El-Müsteân","الْمُسْتَعَان","Kendisinden yardım istenen.","Enbiyâ 21/112", listOf("Mustean"))
+)
+
 private val additionalHadithNames = listOf(
     AllahName("El-Vitr","الْوِتْر","Tek olan; teki seven.","Buhârî, Daavât, 68", listOf("Vitr")),
     AllahName("El-Cemîl","الْجَمِيل","Güzelliğin sahibi.","Müslim, Îmân, 147", listOf("Cemil")),
@@ -145,7 +164,7 @@ private val additionalHadithNames = listOf(
 @Composable
 fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE) }
-    val allNames = remember { traditionalAllahNames + additionalHadithNames }
+    val allNames = remember { traditionalAllahNames + additionalQuranNames + additionalHadithNames }
     var selected by remember { mutableStateOf(traditionalAllahNames.first()) }
     var counts by remember { mutableStateOf(allNames.associate { it.name to prefs.getInt("dhikr_" + it.name, ALLAH_DHIKR_BASELINE) }) }
     var voiceStatus by remember { mutableStateOf("Bir isim seç, ardından sesli sayımı başlat.") }
@@ -263,6 +282,25 @@ fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
             }
         }
         item {
+            Text("KUR’AN’DA AYRICA GEÇEN İSİM VE NİTELEMELER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("Bu bölümde Kur’an’da geçen, meşhur 99'luk tertipte ayrı başlık olarak sayılmayan bazı isim ve nitelemeler yer alır.", color = Color(0xFF71847E), fontSize = 11.sp)
+        }
+        items(additionalQuranNames, key = { it.name }) { entry ->
+            val count = counts[entry.name] ?: ALLAH_DHIKR_BASELINE
+            Card(modifier = Modifier.fillMaxWidth().clickable { selected = entry }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = if (selected.name == entry.name) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(entry.arabic, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
+                        Text(entry.meaning, color = Color(0xFF71847E), fontSize = 11.sp)
+                        Text("Kaynak: ${entry.source}", color = Color(0xFF71847E), fontSize = 9.sp)
+                    }
+                    Text(formatAllahCount(count), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        item {
             Text("HADİSLERDE AYRICA BİLDİRİLENLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text("Diyanet'in Allah'a İman kitabında ayrıca anılan hadis örnekleri.", color = Color(0xFF71847E), fontSize = 11.sp)
         }
@@ -282,7 +320,7 @@ fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
             }
         }
         item {
-            Text("Kaynak çerçevesi: Diyanet İşleri Başkanlığı, Allah’a İman, “Allah’ın İsimleri (Esmâ-i Hüsnâ)”; Kur’an ayetleri ve belirtilen hadis kaynakları. Bu derleme bütün isimlerin eksiksiz listesi olduğu iddiasında değildir.", color = Color(0xFF71847E), fontSize = 10.sp)
+            Text("Kaynak çerçevesi: Diyanet İşleri Başkanlığı, Allah’a İman, “Allah’ın İsimleri (Esmâ-i Hüsnâ)”; meşhur 99’luk tertip için Tirmizî, Daavât 82 ve İbn Mâce, Duâ 10; Kur’an ayetleri ve belirtilen sahih hadis örnekleri. 99 isim rivayetinin listelerinde farklılık vardır; Allah’ın isimleri 99 ile sınırlı değildir.", color = Color(0xFF71847E), fontSize = 10.sp)
         }
     }
 }
