@@ -532,7 +532,6 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     }
     var madhab by remember { mutableStateOf(appPreferences.getString("madhab", "HANAFI") ?: "HANAFI") }
     var gridColumns by remember { mutableIntStateOf(appPreferences.getInt("grid_columns", 5).coerceIn(3, 5)) }
-    var widgetShowSections by remember { mutableStateOf(appPreferences.getBoolean("widget_show_app_sections", true)) }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -695,29 +694,6 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
             }
             Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
-        }
-        item {
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    widgetShowSections = !widgetShowSections
-                    appPreferences.edit().putBoolean("widget_show_app_sections", widgetShowSections).apply()
-                    PrayerWidgetProvider.refreshAll(context)
-                }.padding(vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Uygulama sekmelerini widget'ta göster", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Tüm vakitler ve seçiliyse uygulamanın bütün ana sekmelerine geçiş kısayolları widget üzerinde görünür.", color = Muted, fontSize = 11.sp)
-                }
-                Switch(
-                    checked = widgetShowSections,
-                    onCheckedChange = {
-                        widgetShowSections = it
-                        appPreferences.edit().putBoolean("widget_show_app_sections", it).apply()
-                        PrayerWidgetProvider.refreshAll(context)
-                    }
-                )
-            }
         }
         item {
             Spacer(Modifier.height(10.dp))
