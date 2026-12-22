@@ -7,6 +7,8 @@ import org.json.JSONObject
 object LocalBackupManager {
     private val preferenceNames = listOf(
         "ibadet_preferences",
+        "ibadet_heading_appearance",
+        "ibadet_progress_widget",
         "ibadet_location",
         "ibadet_notification_preferences",
         "ibadet_history",
