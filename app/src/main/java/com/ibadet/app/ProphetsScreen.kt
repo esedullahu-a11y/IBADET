@@ -159,7 +159,7 @@ private fun ProphetProfileCard(
                 Spacer(Modifier.height(7.dp))
                 Text("Öne çıkan özellik: " + prophet.virtue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(7.dp))
-                Text("Kur’an ve kaynak notu: " + prophet.references + (prophet.category == "KUR’AN’DA ADI GEÇEN 25 PEYGAMBER" ? " | Açıklama kaynağı: Diyanet Kur’an Yolu Tefsiri, belirtilen ayetler." : ""), color = Color(0xFF71847E), fontSize = 11.sp, lineHeight = 17.sp)
+                Text("Kur’an ve kaynak notu: " + prophet.references + (if (prophet.category == "KUR’AN’DA ADI GEÇEN 25 PEYGAMBER") " | Açıklama kaynağı: Diyanet Kur’an Yolu Tefsiri, belirtilen ayetler." else ""), color = Color(0xFF71847E), fontSize = 11.sp, lineHeight = 17.sp)
                 if (sourceLinks.isNotEmpty()) {
                     Spacer(Modifier.height(5.dp))
                     Text("DOĞRUDAN KAYNAK BAĞLANTILARI", color = MaterialTheme.colorScheme.primary,
