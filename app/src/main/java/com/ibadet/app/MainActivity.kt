@@ -133,6 +133,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             onBack = { selectedSection = null }
         )
         selectedSection in trackingSections.map { it.first } -> TrackingScreen(
+            context = context,
             title = selectedSection!!,
             page = page,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") },
@@ -415,6 +416,12 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
 
 @Composable
 private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, onBack: () -> Unit) {
+    val appPreferences = remember {
+        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+    }
+    var gridSize by remember {
+        mutableStateOf(appPreferences.getString("grid_size", "large") ?: "large")
+    }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -476,6 +483,32 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                         Text(theme.description, color = Muted, fontSize = 12.sp)
                     }
                     if (selected) Text("Seçili", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            Text("TAKİP KUTUSU BOYUTU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.weight(1f).clickable {
+                    gridSize = "compact"
+                    appPreferences.edit().putString("grid_size", gridSize).apply()
+                }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = gridSize == "compact", onClick = {
+                        gridSize = "compact"
+                        appPreferences.edit().putString("grid_size", gridSize).apply()
+                    })
+                    Text("11–15 sırası", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+                }
+                Row(Modifier.weight(1f).clickable {
+                    gridSize = "large"
+                    appPreferences.edit().putString("grid_size", gridSize).apply()
+                }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = gridSize == "large", onClick = {
+                        gridSize = "large"
+                        appPreferences.edit().putString("grid_size", gridSize).apply()
+                    })
+                    Text("1–5 sırası", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
                 }
             }
         }
@@ -575,6 +608,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
 
 @Composable
 private fun TrackingScreen(
+    context: Context,
     title: String,
     page: Int,
     completedCount: Int,
@@ -584,6 +618,10 @@ private fun TrackingScreen(
     onPageChange: (Int) -> Unit,
     onBack: () -> Unit
 ) {
+    val gridSize = remember(title) {
+        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
+    }
+    val cellSize = if (gridSize == "compact") 52.dp else 58.dp
     val first = page * 100 + 1
     val totalTarget = if (title == "Hatimlerim") 604 else Int.MAX_VALUE
     val pageTotal = if (title == "Hatimlerim") (totalTarget - first + 1).coerceIn(0, 100) else 100
@@ -621,14 +659,14 @@ private fun TrackingScreen(
             items(numbers) { number ->
                 val done = isDone(number)
                 Box(
-                    Modifier.size(58.dp)
+                    Modifier.size(cellSize)
                         .background(if (done) Emerald else MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp))
                         .border(1.dp, if (done) Emerald else Color(0xFFE1E8E5), RoundedCornerShape(9.dp))
                         .clickable { onToggle(number) },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(number.toString(), color = if (done) Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(number.toString(), color = if (done) Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = if (gridSize == "compact") 12.sp else 14.sp)
                         if (done) Text("✓", color = Color.White, fontSize = 11.sp, lineHeight = 11.sp)
                     }
                 }
