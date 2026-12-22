@@ -94,7 +94,7 @@ class ProgressWidgetConfigureActivity : Activity() {
         sectionSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                updateItems(sections[position])
+                if (sections[position] != selectedSection) updateItems(sections[position])
             }
         }
         layout.addView(itemSpinner, LinearLayout.LayoutParams(-1, -2))
