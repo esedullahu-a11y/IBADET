@@ -91,10 +91,10 @@ class ProphetSourceClickTest {
         val expandedProfiles = mutableSetOf<String>()
         cases.forEach { source ->
             if (expandedProfiles.add(source.profile)) {
-                compose.onNodeWithTag("prophet-profile-${source.profile}")
-                    .performScrollTo()
-                    .performClick()
-            }
+                compose.onNodeWithTag("prophet-profiles-list")
+                    .performScrollToNode(hasTestTag("prophet-profile-${source.profile}"))
+                compose.onNodeWithTag("prophet-profile-${source.profile}").performClick()
+                }
 
             compose.onNodeWithText("↗ " + source.label)
                 .performScrollTo()
