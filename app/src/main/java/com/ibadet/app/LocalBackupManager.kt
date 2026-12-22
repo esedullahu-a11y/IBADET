@@ -2,6 +2,7 @@ package com.ibadet.app
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -14,6 +15,7 @@ object LocalBackupManager {
         "ibadet_progress_widget",
         "ibadet_location",
         "ibadet_notification_preferences",
+        "ibadet_live",
         "ibadet_history",
         "ibadet_tracking",
         "ibadet_quran",
@@ -28,13 +30,30 @@ object LocalBackupManager {
         "prophets_manager"
     )
 
+    // Pending widget approvals must not be replayed after restoring a backup.
+    private val excludedPreferenceNames = setOf("ibadet_widget_actions")
+
+    private fun allPreferenceNames(context: Context): List<String> {
+        val storedNames = File(context.applicationInfo.dataDir, "shared_prefs")
+            .listFiles()
+            .orEmpty()
+            .asSequence()
+            .filter { it.isFile && it.name.endsWith(".xml") }
+            .map { it.name.removeSuffix(".xml") }
+            .toList()
+        return (preferenceNames + storedNames)
+            .filterNot { it in excludedPreferenceNames }
+            .distinct()
+            .sorted()
+    }
+
     fun createBackup(context: Context): String {
         val root = JSONObject()
         root.put("format", "IBADET_BACKUP")
         root.put("version", 1)
         root.put("created_at", System.currentTimeMillis())
         val all = JSONObject()
-        preferenceNames.forEach { name ->
+        allPreferenceNames(context).forEach { name ->
             val source = context.getSharedPreferences(name, Context.MODE_PRIVATE)
             val values = JSONObject()
             source.all.forEach { (key, value) ->
@@ -76,7 +95,7 @@ object LocalBackupManager {
         val names = all.keys()
         while (names.hasNext()) {
             val name = names.next()
-            if (name !in preferenceNames) continue
+            if (name !in allPreferenceNames(context)) continue
             val values = all.optJSONObject(name)
                 ?: throw IllegalArgumentException("Yedekte '$name' bölümü geçersiz.")
             val decodedValues = linkedMapOf<String, Any?>()
