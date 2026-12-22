@@ -91,11 +91,26 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_ITEM = "com.ibadet.app.extra.OPEN_ITEM"
     }
 
+    private var hadLocationPermission: Boolean? = null
+
     override fun onResume() {
         super.onResume()
-        // Returning from Android's exact-alarm settings must upgrade any
-        // inexact fallback alarms to exact alarms when permission was granted.
+        val hasLocationPermission =
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val previousPermission = hadLocationPermission
+        hadLocationPermission = hasLocationPermission
+        if (!hasLocationPermission) {
+            getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
+                .edit().remove("lat").remove("lon").apply()
+        }
         PrayerAlarmScheduler.schedule(this)
+        PrayerWidgetProvider.refreshAll(this)
+        // Recreate the dashboard if Android settings changed location access
+        // while the activity was in the background, so cached times disappear.
+        if (previousPermission != null && previousPermission != hasLocationPermission) {
+            recreate()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
