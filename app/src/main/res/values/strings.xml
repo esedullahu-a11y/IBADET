@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">İBADET</string>
     <string name="widget_prayer_description">Şu anki vakit, geçen süre, kalan süre ve sonraki vakit.</string>
+    <string name="widget_allah_description">Allah ismi için zikir sayacı widget’ı</string>
 </resources>
