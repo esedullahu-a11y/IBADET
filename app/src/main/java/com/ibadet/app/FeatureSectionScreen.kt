@@ -43,6 +43,9 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
             .getStringSet("entries", emptySet())?.toList()?.sortedDescending() ?: emptyList()
     }
+    val todayLabel = remember(title) {
+        SimpleDateFormat("EEEE, d MMMM yyyy", Locale("tr", "TR")).format(Date())
+    }
 
     fun saveItems(next: Set<String>) {
         savedItems = next
@@ -191,7 +194,7 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                 }
             }
             "Takvimim" -> {
-                val today = remember { SimpleDateFormat("EEEE, d MMMM yyyy", Locale("tr", "TR")).format(Date()) }
+                val today = todayLabel
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(16.dp)) {
