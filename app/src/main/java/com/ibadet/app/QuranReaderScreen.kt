@@ -331,7 +331,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                                 stopVerseAudio()
                             }
                         )
-                    }                    HorizontalDivider()
+                    }
                     DropdownMenuItem(
                         text = { Text("＋ Hafız Ekle") },
                         onClick = {
