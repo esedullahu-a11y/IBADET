@@ -18,16 +18,46 @@ import java.time.ZoneId
 object PrayerAlarmScheduler {
     fun prayerNames(): List<String> = PrayerScheduleOrder.defaultOrder
 
+    internal fun timedPrayerNames(): List<String> =
+        PrayerScheduleOrder.defaultOrder.filterNot { it == "KABİR NUR" }
+
+    private fun cancelScheduledAlarms(context: Context, alarmManager: AlarmManager, dates: List<LocalDate>) {
+        timedPrayerNames().forEach { name ->
+            dates.forEach { date ->
+                val pending = PendingIntent.getBroadcast(
+                    context,
+                    eventRequestCode(name, date),
+                    Intent(context, PrayerNotificationReceiver::class.java),
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (pending != null) {
+                    alarmManager.cancel(pending)
+                    pending.cancel()
+                }
+            }
+        }
+    }
+
     @OptIn(kotlin.time.ExperimentalTime::class)
     fun schedule(context: Context) {
-        val location = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
-        if (!location.contains("lat") || !location.contains("lon")) return
-        val prefs = context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val latitude = location.getFloat("lat", 0f).toDouble()
-        val longitude = location.getFloat("lon", 0f).toDouble()
         val zone = ZoneId.systemDefault()
         val today = java.time.Instant.now().atZone(zone).toLocalDate()
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val dates = listOf(today, today.plusDays(1))
+        val location = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
+        if (!location.contains("lat") || !location.contains("lon")) {
+            cancelScheduledAlarms(context, alarmManager, dates)
+            return
+        }
+        val latitude = location.getFloat("lat", 0f).toDouble()
+        val longitude = location.getFloat("lon", 0f).toDouble()
+        if (!latitude.isFinite() || !longitude.isFinite() ||
+            latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+        ) {
+            cancelScheduledAlarms(context, alarmManager, dates)
+            return
+        }
+        val prefs = context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
         val coordinates = Coordinates(latitude, longitude)
         val madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
                 .getString("madhab", "HANAFI") == "SHAFI") Madhab.SHAFI else Madhab.HANAFI
