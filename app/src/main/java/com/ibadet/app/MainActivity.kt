@@ -426,6 +426,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     var vibrationEnabled by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("vibration_" + it, true) })
     }
+    var leadMinutes by remember { mutableIntStateOf(notificationPrefs.getInt("lead_minutes", 0)) }
     var notificationPermissionGranted by remember {
         mutableStateOf(Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
@@ -533,6 +534,23 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                     }
                 }
             }
+        }
+        item {
+            Text("HATIRLATMA SÜRESİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(
+                if (leadMinutes == 0) "Tam vakit girince bildir" else "Vakit girmeden $leadMinutes dakika önce bildir",
+                color = Muted, fontSize = 12.sp
+            )
+            Slider(
+                value = leadMinutes.toFloat(),
+                onValueChange = { value ->
+                    leadMinutes = value.toInt()
+                    notificationPrefs.edit().putInt("lead_minutes", leadMinutes).apply()
+                    PrayerAlarmScheduler.schedule(context)
+                },
+                valueRange = 0f..60f,
+                steps = 11
+            )
         }
         item {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
