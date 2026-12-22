@@ -154,7 +154,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         }
 
         if (data == null) {
-            Text("Kur’an metni açılamadı. Uygulama dosyalarının eksiksiz yüklendiğini kontrol et.", modifier = Modifier.padding(18.dp), color = featureMuted)
+            Text("Kur’an metni açılamadı. Uygulama dosyalarının eksiksiz yüklendiğini kontrol et.", modifier = Modifier.padding(18.dp), color = quranMuted)
         } else if (selectedIndex == 0) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -170,7 +170,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             }
             Text(
                 "114 sure • 6.236 ayet • 604 sayfa • 30 cüz",
-                color = featureMuted, fontSize = 11.sp,
+                color = quranMuted, fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
             )
             when (mode) {
@@ -189,7 +189,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(sura.latinName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                    Text("${sura.ayas} ayet • ${if (sura.revelation == "Meccan") "Mekkî" else "Medenî"}", color = featureMuted, fontSize = 11.sp)
+                                    Text("${sura.ayas} ayet • ${if (sura.revelation == "Meccan") "Mekkî" else "Medenî"}", color = quranMuted, fontSize = 11.sp)
                                 }
                                 Text(sura.arabicName, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
                             }
@@ -278,7 +278,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                     val ayahNumber = if (sura != null) globalIndex - sura.start + 1 else 0
                     Column(Modifier.fillMaxWidth()) {
                         if (mode != "Sureler") {
-                            Text("${sura?.latinName ?: ""} • Ayet $ayahNumber", color = featureMuted, fontSize = 10.sp)
+                            Text("${sura?.latinName ?: ""} • Ayet $ayahNumber", color = quranMuted, fontSize = 10.sp)
                         } else {
                             Text("﴿$ayahNumber﴾", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
                         }
@@ -294,7 +294,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         if (meal != null) {
                             Text(meal, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 23.sp)
                         } else if (mealLoading) {
-                            Text("Meal yükleniyor…", color = featureMuted, fontSize = 10.sp)
+                            Text("Meal yükleniyor…", color = quranMuted, fontSize = 10.sp)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
@@ -306,7 +306,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(onClick = { if (selectedIndex > 1) { selectedIndex--; prefs.edit().putString("last_location", "$mode:$selectedIndex").apply() } }) { Text("Önceki") }
-                Text("$selectedIndex", color = featureMuted)
+                Text("$selectedIndex", color = quranMuted)
                 Button(onClick = {
                     val max = when (mode) { "Sureler" -> 114; "Sayfalar" -> 604; else -> 30 }
                     if (selectedIndex < max) selectedIndex++
@@ -317,7 +317,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
 
         Text(
             "Arapça: Tanzil Project, Uthmani 1.1 • Türkçe anlam: Rowwad Tercüme Merkezi, QuranEnc v1.0.4. Meal ilk indirmede internet ister; indirilen sureler çevrimdışı açılır.",
-            color = featureMuted, fontSize = 9.sp,
+            color = quranMuted, fontSize = 9.sp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             textAlign = TextAlign.Center
         )
