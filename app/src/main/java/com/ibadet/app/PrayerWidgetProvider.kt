@@ -174,9 +174,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                         views.setTextColor(detailId, palette[3])
                     }
                     if (item.isKerahat && phaseId != 0 && timerId != 0) {
-                        val parts = item.timeText.split(" – ")
-                        val start = parts.getOrNull(0)?.let { parseClockToday(it, state.nowMillis) } ?: now
-                        val end = parts.getOrNull(1)?.let { parseClockToday(it, state.nowMillis) } ?: now
+                        val start = item.startMillis ?: now
+                        val end = item.endMillis ?: now
                         val active = now >= start && now < end
                         val remaining = if (now < start) start - now else if (active) end - now else 0L
                         views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
@@ -188,9 +187,5 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             manager.updateAppWidget(widgetId, views)
         }
 
-        private fun parseClockToday(clock: String, nowMillis: Long): Long {
-            val date = java.time.Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-            return date.atTime(java.time.LocalTime.parse(clock)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        }
     }
 }
