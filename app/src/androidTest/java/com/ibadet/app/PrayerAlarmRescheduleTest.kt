@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +20,7 @@ import java.time.ZoneId
 @RunWith(AndroidJUnit4::class)
 class PrayerAlarmRescheduleTest {
     @Test
-    fun schedulerCreatesNextDayAlarmForEveryPrayerAndReceiverListensForPermissionGrant() {
+    fun schedulerCreatesNextDayAlarmsOnlyForTimedPrayersAndReceiverListensForPermissionGrant() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val locationPrefs = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
         val notificationPrefs = context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
@@ -37,7 +38,7 @@ class PrayerAlarmRescheduleTest {
 
             PrayerAlarmScheduler.schedule(context)
 
-            PrayerAlarmScheduler.prayerNames().forEach { prayer ->
+            PrayerAlarmScheduler.prayerNames().filterNot { it == "KABİR NUR" }.forEach { prayer ->
                 val pending = PendingIntent.getBroadcast(
                     context,
                     PrayerAlarmScheduler.eventRequestCode(prayer, tomorrow),
@@ -46,6 +47,13 @@ class PrayerAlarmRescheduleTest {
                 )
                 assertNotNull("Tomorrow's $prayer notification was not scheduled", pending)
             }
+            val bedtimePending = PendingIntent.getBroadcast(
+                context,
+                PrayerAlarmScheduler.eventRequestCode("KABİR NUR", tomorrow),
+                Intent(context, PrayerNotificationReceiver::class.java).putExtra("prayer_name", "KABİR NUR"),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            )
+            assertNull("KABİR NUR must not have a fixed-time notification", bedtimePending)
 
             val permissionIntent = Intent("android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED")
                 .setPackage(context.packageName)
