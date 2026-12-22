@@ -342,6 +342,46 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     }
                 }
 
+                prayerState?.let { state ->
+                    val teheccudStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
+                    val schedule = listOf(
+                        "GÜNEŞ" to PrayerTimeEngine.formatClock(state.sunriseMillis),
+                        "SABAH" to PrayerTimeEngine.formatClock(state.fajrMillis),
+                        "İŞRAK" to "Güneş sonrası",
+                        "ÖĞLEN" to PrayerTimeEngine.formatClock(state.dhuhrMillis),
+                        "İKİNDİ" to PrayerTimeEngine.formatClock(state.asrMillis),
+                        "AKŞAM" to PrayerTimeEngine.formatClock(state.maghribMillis),
+                        "EVVABİN" to "Akşam sonrası",
+                        "YATSI" to PrayerTimeEngine.formatClock(state.ishaMillis),
+                        "VİTR" to "Yatsı sonrası",
+                        "TEHECCÜD" to PrayerTimeEngine.formatClock(teheccudStart)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("GÜNLÜK VAKİT CETVELİ", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        schedule.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { (name, time) ->
+                                    Card(
+                                        modifier = Modifier.weight(1f),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp)) {
+                                            Text(name, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                            Text(time, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        Text(
+                            "İşrak, Evvabin ve Vitir birer nafile/ibadet zaman aralığıdır; sabit farz vakti değildir. Teheccüd başlangıcı gecenin son üçte birlik bölümüne göre hesaplanır.",
+                            color = Muted, fontSize = 9.sp, lineHeight = 13.sp
+                        )
+                    }
+                }
+
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(locationStatus, color = Muted, fontSize = 11.sp)
