@@ -6,6 +6,7 @@ import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 import androidx.compose.foundation.clickable
@@ -141,7 +142,21 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var noteDraft by remember { mutableStateOf("") }
     var focusAyah by remember { mutableIntStateOf(0) }
     val verseListState = rememberLazyListState()
-    val reciters = quranReciters
+    var customReciters by remember {
+        mutableStateOf(runCatching {
+            val saved = JSONArray(prefs.getString("custom_reciters", "[]") ?: "[]")
+            (0 until saved.length()).mapNotNull { index ->
+                val item = saved.optJSONObject(index) ?: return@mapNotNull null
+                val name = item.optString("name").trim()
+                val folder = item.optString("folder").trim()
+                if (name.isNotEmpty() && folder.matches(Regex("[A-Za-z0-9_.-]+"))) QuranReciterOption(name, folder) else null
+            }
+        }.getOrDefault(emptyList()))
+    }
+    val reciters = quranReciters + customReciters
+    var showAddReciterDialog by remember { mutableStateOf(false) }
+    var newReciterName by remember { mutableStateOf("") }
+    var newReciterFolder by remember { mutableStateOf("") }
     var reciterFolder by remember { mutableStateOf(prefs.getString("reciter_folder", DEFAULT_QURAN_AUDIO_FOLDER) ?: DEFAULT_QURAN_AUDIO_FOLDER) }
     var reciterMenuExpanded by remember { mutableStateOf(false) }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -316,7 +331,16 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                                 stopVerseAudio()
                             }
                         )
-                    }
+                    }                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("＋ Hafız Ekle") },
+                        onClick = {
+                            reciterMenuExpanded = false
+                            newReciterName = ""
+                            newReciterFolder = ""
+                            showAddReciterDialog = true
+                        }
+                    )
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -638,6 +662,32 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             }
         }
 
+        if (showAddReciterDialog) {
+            AlertDialog(
+                onDismissRequest = { showAddReciterDialog = false },
+                title = { Text("Hafız Ekle") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(value = newReciterName, onValueChange = { newReciterName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Hafızın adı") })
+                        OutlinedTextField(value = newReciterFolder, onValueChange = { newReciterFolder = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("EveryAyah ses klasörü") }, supportingText = { Text("Örnek: Alafasy_128kbps") })
+                        Text("Eklenen kaynak mevcut ayet çalma, otomatik ayet takibi ve yedek ses sistemiyle birlikte çalışır. Klasör adı EveryAyah kataloğunda bulunmalıdır.", color = quranMuted, fontSize = 11.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = newReciterName.isNotBlank() && newReciterFolder.matches(Regex("[A-Za-z0-9_.-]+")) && reciters.none { it.folder.equals(newReciterFolder, ignoreCase = true) }, onClick = {
+                        val added = QuranReciterOption(newReciterName.trim(), newReciterFolder.trim())
+                        customReciters = customReciters + added
+                        val json = JSONArray()
+                        customReciters.forEach { item -> json.put(JSONObject().put("name", item.name).put("folder", item.folder)) }
+                        prefs.edit().putString("custom_reciters", json.toString()).putString("reciter_folder", added.folder).apply()
+                        reciterFolder = added.folder
+                        showAddReciterDialog = false
+                        stopVerseAudio()
+                    }) { Text("Kaydet") }
+                },
+                dismissButton = { TextButton(onClick = { showAddReciterDialog = false }) { Text("Vazgeç") } }
+            )
+        }
         if (noteDialogKey != null) {
             AlertDialog(
                 onDismissRequest = { noteDialogKey = null },
