@@ -5,12 +5,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,16 +33,53 @@ private val trackingSections = listOf(
     "Hatimlerim" to "Kur’an hatimlerini sayfa sayfa takip et"
 )
 
+private data class AppTheme(
+    val id: String,
+    val title: String,
+    val description: String,
+    val primary: Color,
+    val secondary: Color,
+    val background: Color,
+    val surface: Color,
+    val onSurface: Color
+)
+
+private val appThemes = listOf(
+    AppTheme("emerald", "Zümrüt", "Klasik yeşil ve beyaz", Color(0xFF087F68), Color(0xFF39A995), Color(0xFFF5F9F7), Color.White, Color(0xFF173B35)),
+    AppTheme("mint", "Nane", "Yumuşak mint ve beyaz", Color(0xFF318878), Color(0xFF75BDAE), Color(0xFFF1F8F6), Color.White, Color(0xFF24443E)),
+    AppTheme("night", "Gece mavisi", "Lacivert ve mavi tonları", Color(0xFF315C91), Color(0xFF6D9BCB), Color(0xFF101B2A), Color(0xFF1B2A3D), Color(0xFFEAF1FA)),
+    AppTheme("purple", "Ametist", "Mor ve açık lila", Color(0xFF7651A6), Color(0xFFA78BCB), Color(0xFFF7F4FA), Color.White, Color(0xFF352746)),
+    AppTheme("gold", "Siyah ve altın", "Siyah zemin ve altın vurgular", Color(0xFFB38A36), Color(0xFFD4B56B), Color(0xFF171717), Color(0xFF242424), Color(0xFFF5F0E4)),
+    AppTheme("ocean", "Okyanus", "Turkuaz ve derin mavi", Color(0xFF087F91), Color(0xFF4DB7C2), Color(0xFFF1F8F9), Color.White, Color(0xFF173B42))
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            val preferences = remember {
+                getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+            }
+            var themeId by remember {
+                mutableStateOf(preferences.getString("theme_id", "emerald") ?: "emerald")
+            }
+            val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first()
             MaterialTheme(colorScheme = lightColorScheme(
-                primary = Emerald, secondary = Color(0xFF39A995),
-                background = Color(0xFFF7FAF9), surface = Color.White
+                primary = palette.primary,
+                secondary = palette.secondary,
+                background = palette.background,
+                surface = palette.surface,
+                onSurface = palette.onSurface
             )) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    IbadetApp(applicationContext)
+                Surface(Modifier.fillMaxSize(), color = palette.background) {
+                    IbadetApp(
+                        applicationContext,
+                        themeId,
+                        onThemeChange = {
+                            themeId = it
+                            preferences.edit().putString("theme_id", it).apply()
+                        }
+                    )
                 }
             }
         }
@@ -48,11 +87,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun IbadetApp(context: Context) {
+private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String) -> Unit) {
     var selectedSection by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
-    var completed by remember { mutableStateOf(preferences.getStringSet("completed", emptySet()) ?: emptySet()) }
+    var completed by remember { mutableStateOf(preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()) }
 
     fun isDone(section: String, number: Int) = "$section:$number" in completed
     fun toggle(section: String, number: Int) {
@@ -60,17 +99,24 @@ private fun IbadetApp(context: Context) {
         val updated = completed.toMutableSet()
         if (key in updated) updated.remove(key) else updated.add(key)
         completed = updated
-        preferences.edit().putStringSet("completed", updated).apply()
+        preferences.edit().putStringSet("completed", updated.toSet()).apply()
     }
 
     when {
         selectedSection == null -> HomeScreen { selectedSection = it; page = 0 }
+        selectedSection == "Ayarlarım" -> SettingsScreen(
+            themeId = themeId,
+            onThemeChange = onThemeChange,
+            onBack = { selectedSection = null }
+        )
         selectedSection in trackingSections.map { it.first } -> TrackingScreen(
-            title = selectedSection!!, page = page,
+            title = selectedSection!!,
+            page = page,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") },
             isDone = { isDone(selectedSection!!, it) },
             onToggle = { toggle(selectedSection!!, it) },
-            onPageChange = { page = it }, onBack = { selectedSection = null }
+            onPageChange = { page = it },
+            onBack = { selectedSection = null }
         )
         else -> SimpleSectionScreen(selectedSection!!) { selectedSection = null }
     }
@@ -78,17 +124,26 @@ private fun IbadetApp(context: Context) {
 
 @Composable
 private fun HomeScreen(onOpen: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val palette = appThemes.firstOrNull { it.primary == MaterialTheme.colorScheme.primary } ?: appThemes.first()
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         item {
             Column {
-                Text("İBADET", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text("İBADET", color = MaterialTheme.colorScheme.onSurface, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text("İbadetlerini düzenli takip et", color = Muted, fontSize = 14.sp)
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Emerald), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(Modifier.padding(18.dp)) {
-                    Text("BUGÜN", color = Color(0xFFD5F3EA), fontSize = 12.sp)
+                    Text("BUGÜN", color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("Vakitlerini takip et", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
@@ -96,7 +151,7 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
                 }
             }
         }
-        item { Text("TAKİP ALANLARIM", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        item { Text("TAKİP ALANLARIM", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
         items(trackingSections.size) { index ->
             val section = trackingSections[index]
             SectionCard(section.first, section.second) { onOpen(section.first) }
@@ -106,53 +161,133 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
         item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
         item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
         item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
-        item { SectionCard("Ayarlarım", "Görünüm ve uygulama tercihleri") { onOpen("Ayarlarım") } }
+        item { SectionCard("Ayarlarım", "Renk teması ve uygulama tercihleri") { onOpen("Ayarlarım") } }
         item {
-            Text("Bu sürümde takip kutuları cihazına kaydedilir. Vakit hesaplama ve diğer gelişmiş özellikler henüz bağlanmadı.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+            Text(
+                "Bu sürümde takip kutuları ve tema tercihin cihazına kaydedilir. Vakit hesaplama ve diğer gelişmiş özellikler henüz bağlanmadı.",
+                color = Muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
         }
     }
 }
 
 @Composable
 private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+    Card(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(1.dp)
+    ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Spacer(Modifier.height(3.dp))
                 Text(subtitle, color = Muted, fontSize = 12.sp)
             }
-            Text("›", color = Emerald, fontSize = 26.sp, fontWeight = FontWeight.Light)
+            Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 26.sp, fontWeight = FontWeight.Light)
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(themeId: String, onThemeChange: (String) -> Unit, onBack: () -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
+                Text("Ayarlarım", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            Text("UYGULAMA TEMASI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Seçtiğin tema uygulama yeniden açıldığında da korunur.", color = Muted, fontSize = 12.sp)
+        }
+        items(appThemes.size) { index ->
+            val theme = appThemes[index]
+            val selected = theme.id == themeId
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onThemeChange(theme.id) },
+                shape = RoundedCornerShape(15.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+            ) {
+                Row(
+                    Modifier.padding(15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        Modifier.size(38.dp).background(theme.primary, CircleShape).border(2.dp, theme.secondary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (selected) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(theme.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(theme.description, color = Muted, fontSize = 12.sp)
+                    }
+                    if (selected) Text("Seçili", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            Text(
+                "Tema seçimin bu telefonda saklanır. Bildirimler, namaz vakitleri, widget ve diğer gelişmiş ayarlar sonraki geliştirme aşamalarında eklenecektir.",
+                color = Muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
     }
 }
 
 @Composable
 private fun TrackingScreen(
-    title: String, page: Int, completedCount: Int, isDone: (Int) -> Boolean,
-    onToggle: (Int) -> Unit, onPageChange: (Int) -> Unit, onBack: () -> Unit
+    title: String,
+    page: Int,
+    completedCount: Int,
+    isDone: (Int) -> Boolean,
+    onToggle: (Int) -> Unit,
+    onPageChange: (Int) -> Unit,
+    onBack: () -> Unit
 ) {
     val first = page * 100 + 1
     val numbers = (first..first + 99).toList()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = Emerald, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-            Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
         Text("Tamamlanan: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         Spacer(Modifier.height(5.dp))
         Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
-        LazyVerticalGrid(columns = GridCells.Fixed(5), modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(5),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             items(numbers) { number ->
                 val done = isDone(number)
-                Box(Modifier.size(58.dp).background(if (done) Emerald else Color.White, RoundedCornerShape(9.dp)).clickable { onToggle(number) }, contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(58.dp)
+                        .background(if (done) Emerald else MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp))
+                        .border(1.dp, if (done) Emerald else Color(0xFFE1E8E5), RoundedCornerShape(9.dp))
+                        .clickable { onToggle(number) },
+                    contentAlignment = Alignment.Center
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(number.toString(), color = if (done) Color.White else Ink, fontWeight = FontWeight.SemiBold)
+                        Text(number.toString(), color = if (done) Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                         if (done) Text("✓", color = Color.White, fontSize = 11.sp, lineHeight = 11.sp)
                     }
                 }
@@ -161,7 +296,7 @@ private fun TrackingScreen(
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 100") }
-            Text("${page + 1}. sayfa", color = Ink, fontWeight = FontWeight.Medium)
+            Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
             Button(onClick = { onPageChange(page + 1) }, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
         }
     }
@@ -170,9 +305,9 @@ private fun TrackingScreen(
 @Composable
 private fun SimpleSectionScreen(title: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("‹ Geri", color = Emerald, fontSize = 16.sp, modifier = Modifier.clickable(onClick = onBack))
+        Text("‹ Geri", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, modifier = Modifier.clickable(onClick = onBack))
         Spacer(Modifier.height(24.dp))
-        Text(title, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text("Bu bölümün içerikleri ve araçları geliştirme sırasına alındı.", color = Muted, fontSize = 14.sp)
     }
