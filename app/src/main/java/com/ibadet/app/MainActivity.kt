@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
                         onThemeChange = {
                             themeId = it
                             preferences.edit().putString("theme_id", it).apply()
+                            PrayerWidgetProvider.refreshAll(applicationContext)
                         }
                     )
                 }
