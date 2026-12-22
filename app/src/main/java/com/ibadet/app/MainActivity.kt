@@ -1,13 +1,25 @@
 package com.ibadet.app
 
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Looper
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -16,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -103,7 +116,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
     }
 
     when {
-        selectedSection == null -> HomeScreen { selectedSection = it; page = 0 }
+        selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
         selectedSection == "Ayarlarım" -> SettingsScreen(
             themeId = themeId,
             onThemeChange = onThemeChange,
@@ -124,8 +137,85 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
 }
 
 @Composable
-private fun HomeScreen(onOpen: (String) -> Unit) {
-    val palette = appThemes.firstOrNull { it.primary == MaterialTheme.colorScheme.primary } ?: appThemes.first()
+private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
+    var location by remember { mutableStateOf<Location?>(null) }
+    var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    fun loadLocation() {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) {
+            locationStatus = "Konum izni verilmedi."
+            return
+        }
+        try {
+            val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val provider = when {
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+                else -> null
+            }
+            if (provider == null) {
+                locationStatus = "Telefonun konum hizmetini aç."
+                return
+            }
+            locationStatus = "Konum alınıyor…"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                manager.getCurrentLocation(provider, null, context.mainExecutor) { result ->
+                    if (result != null) {
+                        location = result
+                        locationStatus = "Konum hazır"
+                    } else {
+                        locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
+                    }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                manager.requestSingleUpdate(provider, object : LocationListener {
+                    override fun onLocationChanged(result: Location) {
+                        location = result
+                        locationStatus = "Konum hazır"
+                    }
+                    @Deprecated("Deprecated by Android")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                    override fun onProviderEnabled(provider: String) {}
+                    override fun onProviderDisabled(provider: String) {}
+                }, Looper.getMainLooper())
+            }
+        } catch (_: SecurityException) {
+            locationStatus = "Konum izni gerekli."
+        } catch (_: Exception) {
+            locationStatus = "Konum alınamadı. Konum hizmetini kontrol et."
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.any { it }) loadLocation()
+        else locationStatus = "Konum izni verilmedi."
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) loadLocation()
+    }
+
+    val prayerState = remember(location, nowMillis) {
+        location?.let {
+            runCatching { PrayerTimeEngine.calculate(it.latitude, it.longitude, nowMillis = nowMillis) }.getOrNull()
+        }
+    }
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -135,6 +225,54 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
             Column {
                 Text("İBADET", color = MaterialTheme.colorScheme.onSurface, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text("İbadetlerini düzenli takip et", color = Muted, fontSize = 14.sp)
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("VAKİT DURUMU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
+                    val nextValue = prayerState?.nextName ?: "—"
+                    val cards = listOf(
+                        "ŞU ANKİ VAKİT" to currentValue,
+                        "GEÇEN SÜRE" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--"),
+                        "KALAN SÜRE" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--"),
+                        "SONRAKİ VAKİT" to (prayerState?.let { "$nextValue  ${PrayerTimeEngine.formatClock(it.nextMillis)}" } ?: "—"),
+                        "SONRAKİ VAKİTE KALAN SÜRE" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.nextRemainingMillis) } ?: "--:--:--")
+                    )
+                    cards.forEach { (label, value) ->
+                        Card(
+                            modifier = Modifier.width(158.dp).height(112.dp),
+                            shape = RoundedCornerShape(17.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(1.dp)
+                        ) {
+                            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                Text(label, color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+                                Text(value, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp)
+                            }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(locationStatus, color = Muted, fontSize = 11.sp)
+                        prayerState?.let {
+                            Text("Türkiye hesaplama yöntemi • Hanefi • Cihazda çevrimdışı hesaplama", color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            if (fine || coarse) loadLocation()
+                            else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                        }
+                    ) { Text(if (location == null) "Konumu al" else "Yenile") }
+                }
             }
         }
         item {
@@ -148,7 +286,7 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Text("Vakitlerini takip et", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
-                    Text("Namaz vakitleri için konum ve hesaplama ayarları eklenecek.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+                    Text("Vakitler telefonunun konumuna göre hesaplanır; internet bağlantısı gerekmez.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
                 }
             }
         }
@@ -165,7 +303,7 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
         item { SectionCard("Ayarlarım", "Renk teması ve uygulama tercihleri") { onOpen("Ayarlarım") } }
         item {
             Text(
-                "Bu sürümde takip kutuları ve tema tercihin cihazına kaydedilir. Vakit hesaplama ve diğer gelişmiş özellikler henüz bağlanmadı.",
+                "Vakit hesaplaması Türkiye yöntemi ve Hanefi ikindi hesabıyla yapılır. Konum izni verilmeden vakit kartları gerçek saat göstermez.",
                 color = Muted,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
