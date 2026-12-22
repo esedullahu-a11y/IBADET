@@ -145,7 +145,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (timerId != 0) views.setTextViewText(timerId, "--:--:--")
                 }
             } else {
-                val items = PrayerTimeEngine.dailyDisplayItems(state, System.currentTimeMillis())
+                val itemByName = PrayerTimeEngine.dailyDisplayItems(state, System.currentTimeMillis()).associateBy { it.name }
+                val items = PrayerScheduleOrder.load(context).mapNotNull { itemByName[it] }
                 views.setTextViewText(
                     R.id.widget_status,
                     "ŞU AN: ${state.currentName.uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${state.nextName.uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
@@ -180,30 +181,42 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (phaseId != 0) views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
                     if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
                 }
-                val widgetIds = mapOf(
-                    "İMSAK" to "imsak", "SABAH" to "sabah", "GÜNEŞ KERAHATİ" to "gunes",
-                    "İŞRAK" to "israk", "ÖĞLEN ÖNCESİ KERAHATİ" to "oglen_kerahat",
-                    "ÖĞLEN" to "oglen", "İKİNDİ" to "ikindi", "AKŞAM ÖNCESİ KERAHATİ" to "aksam_kerahat",
-                    "AKŞAM" to "aksam", "EVVABİN" to "evvabin", "YATSI" to "yatsi", "VİTİR" to "vitr",
-                    "KABİR NUR" to "kabir_nur", "TEHECCÜD" to "teheccud", "SEHER" to "seher",
-                    "SAHUR" to "sahur", "İFTAR" to "iftar"
+                val slotKeys = listOf(
+                    "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
+                    "ikindi", "aksam_kerahat", "aksam", "evvabin", "yatsi", "vitr",
+                    "kabir_nur", "teheccud", "seher", "sahur", "iftar"
                 )
-                items.forEach { item ->
-                    val key = widgetIds[item.name] ?: return@forEach
+                slotKeys.forEachIndexed { index, key ->
+                    val item = items.getOrNull(index)
+                    val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
                     val nameId = context.resources.getIdentifier("widget_item_${key}_name", "id", context.packageName)
                     val timeId = context.resources.getIdentifier("widget_item_${key}_time", "id", context.packageName)
                     val detailId = context.resources.getIdentifier("widget_item_${key}_detail", "id", context.packageName)
                     val phaseId = context.resources.getIdentifier("widget_item_${key}_phase", "id", context.packageName)
                     val timerId = context.resources.getIdentifier("widget_item_${key}_timer", "id", context.packageName)
-                    if (nameId != 0) views.setTextColor(nameId, if (item.isKerahat) 0xFFC62828.toInt() else palette[2])
+                    if (item == null) {
+                        if (tileId != 0) views.setViewVisibility(tileId, View.GONE)
+                        return@forEachIndexed
+                    }
+                    if (tileId != 0) {
+                        views.setViewVisibility(tileId, View.VISIBLE)
+                        views.setInt(tileId, "setBackgroundColor", if (item.isKerahat) 0xFFFFEBEE.toInt() else palette[1])
+                    }
+                    val textColor = if (item.isKerahat) 0xFFC62828.toInt() else palette[2]
+                    if (nameId != 0) {
+                        views.setTextViewText(nameId, item.name)
+                        views.setTextColor(nameId, textColor)
+                    }
                     if (timeId != 0) {
                         views.setTextViewText(timeId, item.timeText)
-                        views.setTextColor(timeId, if (item.isKerahat) 0xFFC62828.toInt() else palette[2])
+                        views.setTextColor(timeId, textColor)
                     }
                     if (detailId != 0) {
                         views.setTextViewText(detailId, item.detailText)
                         views.setTextColor(detailId, palette[3])
                     }
+                    if (phaseId != 0) views.setViewVisibility(phaseId, View.GONE)
+                    if (timerId != 0) views.setViewVisibility(timerId, View.GONE)
                     if (item.isKerahat && phaseId != 0 && timerId != 0) {
                         val start = item.startMillis ?: now
                         val end = item.endMillis ?: now
@@ -211,7 +224,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                         val remaining = if (now < start) start - now else if (active) end - now else 0L
                         views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
                         views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
-                        views.setTextColor(timerId, 0xFFC62828.toInt())
+                        views.setTextColor(timerId, textColor)
+                        views.setViewVisibility(phaseId, View.VISIBLE)
+                        views.setViewVisibility(timerId, View.VISIBLE)
                     }
                 }
             }
