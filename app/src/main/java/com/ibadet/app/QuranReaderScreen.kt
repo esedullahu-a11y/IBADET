@@ -28,6 +28,39 @@ import java.io.InputStream
 
 private val quranMuted = Color(0xFF71847E)
 
+internal const val DEFAULT_QURAN_AUDIO_FOLDER = "Alafasy_128kbps"
+
+internal data class QuranReciterOption(val name: String, val folder: String)
+
+internal val quranReciters = listOf(
+    QuranReciterOption("Mishary Rashid Alafasy", "Alafasy_128kbps"),
+    QuranReciterOption("Abdurrahmaan As-Sudais", "Abdurrahmaan_As-Sudais_192kbps"),
+    QuranReciterOption("Ahmed ibn Ali al-Ajamy", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net"),
+    QuranReciterOption("Mahmoud Khalil Al-Husary", "Husary_128kbps"),
+    QuranReciterOption("Muhammad Siddiq Al-Minshawi", "Minshawy_Murattal_128kbps"),
+    QuranReciterOption("Maher Al-Muaiqly", "MaherAlMuaiqly128kbps"),
+    QuranReciterOption("Abdul Basit Abdul Samad (Mücevvid)", "Abdul_Basit_Mujawwad_128kbps"),
+    QuranReciterOption("Abdullaah 3awwaad Al-Juhaynee", "Abdullaah_3awwaad_Al-Juhaynee_128kbps"),
+    QuranReciterOption("Abdullah Basfar", "Abdullah_Basfar_192kbps"),
+    QuranReciterOption("Abu Bakr Ash-Shaatree", "Abu_Bakr_Ash-Shaatree_128kbps"),
+    QuranReciterOption("Fares Abbad", "Fares_Abbad_64kbps"),
+    QuranReciterOption("Saad Al-Ghamdi", "Ghamadi_40kbps"),
+    QuranReciterOption("Hani Rifai", "Hani_Rifai_192kbps"),
+    QuranReciterOption("Ali Hudhaify", "Hudhaify_128kbps"),
+    QuranReciterOption("Mahmoud Khalil Al-Husary (Muallim)", "Husary_Muallim_128kbps"),
+    QuranReciterOption("Khalefa Al-Tunaiji", "khalefa_al_tunaiji_64kbps"),
+    QuranReciterOption("Khalid Abdullah al-Qahtanee", "Khaalid_Abdullaah_al-Qahtaanee_192kbps"),
+    QuranReciterOption("Mahmoud Ali Al-Banna", "mahmoud_ali_al_banna_32kbps"),
+    QuranReciterOption("Mohammad al Tablaway", "Mohammad_al_Tablaway_128kbps"),
+    QuranReciterOption("Muhammad AbdulKareem", "Muhammad_AbdulKareem_128kbps")
+)
+
+internal fun quranVerseAudioUrl(folder: String, sura: Int, ayah: Int): String {
+    require(folder.isNotBlank() && '/' !in folder)
+    require(sura in 1..114 && ayah in 1..286)
+    return "https://everyayah.com/data/$folder/\${sura.toString().padStart(3, '0')}\${ayah.toString().padStart(3, '0')}.mp3"
+}
+
 private data class QuranSuraInfo(
     val index: Int,
     val ayas: Int,
@@ -141,15 +174,8 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var noteDraft by remember { mutableStateOf("") }
     var focusAyah by remember { mutableIntStateOf(0) }
     val verseListState = rememberLazyListState()
-    val reciters = listOf(
-        "Mishary Rashid Alafasy" to "Alafasy_128kbps",
-        "Abdurrahmaan As-Sudais" to "Abdurrahmaan_As-Sudais_192kbps",
-        "Ahmed ibn Ali al-Ajamy" to "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net",
-        "Mahmoud Khalil Al-Husary" to "Husary_128kbps",
-        "Muhammad Siddiq Al-Minshawi" to "Minshawy_Murattal_128kbps",
-        "Maher Al-Muaiqly" to "MaherAlMuaiqly128kbps"
-    )
-    var reciterFolder by remember { mutableStateOf(prefs.getString("reciter_folder", "Alafasy_128kbps") ?: "Alafasy_128kbps") }
+    val reciters = quranReciters
+    var reciterFolder by remember { mutableStateOf(prefs.getString("reciter_folder", DEFAULT_QURAN_AUDIO_FOLDER) ?: DEFAULT_QURAN_AUDIO_FOLDER) }
     var reciterMenuExpanded by remember { mutableStateOf(false) }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var playingVerse by remember { mutableStateOf<String?>(null) }
@@ -169,7 +195,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         }
     }
 
-    fun playVerseAudio(globalIndex: Int, verseKey: String) {
+    fun playVerseAudio(globalIndex: Int, verseKey: String, sourceFolder: String = reciterFolder, allowFallback: Boolean = true) {
         val sura = data?.suras?.lastOrNull { it.start <= globalIndex }
         if (sura == null) {
             audioStatus = "Ayet bilgisi bulunamadı."
@@ -178,7 +204,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         val ayahNumber = globalIndex - sura.start + 1
         val suraPart = sura.index.toString().padStart(3, '0')
         val ayahPart = ayahNumber.toString().padStart(3, '0')
-        val audioUrl = "https://everyayah.com/data/$reciterFolder/$suraPart$ayahPart.mp3"
+        val audioUrl = quranVerseAudioUrl(sourceFolder, sura.index, ayahNumber)
         runCatching {
             audioPlayer?.release()
             repeatCount = 0
@@ -188,7 +214,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             audioStatus = "Ayet sesi yükleniyor…"
             player.setOnPreparedListener {
                 isAudioPaused = false
-                audioStatus = "Çalıyor: $verseKey"
+                audioStatus = if (sourceFolder == reciterFolder) "Çalıyor: $verseKey" else "Çalıyor: $verseKey (yedek ses kaynağı)"
                 it.setVolume(audioVolume, audioVolume)
                 runCatching { it.playbackParams = it.playbackParams.setSpeed(audioSpeed) }
                 it.start()
@@ -233,7 +259,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                         prefs.edit().putString("last_location", "$mode:$selectedIndex").apply()
                         followGlobalIndex = nextGlobal
-                        playVerseAudio(nextGlobal, "${nextSura.index}:$nextAyah")
+                        playVerseAudio(nextGlobal, "${nextSura.index}:$nextAyah", sourceFolder, allowFallback)
                     } else {
                         audioStatus = "Ayet tamamlandı."
                     }
@@ -244,7 +270,12 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 if (audioPlayer === failed) audioPlayer = null
                 if (playingVerse == verseKey) playingVerse = null
                 isAudioPaused = false
-                audioStatus = "Ses açılamadı. Bağlantıyı kontrol et."
+                if (allowFallback && sourceFolder != DEFAULT_QURAN_AUDIO_FOLDER) {
+                    audioStatus = "Seçilen kârî kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
+                    playVerseAudio(globalIndex, verseKey, DEFAULT_QURAN_AUDIO_FOLDER, false)
+                } else {
+                    audioStatus = "Ses açılamadı. İnternet bağlantısını veya ses kaynağını kontrol et."
+                }
                 true
             }
             player.setDataSource(audioUrl)
