@@ -2,7 +2,8 @@ name: Android build
 
 concurrency:
   group: android-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+  queue: max
 
 on:
   push:
