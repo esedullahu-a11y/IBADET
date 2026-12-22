@@ -596,7 +596,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         item {
             Spacer(Modifier.height(10.dp))
             Text("YEDEKLEME", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Takipler, notlar, ayarlar, konum ve indirilen meal kayıtlarını tek bir dosyada sakla. Bu dosyayı Drive'a kendin yükleyebilirsin.", color = Muted, fontSize = 11.sp)
+            Text("Takipler, notlar, ayarlar, konum ve indirilen meal kayıtlarını tek bir dosyada sakla. Dosya şifrelenmez; güvenli yerde tutabilir ve Drive'a kendin yükleyebilirsin.", color = Muted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
