@@ -227,7 +227,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
         }
         OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             label = { Text("Peygamber veya şahsiyet ara") }, singleLine = true)
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.weight(1f).testTag("prophet-profiles-list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showDeleted) {
                 item {
                     Text("SİLİNEN PROFİLLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
