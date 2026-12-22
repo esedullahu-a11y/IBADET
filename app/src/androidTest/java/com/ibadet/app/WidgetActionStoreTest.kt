@@ -108,6 +108,33 @@ class WidgetActionStoreTest {
     }
 
     @Test
+    fun onlyRejectedOrUndoneActionsCanBeReopened() {
+        val pendingId = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
+        var pendingBlocked = false
+        try {
+            WidgetActionStore.reopen(context, pendingId)
+        } catch (_: IllegalArgumentException) {
+            pendingBlocked = true
+        }
+        assertTrue(pendingBlocked)
+
+        val rejectedId = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
+        WidgetActionStore.decide(context, rejectedId, "REDDEDILDI")
+        WidgetActionStore.reopen(context, rejectedId)
+        assertEquals("BEKLIYOR", WidgetActionStore.action(context, rejectedId)?.decision)
+
+        val approvedId = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
+        WidgetActionStore.markApplied(context, approvedId, "1", "2", "dhikr_Allah")
+        var approvedBlocked = false
+        try {
+            WidgetActionStore.reopen(context, approvedId)
+        } catch (_: IllegalArgumentException) {
+            approvedBlocked = true
+        }
+        assertTrue(approvedBlocked)
+    }
+
+    @Test
     fun undoIsRejectedForActionsThatWereNotApplied() {
         val id = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
         var blocked = false
