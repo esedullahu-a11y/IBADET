@@ -143,7 +143,7 @@ object PrayerTimeEngine {
             PrayerDisplayItem("EVVABİN", formatClock(evvabinStart) + " – " + formatClock(evvabinEnd), "Akşam namazından sonra, yatsı vaktine kadar"),
             PrayerDisplayItem("YATSI", formatClock(state.ishaMillis)),
             PrayerDisplayItem("VİTİR", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Yatsıdan imsak vaktine kadar"),
-            PrayerDisplayItem("KABİR NUR", "—", "Saat bilgisi eklenmez"),
+            PrayerDisplayItem("KABİR NUR", "UYUMADAN ÖNCE", "Uyumadan önce kılınır; sabit vakti yoktur."),
             PrayerDisplayItem("TEHECCÜD", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Son üçte bir başlangıcı: " + formatClock(nightThirdStart)),
             PrayerDisplayItem("SEHER", formatClock(nightThirdStart) + " – " + formatClock(state.tomorrowFajrMillis), "Gecenin son üçte biri"),
             PrayerDisplayItem("SAHUR", "Bitiş: " + formatClock(state.fajrMillis), "İmsak vaktinde sona erer"),
