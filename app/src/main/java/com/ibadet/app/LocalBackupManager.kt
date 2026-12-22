@@ -21,7 +21,8 @@ object LocalBackupManager {
         "ibadet_feature_Farz Namazlarımın Tesbihatları",
         "ibadet_feature_Takvimim",
         "ibadet_feature_Peygamberlerimiz",
-        "ibadet_feature_Zikirlerim"
+        "ibadet_feature_Zikirlerim",
+        "prophets_manager"
     )
 
     fun createBackup(context: Context): String {
