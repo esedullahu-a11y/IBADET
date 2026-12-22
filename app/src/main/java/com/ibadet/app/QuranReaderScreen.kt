@@ -1,6 +1,7 @@
 package com.ibadet.app
 
 import android.content.Context
+import android.media.MediaPlayer
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -135,6 +136,76 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var noteDraft by remember { mutableStateOf("") }
     var focusAyah by remember { mutableIntStateOf(0) }
     val verseListState = rememberLazyListState()
+    val reciters = listOf(
+        "Mishary Rashid Alafasy" to "Alafasy_128kbps",
+        "Abdurrahmaan As-Sudais" to "Abdurrahmaan_As-Sudais_192kbps",
+        "Ahmed ibn Ali al-Ajamy" to "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net",
+        "Mahmoud Khalil Al-Husary" to "Husary_128kbps",
+        "Muhammad Siddiq Al-Minshawi" to "Minshawy_Murattal_128kbps",
+        "Maher Al-Muaiqly" to "MaherAlMuaiqly128kbps"
+    )
+    var reciterFolder by remember { mutableStateOf(prefs.getString("reciter_folder", "Alafasy_128kbps") ?: "Alafasy_128kbps") }
+    var reciterMenuExpanded by remember { mutableStateOf(false) }
+    var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var playingVerse by remember { mutableStateOf<String?>(null) }
+    var audioStatus by remember { mutableStateOf("Ayet sesini dinlemek için internet bağlantısı gerekir.") }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { audioPlayer?.release() }
+            audioPlayer = null
+        }
+    }
+
+    fun playVerseAudio(globalIndex: Int, verseKey: String) {
+        val sura = data?.suras?.lastOrNull { it.start <= globalIndex }
+        if (sura == null) {
+            audioStatus = "Ayet bilgisi bulunamadı."
+            return
+        }
+        val ayahNumber = globalIndex - sura.start + 1
+        val suraPart = sura.index.toString().padStart(3, '0')
+        val ayahPart = ayahNumber.toString().padStart(3, '0')
+        val audioUrl = "https://everyayah.com/data/$reciterFolder/$suraPart$ayahPart.mp3"
+        runCatching {
+            audioPlayer?.release()
+            val player = MediaPlayer()
+            audioPlayer = player
+            playingVerse = verseKey
+            audioStatus = "Ayet sesi yükleniyor…"
+            player.setOnPreparedListener {
+                audioStatus = "Çalıyor: $verseKey"
+                it.start()
+            }
+            player.setOnCompletionListener {
+                it.release()
+                if (audioPlayer === it) audioPlayer = null
+                if (playingVerse == verseKey) playingVerse = null
+                audioStatus = "Ayet tamamlandı."
+            }
+            player.setOnErrorListener { failed, _, _ ->
+                failed.release()
+                if (audioPlayer === failed) audioPlayer = null
+                if (playingVerse == verseKey) playingVerse = null
+                audioStatus = "Ses açılamadı. Bağlantıyı kontrol et."
+                true
+            }
+            player.setDataSource(audioUrl)
+            player.prepareAsync()
+        }.onFailure {
+            runCatching { audioPlayer?.release() }
+            audioPlayer = null
+            playingVerse = null
+            audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
+        }
+    }
+
+    fun stopVerseAudio() {
+        runCatching { audioPlayer?.release() }
+        audioPlayer = null
+        playingVerse = null
+        audioStatus = "Ses durduruldu."
+    }
 
     val lastLocation = remember {
         prefs.getString("last_location", "Sayfalar:1") ?: "Sayfa:1"
@@ -158,6 +229,38 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             }
             TextButton(onClick = { openLast() }) { Text("Kaldığım yer") }
         }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("KARİ", color = quranMuted, fontSize = 11.sp, modifier = Modifier.padding(end = 8.dp))
+            Box {
+                OutlinedButton(onClick = { reciterMenuExpanded = true }) {
+                    Text(reciters.firstOrNull { it.second == reciterFolder }?.first ?: "Kârî seç")
+                }
+                DropdownMenu(expanded = reciterMenuExpanded, onDismissRequest = { reciterMenuExpanded = false }) {
+                    reciters.forEach { (name, folder) ->
+                        DropdownMenuItem(
+                            text = { Text(name) },
+                            onClick = {
+                                reciterFolder = folder
+                                prefs.edit().putString("reciter_folder", folder).apply()
+                                reciterMenuExpanded = false
+                                stopVerseAudio()
+                            }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { stopVerseAudio() }, enabled = audioPlayer != null) { Text("Sesi durdur") }
+        }
+        Text(
+            audioStatus,
+            color = quranMuted,
+            fontSize = 10.sp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+        )
 
         if (data == null) {
             Text("Kur’an metni açılamadı. Uygulama dosyalarının eksiksiz yüklendiğini kontrol et.", modifier = Modifier.padding(18.dp), color = quranMuted)
@@ -350,6 +453,10 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {
+                                if (playingVerse == verseKey) stopVerseAudio()
+                                else playVerseAudio(globalIndex, verseKey)
+                            }) { Text(if (playingVerse == verseKey) "Sesi durdur" else "Ayet sesini dinle") }
+                            TextButton(onClick = {
                                 bookmarks = if (verseKey in bookmarks) bookmarks - verseKey else bookmarks + verseKey
                                 prefs.edit().putStringSet("bookmarks", bookmarks).apply()
                             }) { Text(if (verseKey in bookmarks) "Yer imini kaldır" else "Yer imi ekle") }
@@ -406,7 +513,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             )
         }
         Text(
-            "Arapça: Tanzil Project, Uthmani 1.1 • Türkçe anlam: Rowwad Tercüme Merkezi, QuranEnc v1.0.4. Meal ilk indirmede internet ister; indirilen sureler çevrimdışı açılır.",
+            "Arapça: Tanzil Project, Uthmani 1.1 • Türkçe anlam: Rowwad Tercüme Merkezi, QuranEnc v1.0.4 • Ayet sesleri: EveryAyah.com. Ses akışı internet ister; indirilen meal sureleri çevrimdışı açılır.",
             color = quranMuted, fontSize = 9.sp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             textAlign = TextAlign.Center
