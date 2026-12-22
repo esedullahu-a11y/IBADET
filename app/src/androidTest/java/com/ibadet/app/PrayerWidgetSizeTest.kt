@@ -38,12 +38,12 @@ class PrayerWidgetSizeTest {
     fun widgetLayoutContainsAllPrayerAndKerahatFields() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = LayoutInflater.from(context).inflate(R.layout.widget_prayer, null, false)
-        val keys = listOf(
-            "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
-            "ikindi", "aksam_kerahat", "aksam", "evvabin", "yatsi", "vitr",
-            "kabir_nur", "teheccud", "seher", "sahur", "iftar"
-        )
+        val keys = prayerWidgetSlotKeys
+        assertEquals(17, keys.size)
+        assertEquals(17, keys.distinct().size)
         keys.forEach { key ->
+            val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
+            assertTrue("Missing tile wrapper for $key", tileId != 0)
             val nameId = context.resources.getIdentifier("widget_item_${key}_name", "id", context.packageName)
             val timeId = context.resources.getIdentifier("widget_item_${key}_time", "id", context.packageName)
             assertTrue("Missing name field for $key", nameId != 0)
