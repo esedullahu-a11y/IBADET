@@ -40,7 +40,8 @@ class UniversalWidgetSizeTest {
             "Vakitler", "Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim",
             "Kur’an-ı Kerim", "Peygamberlerimiz", "Allah", "Canlı Yayın",
             "Notlarım", "Geçmişlerim", "Ramazanlarım",
-            "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım"
+            "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım",
+            "Başlık Görünümleri", "Widget İşlem Geçmişi"
         )
         assertEquals(expectedSections, widgetConfigSections.toSet())
         assertEquals(widgetConfigSections.size, widgetConfigSections.distinct().size)
