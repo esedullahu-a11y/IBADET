@@ -8,7 +8,7 @@ import android.content.Context
  */
 object PrayerScheduleOrder {
     const val PREFERENCES = "ibadet_preferences"
-    const KEY = "prayer_display_order"
+    const val KEY = "prayer_display_order"
 
     val defaultOrder = listOf(
         "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
