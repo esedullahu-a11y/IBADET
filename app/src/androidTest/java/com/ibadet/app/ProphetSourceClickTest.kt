@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.intent.Intents
@@ -87,12 +88,12 @@ class ProphetSourceClickTest {
         val expandedProfiles = mutableSetOf<String>()
         cases.forEach { source ->
             if (expandedProfiles.add(source.profile)) {
-                compose.onNodeWithText(source.profile, useUnmergedTree = true)
+                compose.onNodeWithTag("prophet-profile-${source.profile}")
                     .performScrollTo()
                     .performClick()
             }
 
-            compose.onNodeWithText("↗ " + source.label, useUnmergedTree = true)
+            compose.onNodeWithText("↗ " + source.label)
                 .performScrollTo()
                 .performClick()
 
