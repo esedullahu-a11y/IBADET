@@ -148,6 +148,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var reciterMenuExpanded by remember { mutableStateOf(false) }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var playingVerse by remember { mutableStateOf<String?>(null) }
+    var isAudioPaused by remember { mutableStateOf(false) }
     var audioStatus by remember { mutableStateOf("Ayet sesini dinlemek için internet bağlantısı gerekir.") }
     var repeatMode by remember { mutableStateOf(prefs.getString("audio_repeat_mode", "1") ?: "1") }
     var repeatCount by remember { mutableIntStateOf(0) }
@@ -181,6 +182,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             playingVerse = verseKey
             audioStatus = "Ayet sesi yükleniyor…"
             player.setOnPreparedListener {
+                isAudioPaused = false
                 audioStatus = "Çalıyor: $verseKey"
                 it.setVolume(audioVolume, audioVolume)
                 runCatching { it.playbackParams = it.playbackParams.setSpeed(audioSpeed) }
@@ -207,6 +209,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                     completedPlayer.release()
                     if (audioPlayer === completedPlayer) audioPlayer = null
                     if (playingVerse == verseKey) playingVerse = null
+                    isAudioPaused = false
                     val nextGlobal = globalIndex + 1
                     val nextSura = data?.suras?.lastOrNull { it.start <= nextGlobal }
                     if (autoFollow && data != null && nextGlobal < data.verses.size && nextSura != null) {
@@ -235,6 +238,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 failed.release()
                 if (audioPlayer === failed) audioPlayer = null
                 if (playingVerse == verseKey) playingVerse = null
+                isAudioPaused = false
                 audioStatus = "Ses açılamadı. Bağlantıyı kontrol et."
                 true
             }
@@ -244,6 +248,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             runCatching { audioPlayer?.release() }
             audioPlayer = null
             playingVerse = null
+            isAudioPaused = false
             audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
         }
     }
@@ -252,6 +257,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         runCatching { audioPlayer?.release() }
         audioPlayer = null
         playingVerse = null
+        isAudioPaused = false
         audioStatus = "Ses durduruldu."
     }
 
@@ -567,9 +573,30 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {
-                                if (playingVerse == verseKey) stopVerseAudio()
-                                else playVerseAudio(globalIndex, verseKey)
-                            }) { Text(if (playingVerse == verseKey) "Sesi durdur" else "Ayet sesini dinle") }
+                                if (playingVerse == verseKey && audioPlayer != null) {
+                                    runCatching {
+                                        if (isAudioPaused) {
+                                            audioPlayer?.start()
+                                            isAudioPaused = false
+                                            audioStatus = "Çalıyor: $verseKey"
+                                        } else if (audioPlayer?.isPlaying == true) {
+                                            audioPlayer?.pause()
+                                            isAudioPaused = true
+                                            audioStatus = "Duraklatıldı: $verseKey"
+                                        } else {
+                                            playVerseAudio(globalIndex, verseKey)
+                                        }
+                                    }.onFailure { audioStatus = "Ses kontrol edilemedi." }
+                                } else {
+                                    playVerseAudio(globalIndex, verseKey)
+                                }
+                            }) {
+                                Text(
+                                    if (playingVerse != verseKey) "Ayet sesini dinle"
+                                    else if (isAudioPaused) "Devam et"
+                                    else "Duraklat"
+                                )
+                            }
                             TextButton(onClick = {
                                 bookmarks = if (verseKey in bookmarks) bookmarks - verseKey else bookmarks + verseKey
                                 prefs.edit().putStringSet("bookmarks", bookmarks).apply()
