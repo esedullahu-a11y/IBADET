@@ -55,6 +55,21 @@ class PrayerAlarmRescheduleTest {
             )
             assertNull("KABİR NUR must not have a fixed-time notification", bedtimePending)
 
+            // Removing location must remove alarms previously scheduled from stale coordinates.
+            locationPrefs.edit().clear().commit()
+            PrayerAlarmScheduler.schedule(context)
+            PrayerAlarmScheduler.timedPrayerNames().forEach { prayer ->
+                listOf(today, tomorrow).forEach { date ->
+                    val stale = PendingIntent.getBroadcast(
+                        context,
+                        PrayerAlarmScheduler.eventRequestCode(prayer, date),
+                        Intent(context, PrayerNotificationReceiver::class.java).putExtra("prayer_name", prayer),
+                        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    assertNull("Stale $prayer alarm must be cancelled for $date", stale)
+                }
+            }
+
             val permissionIntent = Intent("android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED")
                 .setPackage(context.packageName)
             val receivers = if (Build.VERSION.SDK_INT >= 33) {
