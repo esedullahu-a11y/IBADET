@@ -119,7 +119,11 @@ private fun prophetSourceLinks(profile: ProphetProfile): List<Pair<String, Strin
         links += label to
             "https://kuran.diyanet.gov.tr/kuran?ayet=$ayet&mode=tefsir&sure=$sure"
     }
-    if (profile.name == "Muhammed") {\n        links += "Diyanet – Alak 96:1–5 (ilk vahiy)" to\n            "https://kuran.diyanet.gov.tr/kuran?ayet=1&mode=tefsir&sure=96"\n    }\n    val tdv = mapOf(
+    if (profile.name == "Muhammed") {
+        links += "Diyanet – Alak 96:1–5 (ilk vahiy)" to
+            "https://kuran.diyanet.gov.tr/kuran?ayet=1&mode=tefsir&sure=96"
+    }
+    val tdv = mapOf(
         "Lokman" to "lokman", "Üzeyir" to "uzeyir", "Zülkarneyn" to "zulkarneyn",
         "Hızır" to "hizir", "Yûşa‘ bin Nûn" to "yusa", "Dânyâl" to "danyal",
         "Hâlid bin Sinân el-Absî" to "halid-b-sinan", "Şît" to "sit"
