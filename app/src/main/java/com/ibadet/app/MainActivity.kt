@@ -531,6 +531,16 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     }
     var madhab by remember { mutableStateOf(appPreferences.getString("madhab", "HANAFI") ?: "HANAFI") }
     var gridColumns by remember { mutableIntStateOf(appPreferences.getInt("grid_columns", 5).coerceIn(3, 5)) }
+    var widgetCards by remember {
+        mutableStateOf(
+            listOf(
+                "current" to appPreferences.getBoolean("widget_show_current", true),
+                "elapsed" to appPreferences.getBoolean("widget_show_elapsed", true),
+                "remaining" to appPreferences.getBoolean("widget_show_remaining", true),
+                "next" to appPreferences.getBoolean("widget_show_next", true)
+            ).toMap()
+        )
+    }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -693,6 +703,47 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
             }
             Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            Text("VAKİT WIDGET'INI ÖZELLEŞTİR", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Ana ekranındaki vakit widget'ında hangi bilgi kartlarının görüneceğini seç.", color = Muted, fontSize = 11.sp)
+            listOf(
+                "current" to "Şu anki vakit",
+                "elapsed" to "Geçen süre",
+                "remaining" to "Kalan süre",
+                "next" to "Sonraki vaktin zamanı"
+            ).forEach { (key, label) ->
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        val updated = widgetCards + (key to !(widgetCards[key] ?: true))
+                        widgetCards = updated
+                        appPreferences.edit().putBoolean("widget_show_$key", updated[key] ?: true).apply()
+                        PrayerWidgetProvider.refreshAll(context)
+                    }.padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+                    Switch(
+                        checked = widgetCards[key] ?: true,
+                        onCheckedChange = { checked ->
+                            widgetCards = widgetCards + (key to checked)
+                            appPreferences.edit().putBoolean("widget_show_$key", checked).apply()
+                            PrayerWidgetProvider.refreshAll(context)
+                        }
+                    )
+                }
+            }
+            TextButton(onClick = {
+                widgetCards = mapOf("current" to true, "elapsed" to true, "remaining" to true, "next" to true)
+                appPreferences.edit()
+                    .putBoolean("widget_show_current", true)
+                    .putBoolean("widget_show_elapsed", true)
+                    .putBoolean("widget_show_remaining", true)
+                    .putBoolean("widget_show_next", true)
+                    .apply()
+                PrayerWidgetProvider.refreshAll(context)
+            }) { Text("Widget varsayılanlarını geri yükle") }
         }
         item {
             Spacer(Modifier.height(10.dp))
