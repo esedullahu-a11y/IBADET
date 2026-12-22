@@ -38,6 +38,20 @@ import java.util.Date
 import java.util.Locale
 
 private val featureMuted = Color(0xFF71847E)
+internal const val DELETED_NOTE_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L
+
+internal fun encodeDeletedNote(timestamp: Long, entry: String): String = "$timestamp\\n$entry"
+
+internal fun deletedNoteEntry(record: String): String = record.substringAfter('\\n', "")
+
+internal fun pruneDeletedNoteRecords(records: Set<String>, now: Long): Set<String> =
+    records.filterTo(mutableSetOf()) { record ->
+        val timestamp = record.substringBefore('\\n').toLongOrNull()
+        timestamp != null &&
+            timestamp >= now - DELETED_NOTE_RETENTION_MS &&
+            timestamp <= now &&
+            deletedNoteEntry(record).isNotBlank()
+    }
 
 @Composable
 fun FeatureSectionScreen(
@@ -124,12 +138,20 @@ fun FeatureSectionScreen(
     var editingNoteId by remember { mutableStateOf<String?>(null) }
     var editingEvent by remember { mutableStateOf<String?>(null) }
     var noteSearch by remember { mutableStateOf("") }
-    var deletedNote by remember {
-        mutableStateOf(
-            prefs.getString("deleted_note", null)?.takeIf {
-                System.currentTimeMillis() - prefs.getLong("deleted_note_at", 0L) <= 7L * 24L * 60L * 60L * 1000L
-            }
-        )
+    var deletedNotes by remember {
+        val now = System.currentTimeMillis()
+        val records = prefs.getStringSet("deleted_notes", emptySet())?.toMutableSet() ?: mutableSetOf()
+        val legacyEntry = prefs.getString("deleted_note", null)
+        if (!legacyEntry.isNullOrBlank()) {
+            records.add(encodeDeletedNote(prefs.getLong("deleted_note_at", now), legacyEntry))
+        }
+        val valid = pruneDeletedNoteRecords(records, now)
+        prefs.edit()
+            .putStringSet("deleted_notes", valid)
+            .remove("deleted_note")
+            .remove("deleted_note_at")
+            .apply()
+        mutableStateOf(valid)
     }
     val historyPrefs = remember(context) {
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
@@ -171,6 +193,10 @@ fun FeatureSectionScreen(
     fun saveItems(next: Set<String>) {
         savedItems = next
         prefs.edit().putStringSet("items", next).apply()
+    }
+    fun saveDeletedNotes(next: Set<String>) {
+        deletedNotes = pruneDeletedNoteRecords(next, System.currentTimeMillis())
+        prefs.edit().putStringSet("deleted_notes", deletedNotes).apply()
     }
     fun saveDays(next: Set<String>) {
         selectedDays = next
@@ -355,20 +381,14 @@ fun FeatureSectionScreen(
                     if (editingNoteId != null) {
                         TextButton(onClick = { input = ""; editingNoteId = null }) { Text("Düzenlemeyi iptal et") }
                     }
-                    if (deletedNote != null) {
+                    if (deletedNotes.isNotEmpty()) {
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Son silinen not 7 gün boyunca geri alınabilir.", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 11.sp)
-                                TextButton(onClick = {
-                                    val restore = deletedNote
-                                    if (restore != null) saveItems(savedItems + restore)
-                                    deletedNote = null
-                                    prefs.edit().remove("deleted_note").remove("deleted_note_at").apply()
-                                }) { Text("Geri al") }
-                            }
+                            Text(
+                                "Silinen notlar 7 gün boyunca burada korunur.",
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                fontSize = 11.sp
+                            )
                         }
                     }
                 }
@@ -394,17 +414,32 @@ fun FeatureSectionScreen(
                                 editingNoteId = entry.substringBefore("|")
                             }) { Text("Düzenle") }
                             TextButton(onClick = {
-                                deletedNote = entry
-                                prefs.edit()
-                                    .putString("deleted_note", entry)
-                                    .putLong("deleted_note_at", System.currentTimeMillis())
-                                    .apply()
+                                val now = System.currentTimeMillis()
+                                saveDeletedNotes(deletedNotes + encodeDeletedNote(now, entry))
                                 saveItems(savedItems - entry)
                                 if (editingNoteId == entry.substringBefore("|")) {
                                     editingNoteId = null
                                     input = ""
                                 }
                             }) { Text("Sil") }
+                        }
+                    }
+                }
+                val deletedNoteRecords = deletedNotes.sortedByDescending {
+                    it.substringBefore('\\n').toLongOrNull() ?: 0L
+                }
+                items(deletedNoteRecords, key = { "deleted-$it" }) { record ->
+                    val deletedEntry = deletedNoteEntry(record)
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(deletedEntry.substringAfter("|", deletedEntry), color = MaterialTheme.colorScheme.onSurface)
+                                Text("Silinen not • 7 gün içinde geri alınabilir", color = featureMuted, fontSize = 10.sp)
+                            }
+                            TextButton(onClick = {
+                                if (deletedEntry.isNotBlank()) saveItems(savedItems + deletedEntry)
+                                saveDeletedNotes(deletedNotes - record)
+                            }) { Text("Geri al") }
                         }
                     }
                 }
