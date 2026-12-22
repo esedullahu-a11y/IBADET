@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.widget.RemoteViews
+import android.view.View
 import java.time.ZoneId
 
 class PrayerWidgetProvider : AppWidgetProvider() {
@@ -74,6 +75,15 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val appPreferences = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
             val textScale = appPreferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)
             val imageScale = appPreferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)
+            val widgetVisibility = mapOf(
+                R.id.widget_card_current to appPreferences.getBoolean("widget_show_current", true),
+                R.id.widget_card_elapsed to appPreferences.getBoolean("widget_show_elapsed", true),
+                R.id.widget_card_remaining to appPreferences.getBoolean("widget_show_remaining", true),
+                R.id.widget_card_next to appPreferences.getBoolean("widget_show_next", true)
+            )
+            widgetVisibility.forEach { (viewId, visible) ->
+                views.setViewVisibility(viewId, if (visible) View.VISIBLE else View.GONE)
+            }
             val density = context.resources.displayMetrics.density
             fun scaledPadding(dp: Int) = (dp * imageScale * density).toInt()
             views.setViewPadding(R.id.widget_root, scaledPadding(12), scaledPadding(12), scaledPadding(12), scaledPadding(12))
