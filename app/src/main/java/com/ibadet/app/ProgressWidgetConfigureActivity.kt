@@ -34,7 +34,7 @@ class ProgressWidgetConfigureActivity : Activity() {
         "Namazlarım" -> prayerCategories
         "Zikirlerim" -> {
             val prefs = getSharedPreferences("ibadet_feature_Zikirlerim", MODE_PRIVATE)
-            (prefs.getString("dhikr_names", null)?.split("\n")?.filter { it.isNotBlank() }
+            (prefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
                 ?: listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat"))
                 .plus("Allah").distinct()
         }
