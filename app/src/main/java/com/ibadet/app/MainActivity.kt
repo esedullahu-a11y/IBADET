@@ -379,7 +379,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             }
                         }
                         Text(
-                            "İşrak, Evvabin ve Vitir birer nafile/ibadet zaman aralığıdır; sabit farz vakti değildir. Teheccüd başlangıcı gecenin son üçte birlik bölümüne göre hesaplanır.",
+                            "İşrak bildirimi Güneş'ten yaklaşık 20 dk, Evvabin ve Vitir bildirimleri ilgili namazdan 10 dk sonra kurulur. Bunlar sabit farz vakitleri değildir; Teheccüd gecenin son üçte birine göre hesaplanır.",
                             color = Muted, fontSize = 9.sp, lineHeight = 13.sp
                         )
                     }
