@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoField
@@ -425,6 +426,35 @@ fun FeatureSectionScreen(
             }
             "Takvimim" -> {
                 val today = todayLabel
+                val hijriYear = HijrahDate.now().get(ChronoField.YEAR_OF_ERA)
+                val upcomingIslamicDates = buildList {
+                    for (year in hijriYear..(hijriYear + 1)) {
+                        val fixedDates = listOf(
+                            Triple("Hicrî yılbaşı", 1, 1),
+                            Triple("Aşure Günü", 1, 10),
+                            Triple("Mevlid Kandili", 3, 12),
+                            Triple("Miraç Kandili", 7, 27),
+                            Triple("Berat Kandili", 8, 15),
+                            Triple("Ramazan başlangıcı", 9, 1),
+                            Triple("Kadir Gecesi (27. gece)", 9, 27),
+                            Triple("Ramazan Bayramı", 10, 1),
+                            Triple("Arefe", 12, 9),
+                            Triple("Kurban Bayramı", 12, 10)
+                        )
+                        fixedDates.forEach { (name, month, day) ->
+                            runCatching {
+                                val date = LocalDate.ofEpochDay(HijrahDate.of(year, month, day).toEpochDay())
+                                if (!date.isBefore(LocalDate.now())) add(name to date)
+                            }
+                        }
+                        runCatching {
+                            val firstRajab = LocalDate.ofEpochDay(HijrahDate.of(year, 7, 1).toEpochDay())
+                            val daysToFriday = (5 - firstRajab.dayOfWeek.value + 7) % 7
+                            val regaip = firstRajab.plusDays(daysToFriday.toLong())
+                            if (!regaip.isBefore(LocalDate.now())) add("Regaip Kandili" to regaip)
+                        }
+                    }
+                }.sortedBy { it.second }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(16.dp)) {
@@ -432,6 +462,21 @@ fun FeatureSectionScreen(
                             Text(today, color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Text("Hicrî tarih: $hijriLabel", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text("Hicrî tarih cihazın takvim hesabına göre gösterilir.", color = featureMuted, fontSize = 12.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("YAKLAŞAN DİNÎ GÜNLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Hicrî takvim hesabına dayalı tahminî tarihlerdir; yerel takvim ve hilal gözlemine göre bir gün değişebilir.", color = featureMuted, fontSize = 10.sp)
+                    upcomingIslamicDates.take(8).forEach { (name, date) ->
+                        val daysLeft = date.toEpochDay() - LocalDate.now().toEpochDay()
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                                    Text(date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("tr", "TR"))), color = featureMuted, fontSize = 11.sp)
+                                }
+                                Text(if (daysLeft == 0L) "Bugün" else "$daysLeft gün", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
