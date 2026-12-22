@@ -358,7 +358,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
 
                 val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
                 val cards = listOf(
-                    Triple("ŞU ANKİ VAKİT", currentValue, "◷"),
+                    Triple("ŞU ANKİ VAKİT • BAŞLANGIÇ SAATİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatClock(it.currentStartMillis) } ?: currentValue, "◷"),
                     Triple("ŞU ANKİ VAKTİN GEÇEN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
                     Triple("ŞU ANKİ VAKTİN KALAN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
                     Triple("SONRAKİ VAKTİN ZAMANI", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
