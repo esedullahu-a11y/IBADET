@@ -124,6 +124,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
     when {
         selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { selectedSection = null }
+        selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
         selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim") { selectedSection = null }
         selectedSection == "Ayarlarım" -> SettingsScreen(
             context = context,
