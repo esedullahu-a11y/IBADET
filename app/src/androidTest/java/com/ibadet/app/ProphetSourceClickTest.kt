@@ -6,16 +6,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.intent.Intents
-import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
-import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.hamcrest.CoreMatchers.allOf
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -96,14 +94,33 @@ class ProphetSourceClickTest {
                 compose.onNodeWithTag("prophet-profile-${source.profile}").performClick()
                 }
 
+            val intentCountBeforeClick = Intents.getIntents().size
             compose.onNodeWithText("↗ " + source.label)
                 .performScrollTo()
                 .performClick()
+            compose.waitForIdle()
 
-            intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(source.url)))
-            Intents.release()
-            Intents.init()
-            intending(hasAction(Intent.ACTION_VIEW)).respondWith(android.app.Instrumentation.ActivityResult(Activity.RESULT_OK, null))
+            val launchedIntents = Intents.getIntents()
+            assertTrue("Kaynak düğmesi ACTION_VIEW başlatmadı: ${source.profile} / ${source.label}", launchedIntents.size > intentCountBeforeClick)
+            val launched = launchedIntents.last()
+            assertEquals(Intent.ACTION_VIEW, launched.action)
+            assertEquals(source.url, launched.dataString)
         }
+    } 
+    @Test
+    fun allahNameCounterStartsAtRequestedValueAndManualButtonsWork() {
+        compose.waitForIdle()
+        compose.onNodeWithTag("home-sections-list")
+            .performScrollToNode(hasTestTag("section-Allah"))
+        compose.onNodeWithTag("section-Allah").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("SEÇİLİ İSİM").assertExists()
+        compose.onNodeWithText("4,335,660 tekrar").assertExists()
+        compose.onNodeWithText("+ 1").performClick()
+        compose.onNodeWithText("4,335,661 tekrar").assertExists()
+        compose.onNodeWithText("− 1").performClick()
+        compose.onNodeWithText("4,335,660 tekrar").assertExists()
     }
+
 }
