@@ -1,0 +1,30 @@
+package com.ibadet.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class QuranAudioSourcesTest {
+    @Test
+    fun reciterCatalogUsesUniqueEveryAyahFoldersAndValidVerseUrls() {
+        assertEquals(20, quranReciters.size)
+        assertEquals(quranReciters.size, quranReciters.map { it.folder }.toSet().size)
+        assertTrue(quranReciters.all { it.name.isNotBlank() && it.folder.isNotBlank() })
+
+        assertEquals(
+            "https://everyayah.com/data/Alafasy_128kbps/001001.mp3",
+            quranVerseAudioUrl(DEFAULT_QURAN_AUDIO_FOLDER, 1, 1)
+        )
+        assertEquals(
+            "https://everyayah.com/data/Abdul_Basit_Mujawwad_128kbps/114006.mp3",
+            quranVerseAudioUrl("Abdul_Basit_Mujawwad_128kbps", 114, 6)
+        )
+        assertTrue(quranReciters.any { it.folder == "Fares_Abbad_64kbps" })
+        assertTrue(quranReciters.any { it.folder == "Hudhaify_128kbps" })
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invalidSurahNumberCannotCreateAnAudioUrl() {
+        quranVerseAudioUrl(DEFAULT_QURAN_AUDIO_FOLDER, 115, 1)
+    }
+}
