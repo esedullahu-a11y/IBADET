@@ -627,7 +627,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
         "Hatimlerim" -> "۝"
         "Kur’an-ı Kerim" -> "ق"
         "Peygamberlerimiz" -> "✧"
-        "Allah" -> "ﷲ"
+        "Allah" -> "Allah"
         "Canlı Yayın" -> "▶"
         "Notlarım" -> "✎"
         "Geçmişlerim" -> "↶"
@@ -651,7 +651,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
                 Modifier.size(42.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = if (title == "Allah") 12.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
