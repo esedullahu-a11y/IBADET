@@ -1,6 +1,7 @@
 package com.ibadet.app
 
 import android.app.PendingIntent
+import android.app.AlarmManager
 import android.graphics.Color
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -11,11 +12,52 @@ import android.widget.RemoteViews
 import java.time.ZoneId
 
 class PrayerWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_REFRESH) refreshAll(context)
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { updateWidget(context, manager, it) }
+        scheduleMinuteRefresh(context)
+    }
+
+    override fun onEnabled(context: Context) {
+        scheduleMinuteRefresh(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        cancelMinuteRefresh(context)
     }
 
     companion object {
+        private const val ACTION_REFRESH = "com.ibadet.app.action.REFRESH_WIDGET"
+        private const val WIDGET_REFRESH_INTERVAL = 60_000L
+
+        fun scheduleMinuteRefresh(context: Context) {
+            val intent = Intent(context, PrayerWidgetProvider::class.java).setAction(ACTION_REFRESH)
+            val pending = PendingIntent.getBroadcast(
+                context, 9021, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarm.setInexactRepeating(
+                AlarmManager.RTC,
+                System.currentTimeMillis() + WIDGET_REFRESH_INTERVAL,
+                WIDGET_REFRESH_INTERVAL,
+                pending
+            )
+        }
+
+        fun cancelMinuteRefresh(context: Context) {
+            val intent = Intent(context, PrayerWidgetProvider::class.java).setAction(ACTION_REFRESH)
+            val pending = PendingIntent.getBroadcast(
+                context, 9021, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+            pending.cancel()
+        }
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
