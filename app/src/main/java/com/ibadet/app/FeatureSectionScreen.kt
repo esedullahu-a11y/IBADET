@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoField
 import java.util.Date
 import java.util.Locale
 
@@ -48,7 +49,7 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
         mutableStateOf(prefs.getStringSet("days", emptySet())?.toSet() ?: emptySet())
     }
     var ramadanYear by remember {
-        mutableIntStateOf(prefs.getInt("ramadan_year", HijrahDate.now().year))
+        mutableIntStateOf(prefs.getInt("ramadan_year", HijrahDate.now().get(ChronoField.YEAR_OF_ERA)))
     }
     var ramadanArchives by remember {
         mutableStateOf(prefs.getStringSet("ramadan_archives", emptySet())?.toSet() ?: emptySet())
