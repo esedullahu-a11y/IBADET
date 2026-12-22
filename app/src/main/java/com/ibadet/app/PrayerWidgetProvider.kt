@@ -1,16 +1,16 @@
 package com.ibadet.app
 
-import android.app.PendingIntent
 import android.app.AlarmManager
-import android.graphics.Color
-import android.util.TypedValue
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.Context
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
-import android.widget.RemoteViews
+import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
+import android.widget.RemoteViews
 import java.time.ZoneId
 
 class PrayerWidgetProvider : AppWidgetProvider() {
@@ -22,6 +22,15 @@ class PrayerWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { updateWidget(context, manager, it) }
         scheduleMinuteRefresh(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        updateWidget(context, manager, appWidgetId)
     }
 
     override fun onEnabled(context: Context) {
@@ -37,8 +46,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         private const val WIDGET_REFRESH_INTERVAL = 60_000L
 
         fun scheduleMinuteRefresh(context: Context) {
-            val widgetManager = AppWidgetManager.getInstance(context)
-            if (widgetManager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java)).isEmpty()) return
+            val manager = AppWidgetManager.getInstance(context)
+            if (manager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java)).isEmpty()) return
             val intent = Intent(context, PrayerWidgetProvider::class.java).setAction(ACTION_REFRESH)
             val pending = PendingIntent.getBroadcast(
                 context, 9021, intent,
@@ -62,152 +71,127 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
             pending.cancel()
         }
+
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
-            ids.forEach { updateWidget(context, manager, it) }
+            manager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
+                .forEach { updateWidget(context, manager, it) }
         }
 
         fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
-            val themeId = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
-                .getString("theme_id", "emerald") ?: "emerald"
-            val appPreferences = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
-            val textScale = appPreferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)
-            val imageScale = appPreferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)
-            views.setViewVisibility(
-                R.id.widget_sections_container,
-                if (appPreferences.getBoolean("widget_show_app_sections", true)) View.VISIBLE else View.GONE
-            )
-            val density = context.resources.displayMetrics.density
-            fun scaledPadding(dp: Int) = (dp * imageScale * density).toInt()
-            views.setViewPadding(R.id.widget_root, scaledPadding(12), scaledPadding(12), scaledPadding(12), scaledPadding(12))
-                        val widgetTextSizes = mapOf(
-                R.id.widget_title to 19f,
-                R.id.widget_status to 11f
-            )
-            widgetTextSizes.forEach { (viewId, baseSize) ->
-                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, baseSize * textScale * imageScale)
-            }
-            val widgetTimeIds = listOf(
-                R.id.widget_time_imsak, R.id.widget_time_sabah, R.id.widget_time_gunes,
-                R.id.widget_time_israk, R.id.widget_time_oglen, R.id.widget_time_ikindi,
-                R.id.widget_time_aksam, R.id.widget_time_evvabin, R.id.widget_time_yatsi,
-                R.id.widget_time_vitr, R.id.widget_time_teheccud
-            )
-            widgetTimeIds.forEach { views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, 10f * textScale * imageScale) }
-            val widgetSectionIds = listOf(
-                R.id.widget_section_namaz, R.id.widget_section_oruc, R.id.widget_section_zikir,
-                R.id.widget_section_hatim, R.id.widget_section_kuran, R.id.widget_section_peygamber,
-                R.id.widget_section_allah, R.id.widget_section_notlar, R.id.widget_section_gecmis,
-                R.id.widget_section_ramazan, R.id.widget_section_takvim, R.id.widget_section_tesbihat,
-                R.id.widget_section_ayarlar
-            )
-            widgetSectionIds.forEach { views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, 11f * textScale * imageScale) }
+            val appPrefs = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+            val themeId = appPrefs.getString("theme_id", "emerald") ?: "emerald"
+            val textScale = appPrefs.getFloat("text_scale", 1f).coerceIn(0.8f, 1.5f)
+            val imageScale = appPrefs.getFloat("image_scale", 1f).coerceIn(0.85f, 1.3f)
+            val options = manager.getAppWidgetOptions(widgetId)
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 280)
+            val isLarge = width >= 250 && height >= 250
+            val isMedium = width >= 125 && height >= 125
+            views.setViewVisibility(R.id.widget_compact_container, if (isMedium) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_medium_container, if (isMedium && !isLarge) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_schedule_container, if (isLarge) View.VISIBLE else View.GONE)
+
             val palette = when (themeId) {
-                "mint" -> intArrayOf(Color.parseColor("#F1F8F6"), Color.WHITE, Color.parseColor("#318878"), Color.parseColor("#71847E"))
-                "night" -> intArrayOf(Color.parseColor("#101B2A"), Color.parseColor("#1B2A3D"), Color.parseColor("#6D9BCB"), Color.parseColor("#A8B7CA"))
-                "purple" -> intArrayOf(Color.parseColor("#F7F4FA"), Color.WHITE, Color.parseColor("#7651A6"), Color.parseColor("#82758F"))
-                "gold" -> intArrayOf(Color.parseColor("#171717"), Color.parseColor("#242424"), Color.parseColor("#B38A36"), Color.parseColor("#C2B89E"))
-                "ocean" -> intArrayOf(Color.parseColor("#F1F8F9"), Color.WHITE, Color.parseColor("#087F91"), Color.parseColor("#718A8E"))
-                else -> intArrayOf(Color.parseColor("#F5F9F7"), Color.WHITE, Color.parseColor("#087F68"), Color.parseColor("#71847E"))
+                "mint" -> intArrayOf(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF71847E.toInt())
+                "night" -> intArrayOf(0xFF101B2A.toInt(), 0xFF1B2A3D.toInt(), 0xFF6D9BCB.toInt(), 0xFFA8B7CA.toInt())
+                "purple" -> intArrayOf(0xFFF7F4FA.toInt(), 0xFFFFFFFF.toInt(), 0xFF7651A6.toInt(), 0xFF82758F.toInt())
+                "gold" -> intArrayOf(0xFF171717.toInt(), 0xFF242424.toInt(), 0xFFB38A36.toInt(), 0xFFC2B89E.toInt())
+                "ocean" -> intArrayOf(0xFFF1F8F9.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F91.toInt(), 0xFF718A8E.toInt())
+                else -> intArrayOf(0xFFF5F9F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F68.toInt(), 0xFF71847E.toInt())
             }
             views.setInt(R.id.widget_root, "setBackgroundColor", palette[0])
             views.setTextColor(R.id.widget_title, palette[2])
             views.setTextColor(R.id.widget_status, palette[3])
-            widgetTimeIds.forEach { views.setTextColor(it, palette[2]); views.setInt(it, "setBackgroundColor", palette[1]) }
-            widgetSectionIds.forEach { views.setTextColor(it, palette[2]); views.setInt(it, "setBackgroundColor", palette[1]) }
-            val prefs = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
-            val hasLocation = prefs.contains("lat") && prefs.contains("lon")
-            if (hasLocation) {
-                val lat = prefs.getFloat("lat", 0f).toDouble()
-                val lon = prefs.getFloat("lon", 0f).toDouble()
-                val state = runCatching {
-                    PrayerTimeEngine.calculate(
-                        lat,
-                        lon,
-                        ZoneId.systemDefault(),
-                        madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("madhab", "HANAFI") == "SHAFI") com.batoulapps.adhan2.Madhab.SHAFI else com.batoulapps.adhan2.Madhab.HANAFI
-                    )
-                }.getOrNull()
-                if (state != null) {
-                    val teheccudStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
-                    val prayerTimes = mapOf(
-                        R.id.widget_time_imsak to "İMSAK\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
-                        R.id.widget_time_sabah to "SABAH\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
-                        R.id.widget_time_gunes to "GÜNEŞ\n" + PrayerTimeEngine.formatClock(state.sunriseMillis),
-                        R.id.widget_time_israk to "İŞRAK\nGüneş sonrası",
-                        R.id.widget_time_oglen to "ÖĞLEN\n" + PrayerTimeEngine.formatClock(state.dhuhrMillis),
-                        R.id.widget_time_ikindi to "İKİNDİ\n" + PrayerTimeEngine.formatClock(state.asrMillis),
-                        R.id.widget_time_aksam to "AKŞAM\n" + PrayerTimeEngine.formatClock(state.maghribMillis),
-                        R.id.widget_time_evvabin to "EVVABİN\nAkşam sonrası",
-                        R.id.widget_time_yatsi to "YATSI\n" + PrayerTimeEngine.formatClock(state.ishaMillis),
-                        R.id.widget_time_vitr to "VİTR\nYatsı sonrası",
-                        R.id.widget_time_teheccud to "TEHECCÜD\n" + PrayerTimeEngine.formatClock(teheccudStart)
-                    )
-                    prayerTimes.forEach { (viewId, value) -> views.setTextViewText(viewId, value) }
-                    views.setTextViewText(
-                        R.id.widget_status,
-                        "ŞU AN: ${state.currentName.uppercase()} • KALAN: ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
-                    )
-                } else {
-                    setNoLocation(views)
-                }
-            } else {
-                setNoLocation(views)
-            }
-            val openIntent = Intent(context, MainActivity::class.java)
-            val pending = PendingIntent.getActivity(
-                context, widgetId, openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_root, pending)
+            views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 13f * textScale * imageScale)
+            views.setTextViewTextSize(R.id.widget_status, TypedValue.COMPLEX_UNIT_SP, 9f * textScale * imageScale)
+            views.setTextViewTextSize(R.id.widget_small_current, TypedValue.COMPLEX_UNIT_SP, 12f * textScale * imageScale)
+            views.setTextViewTextSize(R.id.widget_small_next, TypedValue.COMPLEX_UNIT_SP, 10f * textScale * imageScale)
 
-            val sectionShortcuts = listOf(
-                R.id.widget_section_namaz to "Namazlarım",
-                R.id.widget_section_oruc to "Oruçlarım",
-                R.id.widget_section_zikir to "Zikirlerim",
-                R.id.widget_section_hatim to "Hatimlerim",
-                R.id.widget_section_kuran to "Kur’an-ı Kerim",
-                R.id.widget_section_peygamber to "Peygamberlerimiz",
-                R.id.widget_section_allah to "Allah",
-                R.id.widget_section_notlar to "Notlarım",
-                R.id.widget_section_gecmis to "Geçmişlerim",
-                R.id.widget_section_ramazan to "Ramazanlarım",
-                R.id.widget_section_takvim to "Takvimim",
-                R.id.widget_section_tesbihat to "Farz Namazlarımın Tesbihatları",
-                R.id.widget_section_ayarlar to "Ayarlarım"
-            )
-            sectionShortcuts.forEachIndexed { index, (viewId, section) ->
-                val sectionIntent = Intent(context, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
-                val sectionPending = PendingIntent.getActivity(
-                    context,
-                    widgetId * 100 + index + 1,
-                    sectionIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val locationPrefs = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
+            val hasLocation = locationPrefs.contains("lat") && locationPrefs.contains("lon")
+            val state = if (hasLocation) runCatching {
+                PrayerTimeEngine.calculate(
+                    locationPrefs.getFloat("lat", 0f).toDouble(),
+                    locationPrefs.getFloat("lon", 0f).toDouble(),
+                    ZoneId.systemDefault(),
+                    madhab = if (appPrefs.getString("madhab", "HANAFI") == "SHAFI") {
+                        com.batoulapps.adhan2.Madhab.SHAFI
+                    } else {
+                        com.batoulapps.adhan2.Madhab.HANAFI
+                    }
                 )
-                views.setOnClickPendingIntent(viewId, sectionPending)
+            }.getOrNull() else null
+
+            if (state == null) {
+                views.setTextViewText(R.id.widget_status, "Vakitler için uygulamada konum izni ver.")
+                views.setTextViewText(R.id.widget_small_current, "KONUM GEREKLİ")
+                views.setTextViewText(R.id.widget_small_next, "Vakitleri hesaplamak için konumunu aç.")
+                views.setTextViewText(R.id.widget_medium_kerahat, "Konum izni bekleniyor.")
+            } else {
+                val items = PrayerTimeEngine.dailyDisplayItems(state, System.currentTimeMillis())
+                views.setTextViewText(
+                    R.id.widget_status,
+                    "ŞU AN: ${state.currentName.uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${state.nextName.uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                )
+                views.setTextViewText(
+                    R.id.widget_small_current,
+                    "${state.currentName.uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
+                )
+                views.setTextViewText(
+                    R.id.widget_small_next,
+                    "SONRAKİ: ${state.nextName.uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                )
+                val kerahatItems = items.filter { it.isKerahat }
+                views.setTextViewText(
+                    R.id.widget_medium_kerahat,
+                    kerahatItems.joinToString("\\n") { "${it.name}: ${it.timeText} • ${it.detailText}" }
+                )
+                val widgetIds = mapOf(
+                    "İMSAK" to "imsak", "SABAH" to "sabah", "GÜNEŞ KERAHATİ" to "gunes",
+                    "İŞRAK" to "israk", "ÖĞLEN ÖNCESİ KERAHATİ" to "oglen_kerahat",
+                    "ÖĞLEN" to "oglen", "İKİNDİ" to "ikindi", "AKŞAM ÖNCESİ KERAHATİ" to "aksam_kerahat",
+                    "AKŞAM" to "aksam", "EVVABİN" to "evvabin", "YATSI" to "yatsi", "VİTİR" to "vitr",
+                    "KABİR NUR" to "kabir_nur", "TEHECCÜD" to "teheccud", "SEHER" to "seher",
+                    "SAHUR" to "sahur", "İFTAR" to "iftar"
+                )
+                val now = System.currentTimeMillis()
+                items.forEach { item ->
+                    val key = widgetIds[item.name] ?: return@forEach
+                    val nameId = context.resources.getIdentifier("widget_item_${key}_name", "id", context.packageName)
+                    val timeId = context.resources.getIdentifier("widget_item_${key}_time", "id", context.packageName)
+                    val detailId = context.resources.getIdentifier("widget_item_${key}_detail", "id", context.packageName)
+                    val phaseId = context.resources.getIdentifier("widget_item_${key}_phase", "id", context.packageName)
+                    val timerId = context.resources.getIdentifier("widget_item_${key}_timer", "id", context.packageName)
+                    if (nameId != 0) views.setTextColor(nameId, if (item.isKerahat) 0xFFC62828.toInt() else palette[2])
+                    if (timeId != 0) {
+                        views.setTextViewText(timeId, item.timeText)
+                        views.setTextColor(timeId, if (item.isKerahat) 0xFFC62828.toInt() else palette[2])
+                    }
+                    if (detailId != 0) {
+                        views.setTextViewText(detailId, item.detailText)
+                        views.setTextColor(detailId, palette[3])
+                    }
+                    if (item.isKerahat && phaseId != 0 && timerId != 0) {
+                        val parts = item.timeText.split(" – ")
+                        val start = parts.getOrNull(0)?.let { parseClockToday(it, state.nowMillis) } ?: now
+                        val end = parts.getOrNull(1)?.let { parseClockToday(it, state.nowMillis) } ?: now
+                        val active = now >= start && now < end
+                        val target = if (active) end else start
+                        val remaining = if (now < start) start - now else if (active) end - now else 0L
+                        views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
+                        views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
+                        views.setTextColor(timerId, 0xFFC62828.toInt())
+                    }
+                }
             }
             manager.updateAppWidget(widgetId, views)
         }
 
-        private fun setNoLocation(views: RemoteViews) {
-            val placeholders = mapOf(
-                R.id.widget_time_imsak to "İMSAK\n--:--",
-                R.id.widget_time_sabah to "SABAH\n--:--",
-                R.id.widget_time_gunes to "GÜNEŞ\n--:--",
-                R.id.widget_time_israk to "İŞRAK\nGüneş sonrası",
-                R.id.widget_time_oglen to "ÖĞLEN\n--:--",
-                R.id.widget_time_ikindi to "İKİNDİ\n--:--",
-                R.id.widget_time_aksam to "AKŞAM\n--:--",
-                R.id.widget_time_evvabin to "EVVABİN\nAkşam sonrası",
-                R.id.widget_time_yatsi to "YATSI\n--:--",
-                R.id.widget_time_vitr to "VİTR\nYatsı sonrası",
-                R.id.widget_time_teheccud to "TEHECCÜD\n--:--"
-            )
-            placeholders.forEach { (viewId, value) -> views.setTextViewText(viewId, value) }
-            views.setTextViewText(R.id.widget_status, "Vakitleri göstermek için uygulamayı açıp konum izni ver.")
+        private fun parseClockToday(clock: String, nowMillis: Long): Long {
+            val date = java.time.Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+            return date.atTime(java.time.LocalTime.parse(clock)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         }
     }
 }
