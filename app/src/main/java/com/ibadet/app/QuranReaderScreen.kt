@@ -58,7 +58,8 @@ internal val quranReciters = listOf(
 internal fun quranVerseAudioUrl(folder: String, sura: Int, ayah: Int): String {
     require(folder.isNotBlank() && '/' !in folder)
     require(sura in 1..114 && ayah in 1..286)
-    return "https://everyayah.com/data/$folder/\${sura.toString().padStart(3, '0')}\${ayah.toString().padStart(3, '0')}.mp3"
+    return "https://everyayah.com/data/" + folder + "/" +
+        sura.toString().padStart(3, '0') + ayah.toString().padStart(3, '0') + ".mp3"
 }
 
 private data class QuranSuraInfo(
@@ -202,8 +203,6 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             return
         }
         val ayahNumber = globalIndex - sura.start + 1
-        val suraPart = sura.index.toString().padStart(3, '0')
-        val ayahPart = ayahNumber.toString().padStart(3, '0')
         val audioUrl = quranVerseAudioUrl(sourceFolder, sura.index, ayahNumber)
         runCatching {
             audioPlayer?.release()
@@ -331,7 +330,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             Text("KARİ", color = quranMuted, fontSize = 11.sp, modifier = Modifier.padding(end = 8.dp))
             Box {
                 OutlinedButton(onClick = { reciterMenuExpanded = true }) {
-                    Text(reciters.firstOrNull { it.second == reciterFolder }?.first ?: "Kârî seç")
+                    Text(reciters.firstOrNull { it.folder == reciterFolder }?.name ?: "Kârî seç")
                 }
                 DropdownMenu(expanded = reciterMenuExpanded, onDismissRequest = { reciterMenuExpanded = false }) {
                     reciters.forEach { (name, folder) ->
