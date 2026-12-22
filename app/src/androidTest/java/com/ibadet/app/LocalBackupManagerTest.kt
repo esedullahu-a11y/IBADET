@@ -47,9 +47,9 @@ class LocalBackupManagerTest {
             assertTrue(preferences.has("ibadet_feature_Özel Bölüm"))
             assertTrue(!preferences.has("ibadet_widget_actions"))
         } finally {
-            live.edit().clear().commit()
-            custom.edit().clear().commit()
-            actions.edit().clear().commit()
+            live.edit().remove("backup_test").commit()
+            custom.edit().remove("backup_test").commit()
+            actions.edit().remove("pending_test").commit()
         }
     }
 
