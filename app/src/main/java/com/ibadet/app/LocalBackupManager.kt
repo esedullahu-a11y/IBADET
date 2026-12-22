@@ -95,7 +95,8 @@ object LocalBackupManager {
         val names = all.keys()
         while (names.hasNext()) {
             val name = names.next()
-            if (name !in allPreferenceNames(context)) continue
+            if (name !in preferenceNames && !name.startsWith("ibadet_feature_")) continue
+            if (name in excludedPreferenceNames) continue
             val values = all.optJSONObject(name)
                 ?: throw IllegalArgumentException("Yedekte '$name' bölümü geçersiz.")
             val decodedValues = linkedMapOf<String, Any?>()
