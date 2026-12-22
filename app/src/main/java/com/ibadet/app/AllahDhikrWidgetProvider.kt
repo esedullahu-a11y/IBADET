@@ -61,10 +61,18 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val scale = appPrefs.getFloat("text_scale", 1f).coerceIn(0.8f, 1.5f)
             val imageScale = appPrefs.getFloat("image_scale", 1f).coerceIn(0.85f, 1.3f)
             val density = context.resources.displayMetrics.density
-            views.setViewPadding(R.id.allah_widget_root, (12 * imageScale * density).toInt(), (12 * imageScale * density).toInt(), (12 * imageScale * density).toInt(), (12 * imageScale * density).toInt())
-            views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, 13f * scale * imageScale)
-            views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, 22f * scale * imageScale)
-            views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, 19f * scale * imageScale)
+            val options = manager.getAppWidgetOptions(id)
+            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
+            val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
+            val compact = minWidth < 115 || minHeight < 100
+            val tiny = minWidth < 85 || minHeight < 80
+            val padding = if (tiny) 4 else if (compact) 7 else 12
+            views.setViewPadding(R.id.allah_widget_root, (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt())
+            views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, (if (compact) 9f else 13f) * scale * imageScale)
+            views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 13f else if (compact) 17f else 22f) * scale * imageScale)
+            views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 11f else if (compact) 14f else 19f) * scale * imageScale)
+            views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.allah_widget_controls, if (section == "Zikirlerim" && !compact) android.view.View.VISIBLE else android.view.View.GONE)
             views.setTextViewText(R.id.allah_widget_count, widgetSummary(context, section, item, count))
             val pendingCount = WidgetActionStore.pending(context).size
             views.setTextViewText(R.id.allah_widget_title, if (pendingCount > 0) "İBADET • $pendingCount ONAY BEKLİYOR" else "ﷲ • İBADET ZİKİR WIDGET'I")
