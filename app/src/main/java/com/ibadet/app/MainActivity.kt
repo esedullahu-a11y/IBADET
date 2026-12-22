@@ -124,6 +124,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
         selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
         selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim") { selectedSection = null }
         selectedSection == "Ayarlarım" -> SettingsScreen(
+            context = context,
             themeId = themeId,
             onThemeChange = onThemeChange,
             onBack = { selectedSection = null }
@@ -173,6 +174,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         location = result
                         context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
                         PrayerWidgetProvider.refreshAll(context)
+                        PrayerAlarmScheduler.schedule(context)
                         locationStatus = "Konum hazır"
                     } else {
                         locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
@@ -409,7 +411,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingsScreen(themeId: String, onThemeChange: (String) -> Unit, onBack: () -> Unit) {
+private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, onBack: () -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
