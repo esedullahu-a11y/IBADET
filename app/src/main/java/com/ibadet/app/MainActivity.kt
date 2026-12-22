@@ -113,6 +113,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             title = selectedSection!!,
             page = page,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") },
+            pageCompletedCount = (page * 100 + 1..page * 100 + 100).count { isDone(selectedSection!!, it) },
             isDone = { isDone(selectedSection!!, it) },
             onToggle = { toggle(selectedSection!!, it) },
             onPageChange = { page = it },
@@ -253,6 +254,7 @@ private fun TrackingScreen(
     title: String,
     page: Int,
     completedCount: Int,
+    pageCompletedCount: Int,
     isDone: (Int) -> Boolean,
     onToggle: (Int) -> Unit,
     onPageChange: (Int) -> Unit,
@@ -266,8 +268,20 @@ private fun TrackingScreen(
             Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
-        Text("Tamamlanan: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text("Tamamlanan toplam: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Bu sayfa", color = Muted, fontSize = 12.sp)
+            Text("$pageCompletedCount / 100", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(5.dp))
+        LinearProgressIndicator(
+            progress = pageCompletedCount / 100f,
+            modifier = Modifier.fillMaxWidth().height(7.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        )
+        Spacer(Modifier.height(7.dp))
         Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         LazyVerticalGrid(
