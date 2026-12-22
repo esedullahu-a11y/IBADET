@@ -14,8 +14,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: quran-audio-full-audit
+  group: quran-audio-full-audit-v2
   cancel-in-progress: false
+  queue: max
 
 jobs:
   audit:
