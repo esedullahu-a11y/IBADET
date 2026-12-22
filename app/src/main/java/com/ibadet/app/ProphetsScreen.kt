@@ -102,24 +102,24 @@ private fun prophetSourceLinks(profile: ProphetProfile): List<Pair<String, Strin
         "Hûd" to (7 to 65), "Sâlih" to (7 to 73), "İbrahim" to (2 to 124),
         "Lût" to (7 to 80), "İsmail" to (19 to 54), "İshak" to (11 to 71),
         "Yakub" to (12 to 6), "Yusuf" to (12 to 4), "Eyyûb" to (21 to 83),
-        "Şuayb" to (7 to 85), "Musa" to (20 to 9), "Harun" to (20 to 29),
+        "Şuayb" to (7 to 85), "Musa" to (20 to 9), "Harun" to (19 to 53),
         "Zülkifl" to (21 to 85), "Davud" to (2 to 251), "Süleyman" to (27 to 15),
         "İlyas" to (37 to 123), "Elyesa" to (6 to 86), "Yunus" to (21 to 87),
         "Zekeriyya" to (3 to 37), "Yahya" to (3 to 39), "İsa" to (3 to 45),
-        "Muhammed" to (96 to 1), "Lokman" to (31 to 12), "Üzeyir" to (9 to 30),
+        "Muhammed" to (33 to 40), "Lokman" to (31 to 12), "Üzeyir" to (9 to 30),
         "Zülkarneyn" to (18 to 83), "Hızır" to (18 to 60), "Yûşa‘ bin Nûn" to (18 to 60)
     )
     val links = mutableListOf<Pair<String, String>>()
     quran[profile.name]?.let { (sure, ayet) ->
         val label = when (profile.name) {
             "Hızır", "Yûşa‘ bin Nûn" -> "Diyanet – Kehf 18:60 (Kur’an’da isim verilmeyen kıssa)"
-            "Muhammed" -> "Diyanet – Alak 96:1 (ilk vahiy)"
+            "Muhammed" -> "Diyanet – Ahzâb 33:40 (Muhammed adı ve son peygamberlik)"
             else -> "Diyanet Kur’an Yolu – ilgili ayet"
         }
         links += label to
             "https://kuran.diyanet.gov.tr/kuran?ayet=$ayet&mode=tefsir&sure=$sure"
     }
-    val tdv = mapOf(
+    if (profile.name == "Muhammed") {\n        links += "Diyanet – Alak 96:1–5 (ilk vahiy)" to\n            "https://kuran.diyanet.gov.tr/kuran?ayet=1&mode=tefsir&sure=96"\n    }\n    val tdv = mapOf(
         "Lokman" to "lokman", "Üzeyir" to "uzeyir", "Zülkarneyn" to "zulkarneyn",
         "Hızır" to "hizir", "Yûşa‘ bin Nûn" to "yusa", "Dânyâl" to "danyal",
         "Hâlid bin Sinân el-Absî" to "halid-b-sinan", "Şît" to "sit"
