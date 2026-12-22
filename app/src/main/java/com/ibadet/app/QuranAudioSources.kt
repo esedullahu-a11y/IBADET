@@ -28,7 +28,9 @@ internal val quranReciters = listOf(
     QuranReciterOption("Ibrahim Akhdar", "Ibrahim_Akhdar_32kbps"),
     QuranReciterOption("Muhammad Ayyoub", "Muhammad_Ayyoub_128kbps"),
     QuranReciterOption("Muhammad Jibreel", "Muhammad_Jibreel_128kbps"),
-    QuranReciterOption("Mustafa Ismail", "Mustafa_Ismail_48kbps"),
+    // EveryAyah publishes only 2,016 of this source's 6,236 verse files.
+    // Missing verses automatically use the Alafasy fallback in QuranReaderScreen.
+    QuranReciterOption("Mustafa Ismail (kısmi kayıt)", "Mustafa_Ismail_48kbps"),
     QuranReciterOption("Saood bin Ibraaheem Ash-Shuraym", "Saood_ash-Shuraym_128kbps"),
     QuranReciterOption("Yasser Ad-Dussary", "Yasser_Ad-Dussary_128kbps"),
     QuranReciterOption("Nasser Alqatami", "Nasser_Alqatami_128kbps"),
