@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import java.text.NumberFormat
 
 internal const val ALLAH_DHIKR_BASELINE = 4_335_660
 private data class AllahName(val name: String, val arabic: String, val meaning: String, val source: String, val aliases: List<String> = listOf(name.substringAfterLast("-").trim()))
@@ -234,7 +235,7 @@ fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
                     Text(selected.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Text(selected.meaning, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
                     Text("Kaynak: ${selected.source}", color = Color(0xFF71847E), fontSize = 10.sp)
-                    Text("${counts[selected.name] ?: ALLAH_DHIKR_BASELINE} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("${formatAllahCount(counts[selected.name] ?: ALLAH_DHIKR_BASELINE)} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) - 1) }) { Text("− 1") }
                         Button(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) + 1) }) { Text("+ 1") }
@@ -256,7 +257,7 @@ fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
                         Text(entry.arabic, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
                         Text(entry.meaning, color = Color(0xFF71847E), fontSize = 11.sp)
                     }
-                    Text(count.toString(), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(formatAllahCount(count), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
         }
