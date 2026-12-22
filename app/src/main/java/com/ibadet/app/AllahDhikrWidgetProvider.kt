@@ -83,10 +83,14 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 11f else if (compact) 14f else 19f) * scale * imageScale)
             views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
             val supportsCounter = section in setOf("Zikirlerim", "Namazlarım", "Hatimlerim", "Oruçlarım", "Farz Namazlarımın Tesbihatları")
-            views.setViewVisibility(R.id.allah_widget_controls, if (supportsCounter && !compact) android.view.View.VISIBLE else android.view.View.GONE)
+            views.setViewVisibility(R.id.allah_widget_controls, if (supportsCounter) android.view.View.VISIBLE else android.view.View.GONE)
+            views.setTextViewTextSize(R.id.allah_widget_plus, TypedValue.COMPLEX_UNIT_SP, if (tiny) 14f else if (compact) 16f else 20f)
+            views.setTextViewTextSize(R.id.allah_widget_minus, TypedValue.COMPLEX_UNIT_SP, if (tiny) 14f else if (compact) 16f else 20f)
+            val genericItems = setOf("Genel içerik", "Oruç günleri", "Ramazan günleri", "Kur’an sayfaları (1–604)")
+            views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) section else item)
             views.setTextViewText(R.id.allah_widget_count, widgetSummary(context, section, item, count))
             val pendingCount = WidgetActionStore.pending(context).size
-            views.setTextViewText(R.id.allah_widget_title, if (pendingCount > 0) "İBADET • $pendingCount ONAY BEKLİYOR" else "ﷲ • İBADET ZİKİR WIDGET'I")
+            views.setTextViewText(R.id.allah_widget_title, if (pendingCount > 0) "İBADET • $pendingCount ONAY BEKLİYOR" else "İBADET • $section")
             val sectionOpen = Intent(context, MainActivity::class.java).apply {
                 putExtra(MainActivity.EXTRA_OPEN_SECTION, if (section == "Vakitler") null else section)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
