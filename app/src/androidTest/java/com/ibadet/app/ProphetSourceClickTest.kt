@@ -6,7 +6,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -117,7 +116,7 @@ class ProphetSourceClickTest {
         compose.onNodeWithTag("section-Allah").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("SEÇİLİ İSİM").assertExists()
+        compose.onNodeWithText("SEÇİLİ İSİM").fetchSemanticsNode()
         compose.onNodeWithText("4,335,660 tekrar").assertExists()
         compose.onNodeWithText("+ 1").performClick()
         compose.onNodeWithText("4,335,661 tekrar").assertExists()
