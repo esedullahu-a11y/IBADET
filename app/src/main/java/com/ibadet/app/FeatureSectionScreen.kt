@@ -293,8 +293,8 @@ fun FeatureSectionScreen(
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
                             }) { Text("+") }
                             TextButton(onClick = {
-                                dhikrCounts = dhikrCounts + (dhikr to 0)
-                                prefs.edit().putInt("dhikr_" + dhikr, 0).apply()
+                                dhikrCounts = dhikrCounts + (dhikr to ALLAH_DHIKR_BASELINE)
+                                prefs.edit().putInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE).apply()
                             }) { Text("Sıfırla") }
                         }
                     }
