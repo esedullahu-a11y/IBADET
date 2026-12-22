@@ -101,10 +101,10 @@ class WidgetActionStoreTest {
         assertEquals(8, widgetCounterValueAfterUndo(7, 10, 9, "COUNTER_MINUS"))
         assertEquals(10, widgetCounterValueAfterUndo(11, 10, 11, "COUNTER_PLUS"))
 
-        assertEquals(false, widgetTrackValueAfterUndo(true, false, true))
-        assertEquals(true, widgetTrackValueAfterUndo(false, true, false))
-        assertEquals(null, widgetTrackValueAfterUndo(false, false, true))
-        assertEquals(null, widgetTrackValueAfterUndo(true, true, false))
+        assertTrue(widgetTrackValueAfterUndo(true, false, true) == false)
+        assertTrue(widgetTrackValueAfterUndo(false, true, false) == true)
+        assertTrue(widgetTrackValueAfterUndo(false, false, true) == null)
+        assertTrue(widgetTrackValueAfterUndo(true, true, false) == null)
     }
 
     @Test
