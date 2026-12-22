@@ -11,13 +11,17 @@ import android.widget.RemoteViews
 class AllahDhikrWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        val prefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
-        val current = prefs.getInt("dhikr_Allah", ALLAH_DHIKR_BASELINE)
-        when (intent.action) {
-            ACTION_PLUS -> prefs.edit().putInt("dhikr_Allah", current + 1).apply()
-            ACTION_MINUS -> prefs.edit().putInt("dhikr_Allah", (current - 1).coerceAtLeast(0)).apply()
+        val operation = when (intent.action) {
+            ACTION_PLUS -> "ZIKIR_PLUS"
+            ACTION_MINUS -> "ZIKIR_MINUS"
             else -> return
         }
+        WidgetActionStore.enqueue(context, "Zikirlerim", operation, "Allah")
+        val open = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_OPEN_SECTION, "Zikirlerim")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        context.startActivity(open)
         refreshAll(context)
     }
 
@@ -48,6 +52,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, 22f * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, 19f * scale * imageScale)
             views.setTextViewText(R.id.allah_widget_count, java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR")).format(count))
+            val pendingCount = WidgetActionStore.pending(context).size
+            views.setTextViewText(R.id.allah_widget_title, if (pendingCount > 0) "İBADET • $pendingCount ONAY BEKLİYOR" else "ﷲ • İBADET ZİKİR WIDGET'I")
             val open = PendingIntent.getActivity(context, id + 7000, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             views.setOnClickPendingIntent(R.id.allah_widget_root, open)
             views.setOnClickPendingIntent(R.id.allah_widget_plus, actionIntent(context, ACTION_PLUS, id + 7100))
