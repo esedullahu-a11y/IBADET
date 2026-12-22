@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.widget.RemoteViews
 import java.time.ZoneId
@@ -14,6 +15,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        fun refreshAll(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
+            ids.forEach { updateWidget(context, manager, it) }
+        }
+
         fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
             val prefs = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
