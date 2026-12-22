@@ -42,6 +42,7 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
         context.getSharedPreferences("ibadet_feature_" + title, Context.MODE_PRIVATE)
     }
     var input by remember { mutableStateOf("") }
+    var eventDateInput by remember { mutableStateOf(SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date())) }
     var savedItems by remember {
         mutableStateOf(prefs.getStringSet("items", emptySet())?.toSet() ?: emptySet())
     }
@@ -385,7 +386,37 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                             Text("BUGÜN", color = featureMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text(today, color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Text("Hicrî tarih: $hijriLabel", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("Hicrî tarih cihazın takvim hesabına göre gösterilir. Dinî gün ve özel gün listesi ayrıca eklenmelidir.", color = featureMuted, fontSize = 12.sp)
+                            Text("Hicrî tarih cihazın takvim hesabına göre gösterilir.", color = featureMuted, fontSize = 12.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("KİŞİSEL ETKİNLİK EKLE", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Etkinlik adı") }, singleLine = true)
+                    OutlinedTextField(value = eventDateInput, onValueChange = { eventDateInput = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Tarih (gg.aa.yyyy)") }, singleLine = true)
+                    Button(
+                        onClick = {
+                            val titleValue = input.trim()
+                            val dateValue = eventDateInput.trim()
+                            val validDate = runCatching {
+                                SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).apply { isLenient = false }.parse(dateValue)
+                            }.getOrNull()
+                            if (titleValue.isNotEmpty() && validDate != null) {
+                                saveItems(savedItems + "$dateValue|$titleValue")
+                                input = ""
+                            }
+                        },
+                        enabled = input.isNotBlank() && eventDateInput.matches(Regex("\\d{2}\\.\\d{2}\\.\\d{4}")),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Etkinliği kaydet") }
+                }
+                items(savedItems.toList().sorted(), key = { it }) { event ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(event.substringAfter("|"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                                Text(event.substringBefore("|"), color = featureMuted, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { saveItems(savedItems - event) }) { Text("Sil") }
                         }
                     }
                 }
