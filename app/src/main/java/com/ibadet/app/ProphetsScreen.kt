@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,11 +96,49 @@ private fun decodeProphetProfiles(raw: String?): List<ProphetProfile>? {
     } catch (_: Exception) { null }
 }
 
+private fun prophetSourceLinks(profile: ProphetProfile): List<Pair<String, String>> {
+    val quran = mapOf(
+        "Âdem" to (2 to 30), "İdris" to (19 to 56), "Nuh" to (11 to 25),
+        "Hûd" to (7 to 65), "Sâlih" to (7 to 73), "İbrahim" to (2 to 124),
+        "Lût" to (7 to 80), "İsmail" to (19 to 54), "İshak" to (11 to 69),
+        "Yakub" to (12 to 4), "Yusuf" to (12 to 4), "Eyyûb" to (21 to 83),
+        "Şuayb" to (7 to 85), "Musa" to (20 to 9), "Harun" to (20 to 29),
+        "Zülkifl" to (21 to 85), "Davud" to (2 to 251), "Süleyman" to (27 to 15),
+        "İlyas" to (37 to 123), "Elyesa" to (6 to 86), "Yunus" to (21 to 87),
+        "Zekeriyya" to (3 to 37), "Yahya" to (3 to 39), "İsa" to (3 to 45),
+        "Muhammed" to (96 to 1), "Lokman" to (31 to 12), "Üzeyir" to (9 to 30),
+        "Zülkarneyn" to (18 to 83), "Hızır" to (18 to 60), "Yûşa‘ bin Nûn" to (18 to 60)
+    )
+    val links = mutableListOf<Pair<String, String>>()
+    quran[profile.name]?.let { (sure, ayet) ->
+        links += "Diyanet Kur’an Yolu – ilgili ayet" to
+            "https://kuran.diyanet.gov.tr/kuran?ayet=$ayet&mode=tefsir&sure=$sure"
+    }
+    val tdv = mapOf(
+        "Lokman" to "lokman", "Üzeyir" to "uzeyir", "Zülkarneyn" to "zulkarneyn",
+        "Hızır" to "hizir", "Yûşa‘ bin Nûn" to "yusa", "Dânyâl" to "danyal",
+        "Hâlid bin Sinân el-Absî" to "halid-b-sinan", "Şît" to "sit"
+    )
+    tdv[profile.name]?.let { slug ->
+        links += "TDV İslâm Ansiklopedisi – " + profile.name to
+            "https://islamansiklopedisi.org.tr/" + slug
+    }
+    if (profile.name == "Muhammed") {
+        links += "Diyanet – Kur’an kıssaları ve tebliğ" to
+            "https://yayin.diyanet.gov.tr/File/Download?id=5303&path=5303_1.pdf"
+    }
+    if (profile.name == "Yûşa‘ bin Nûn") {
+        links += "TDV İslâm Ansiklopedisi – Hızır" to "https://islamansiklopedisi.org.tr/hizir"
+    }
+    return links
+}
 @Composable
 private fun ProphetProfileCard(
     prophet: ProphetProfile, expanded: Boolean, onClick: () -> Unit,
     onEdit: () -> Unit, onDelete: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
+    val sourceLinks = remember(prophet.name, prophet.category) { prophetSourceLinks(prophet) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,6 +158,17 @@ private fun ProphetProfileCard(
                 Text("Öne çıkan özellik: " + prophet.virtue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(7.dp))
                 Text("Kur’an ve kaynak notu: " + prophet.references + (prophet.category == "KUR’AN’DA ADI GEÇEN 25 PEYGAMBER" ? " | Açıklama kaynağı: Diyanet Kur’an Yolu Tefsiri, belirtilen ayetler." : ""), color = Color(0xFF71847E), fontSize = 11.sp, lineHeight = 17.sp)
+                if (sourceLinks.isNotEmpty()) {
+                    Spacer(Modifier.height(5.dp))
+                    Text("DOĞRUDAN KAYNAK BAĞLANTILARI", color = MaterialTheme.colorScheme.primary,
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    sourceLinks.forEach { (label, url) ->
+                        TextButton(onClick = { uriHandler.openUri(url) },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+                            Text("↗ $label", fontSize = 11.sp)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(7.dp))
                 Text("Çıkarılacak ders: " + prophet.lesson, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
             } else {
