@@ -34,7 +34,7 @@ class ProgressWidgetConfigureActivity : Activity() {
         "Namazlarım" -> prayerCategories
         "Zikirlerim" -> {
             val prefs = getSharedPreferences("ibadet_feature_Zikirlerim", MODE_PRIVATE)
-            (prefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
+            (prefs.getString("dhikr_names", null)?.split("\n")?.filter { it.isNotBlank() }
                 ?: listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat"))
                 .plus("Allah").distinct()
         }
@@ -73,6 +73,7 @@ class ProgressWidgetConfigureActivity : Activity() {
         val sectionSpinner = Spinner(this)
         sectionSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sections)
         val selectedSection = prefs.getString("widget_${widgetId}_section", "Zikirlerim") ?: "Zikirlerim"
+        var currentSection = selectedSection
         sectionSpinner.setSelection(sections.indexOf(selectedSection).coerceAtLeast(0))
         layout.addView(sectionSpinner, LinearLayout.LayoutParams(-1, -2))
         val itemLabel = TextView(this).apply {
@@ -94,7 +95,10 @@ class ProgressWidgetConfigureActivity : Activity() {
         sectionSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (sections[position] != selectedSection) updateItems(sections[position])
+                if (sections[position] != currentSection) {
+                    currentSection = sections[position]
+                    updateItems(currentSection)
+                }
             }
         }
         layout.addView(itemSpinner, LinearLayout.LayoutParams(-1, -2))
