@@ -184,7 +184,7 @@ fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
         prefs.edit().putInt("dhikr_" + entry.name, next).apply()
     }
     fun normalize(value: String): String = value.lowercase(Locale("tr","TR"))
-        .replace("ı","i").replace("â","a").replace("î","i").replace("û","u")
+        .replace("ı","i").replace("â","a").replace("î","i").replace("û","u").replace("ü","u").replace("ö","o").replace("ş","s").replace("ç","c").replace("ğ","g")
         .replace("’","").replace("'","").replace("-","").replace(" ","")
     fun startVoice(entry: AllahName) {
         if (!hasMicPermission) { micPermission.launch(Manifest.permission.RECORD_AUDIO); return }
