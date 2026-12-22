@@ -146,10 +146,10 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             context = context,
             title = selectedSection!!,
             page = page,
-            completedCount = completed.count { it.startsWith("${selectedSection!!}:") },
+            completedCount = completed.count { it.startsWith("${selectedSection!!}:") || (selectedSection == "Namazlarım" && it.startsWith("Namazlarım •")) },
             pageCompletedCount = (page * 100 + 1..(if (selectedSection == "Hatimlerim") minOf(page * 100 + 100, 604) else page * 100 + 100)).count { isDone(selectedSection!!, it) },
             isDone = { isDone(selectedSection!!, it) },
-            onToggle = { toggle(selectedSection!!, it) },
+            onToggle = { section, number -> toggle(section, number) },
             onPageChange = { page = it },
             onBack = { selectedSection = null }
         )
@@ -814,10 +814,22 @@ private fun TrackingScreen(
     completedCount: Int,
     pageCompletedCount: Int,
     isDone: (Int) -> Boolean,
-    onToggle: (Int) -> Unit,
+    onToggle: (String, Int) -> Unit,
     onPageChange: (Int) -> Unit,
     onBack: () -> Unit
 ) {
+    val namazCategories = listOf(
+        "Genel",
+        "Farz • Sabah", "Farz • Öğlen", "Farz • İkindi", "Farz • Akşam", "Farz • Yatsı",
+        "Sünnet • Sabah", "Sünnet • Öğlen ilk", "Sünnet • Öğlen son", "Sünnet • İkindi", "Sünnet • Akşam", "Sünnet • Yatsı ilk", "Sünnet • Yatsı son",
+        "Nafile • Vitir", "Nafile • Cuma", "Nafile • Şükür", "Nafile • İşrak", "Nafile • Seher", "Nafile • Kadir",
+        "Nafile • Miraç", "Nafile • Berat", "Nafile • Evvabin", "Nafile • Mevlid", "Nafile • Regaip", "Nafile • Teheccüd",
+        "Nafile • Kabir Nur", "Nafile • Ramazan", "Nafile • Bayram"
+    )
+    var selectedNamazCategory by remember { mutableStateOf("Genel") }
+    var namazMenuExpanded by remember { mutableStateOf(false) }
+    val trackingKey = if (title == "Namazlarım" && selectedNamazCategory != "Genel") "$title • $selectedNamazCategory" else title
+    LaunchedEffect(selectedNamazCategory) { if (title == "Namazlarım") onPageChange(0) }
     val gridSize = remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
     }
@@ -843,17 +855,39 @@ private fun TrackingScreen(
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Bu sayfa", color = Muted, fontSize = 12.sp)
-            Text("$pageCompletedCount / $pageTotal", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("${if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount} / $pageTotal", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         Spacer(Modifier.height(5.dp))
         LinearProgressIndicator(
-            progress = if (pageTotal == 0) 0f else pageCompletedCount.coerceAtMost(pageTotal) / pageTotal.toFloat(),
+            progress = if (pageTotal == 0) 0f else (if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount).coerceAtMost(pageTotal) / pageTotal.toFloat(),
             modifier = Modifier.fillMaxWidth().height(7.dp),
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         )
         Spacer(Modifier.height(7.dp))
         Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
+        if (title == "Namazlarım") {
+            Box {
+                OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Namaz kategorisi: $selectedNamazCategory")
+                }
+                DropdownMenu(
+                    expanded = namazMenuExpanded,
+                    onDismissRequest = { namazMenuExpanded = false },
+                    modifier = Modifier.heightIn(max = 420.dp)
+                ) {
+                    namazCategories.forEach { category ->
+                        DropdownMenuItem(
+                            text = { Text(category) },
+                            onClick = {
+                                selectedNamazCategory = category
+                                namazMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
         if (title == "Oruçlarım") {
             Spacer(Modifier.height(8.dp))
             Text("ORUÇ HEDEFİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
