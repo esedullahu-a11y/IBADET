@@ -99,7 +99,7 @@ class ProphetSourceClickTest {
             intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(source.url)))
             Intents.release()
             Intents.init()
-            intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_OK, null))
+            intending(hasAction(Intent.ACTION_VIEW)).respondWith(android.app.Instrumentation.ActivityResult(Activity.RESULT_OK, null))
         }
     }
 }
