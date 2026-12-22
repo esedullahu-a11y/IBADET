@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
+import java.time.chrono.HijrahDate
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
@@ -49,6 +51,11 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
     }
     val todayLabel = remember(title) {
         SimpleDateFormat("EEEE, d MMMM yyyy", Locale("tr", "TR")).format(Date())
+    }
+    val hijriLabel = remember(title) {
+        runCatching {
+            HijrahDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("tr", "TR")))
+        }.getOrDefault("Hicrî tarih alınamadı")
     }
 
     fun saveItems(next: Set<String>) {
@@ -238,7 +245,8 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                         Column(Modifier.padding(16.dp)) {
                             Text("BUGÜN", color = featureMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text(today, color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("Hicrî tarih ve dinî gün hatırlatmaları doğrulanmış takvim verisiyle ayrıca eşleştirilecek.", color = featureMuted, fontSize = 12.sp)
+                            Text("Hicrî tarih: $hijriLabel", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text("Hicrî tarih cihazın takvim hesabına göre gösterilir. Dinî gün ve özel gün listesi ayrıca eklenmelidir.", color = featureMuted, fontSize = 12.sp)
                         }
                     }
                 }
