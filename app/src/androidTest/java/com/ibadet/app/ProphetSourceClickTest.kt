@@ -12,7 +12,7 @@ import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.core.app.ActivityResult
+import androidx.test.espresso.intent.ActivityResult
 import org.hamcrest.CoreMatchers.allOf
 import org.junit.After
 import org.junit.Before
