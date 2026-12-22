@@ -484,6 +484,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         mutableStateOf(appPreferences.getString("grid_size", "large") ?: "large")
     }
     var madhab by remember { mutableStateOf(appPreferences.getString("madhab", "HANAFI") ?: "HANAFI") }
+    var gridColumns by remember { mutableIntStateOf(appPreferences.getInt("grid_columns", 5).coerceIn(3, 5)) }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -582,6 +583,24 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
             }
             Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            Text("TAKİP KUTUSU SÜTUN SAYISI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                (3..5).forEach { columns ->
+                    Row(Modifier.weight(1f).clickable {
+                        gridColumns = columns
+                        appPreferences.edit().putInt("grid_columns", columns).apply()
+                    }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = gridColumns == columns, onClick = {
+                            gridColumns = columns
+                            appPreferences.edit().putInt("grid_columns", columns).apply()
+                        })
+                        Text("$columns", color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
         }
         item {
             Spacer(Modifier.height(10.dp))
@@ -754,6 +773,9 @@ private fun TrackingScreen(
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
     }
     val cellSize = if (gridSize == "compact") 52.dp else 58.dp
+    val gridColumns = remember(title) {
+        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
+    }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
     var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
@@ -811,7 +833,7 @@ private fun TrackingScreen(
         }
         Spacer(Modifier.height(14.dp))
         LazyVerticalGrid(
-            columns = GridCells.Fixed(5),
+            columns = GridCells.Fixed(gridColumns),
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
