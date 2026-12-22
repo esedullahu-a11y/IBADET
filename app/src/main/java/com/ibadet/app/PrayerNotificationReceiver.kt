@@ -28,6 +28,7 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         manager.notify(prayer.hashCode(), notification)
+        PrayerWidgetProvider.refreshAll(context)
         PrayerAlarmScheduler.schedule(context)
     }
 }
