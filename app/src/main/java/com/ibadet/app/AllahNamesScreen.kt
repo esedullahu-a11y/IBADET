@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-private const val ALLAH_DHIKR_BASELINE = 4_335_660
+internal const val ALLAH_DHIKR_BASELINE = 4_335_660
 private data class AllahName(val name: String, val arabic: String, val meaning: String, val source: String, val aliases: List<String> = listOf(name.substringAfterLast("-").trim()))
 
 private val traditionalAllahNames = listOf(
