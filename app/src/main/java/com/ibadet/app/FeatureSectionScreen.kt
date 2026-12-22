@@ -76,6 +76,8 @@ fun FeatureSectionScreen(
         )
     }
     var newDhikrName by remember { mutableStateOf("") }
+    var confirmDhikrReset by remember { mutableStateOf<String?>(null) }
+    var confirmPrayerReset by remember { mutableStateOf<String?>(null) }
     var dhikrCounts by remember {
         mutableStateOf(dhikrNames.associateWith { prefs.getInt("dhikr_" + it, ALLAH_DHIKR_BASELINE) })
     }
@@ -305,10 +307,7 @@ fun FeatureSectionScreen(
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
                             }) { Text("+") }
-                            TextButton(onClick = {
-                                dhikrCounts = dhikrCounts + (dhikr to ALLAH_DHIKR_BASELINE)
-                                prefs.edit().putInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE).apply()
-                            }) { Text("Sıfırla") }
+                            TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
                         }
                     }
                 }
@@ -488,10 +487,7 @@ fun FeatureSectionScreen(
                                 counters = counters + (prayer to next)
                                 prefs.edit().putInt("counter_" + prayer, next).apply()
                             }) { Text("+") }
-                            TextButton(onClick = {
-                                counters = counters + (prayer to 0)
-                                prefs.edit().putInt("counter_" + prayer, 0).apply()
-                            }) { Text("Sıfırla") }
+                            TextButton(onClick = { confirmPrayerReset = prayer }) { Text("Sıfırla") }
                         }
                     }
                 }
@@ -607,6 +603,42 @@ fun FeatureSectionScreen(
             }
             else -> {
                 item { Text("Bu bölümün kapsamı ve içerikleri henüz tamamlanmadı.", color = featureMuted, fontSize = 13.sp) }
+            }
+        }
+        item {
+            confirmDhikrReset?.let { dhikr ->
+                AlertDialog(
+                    onDismissRequest = { confirmDhikrReset = null },
+                    title = { Text("Zikir sayacını sıfırla?") },
+                    text = { Text("$dhikr sayacı başlangıç değeri olan 4.335.660'a döndürülecek.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            dhikrCounts = dhikrCounts + (dhikr to ALLAH_DHIKR_BASELINE)
+                            prefs.edit().putInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE).apply()
+                            confirmDhikrReset = null
+                        }) { Text("Sıfırla") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmDhikrReset = null }) { Text("Vazgeç") }
+                    }
+                )
+            }
+            confirmPrayerReset?.let { prayer ->
+                AlertDialog(
+                    onDismissRequest = { confirmPrayerReset = null },
+                    title = { Text("Tesbihat sayacını sıfırla?") },
+                    text = { Text("$prayer sayacı sıfır değerine döndürülecek. Bu işlem geri alınamaz.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            counters = counters + (prayer to 0)
+                            prefs.edit().putInt("counter_" + prayer, 0).apply()
+                            confirmPrayerReset = null
+                        }) { Text("Sıfırla") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmPrayerReset = null }) { Text("Vazgeç") }
+                    }
+                )
             }
         }
     }
