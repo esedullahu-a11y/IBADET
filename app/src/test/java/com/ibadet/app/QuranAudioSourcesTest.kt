@@ -23,6 +23,14 @@ class QuranAudioSourcesTest {
         assertTrue(quranReciters.any { it.folder == "Hudhaify_128kbps" })
     }
 
+
+    @Test
+    fun fallbackIsUsedOnlyForNonDefaultFailedRecitersAndOnlyOnce() {
+        assertEquals(DEFAULT_QURAN_AUDIO_FOLDER, quranAudioFallbackFolder("Missing_Reciter", true))
+        assertEquals(null, quranAudioFallbackFolder(DEFAULT_QURAN_AUDIO_FOLDER, true))
+        assertEquals(null, quranAudioFallbackFolder("Missing_Reciter", false))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun invalidSurahNumberCannotCreateAnAudioUrl() {
         quranVerseAudioUrl(DEFAULT_QURAN_AUDIO_FOLDER, 115, 1)
