@@ -117,7 +117,7 @@ object LocalBackupManager {
         JSONObject.NULL -> null
         is String, is Boolean, is Int, is Long -> value
         is Double -> {
-            require(value.isFinite() && value >= -Float.MAX_VALUE && value <= Float.MAX_VALUE) {
+            require(value.isFinite() && value >= -Float.MAX_VALUE.toDouble() && value <= Float.MAX_VALUE.toDouble()) {
                 "Yedekte desteklenmeyen sayısal değer var."
             }
             value.toFloat()
