@@ -2,6 +2,7 @@ package com.ibadet.app
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -18,44 +19,9 @@ private data class ProphetProfile(
     val story: String,
     val virtue: String,
     val references: String,
-    val lesson: String
+    val lesson: String,
+    val category: String = "KUR’AN’DA ADI GEÇEN 25 PEYGAMBER"
 )
-
-@Composable
-private fun ProphetProfileCard(
-    prophet: ProphetProfile,
-    expanded: Boolean,
-    onClick: () -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(prophet.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    Text(prophet.summary, color = featureMuted, fontSize = 11.sp)
-                }
-                Text(if (expanded) "−" else "+", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
-            }
-            if (expanded) {
-                Spacer(Modifier.height(10.dp))
-                Text("HAYATI VE ANLATILANLAR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text(prophet.story, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("ÖNE ÇIKAN ÖZELLİĞİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text(prophet.virtue, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("KUR’AN’DAKİ YERİ VE KAYNAK NOTU", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text(prophet.references, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("ÇIKARILACAK DERS", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text(prophet.lesson, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-            }
-        }
-    }
-}
 
 private val disputedProphetProfiles = listOf(
     ProphetProfile("Lokman", "Kur’an’da hikmet sahibi olarak anılır; peygamberliği ihtilaflıdır", "Kur’an’da Lokman’a hikmet verildiği bildirilir. Oğluna Allah’a ortak koşmamasını, anne babasına iyi davranmasını, namazı kılmasını, iyiliği emredip kötülükten sakındırmasını ve kibirden uzak durmasını öğütler. Kur’an onun peygamber olduğunu açıkça söylemez.", "Hikmet, şükür, tevhit ve evlada güzel öğüt.", "Lokman 31:12–19. Diyanet ve TDV kaynaklarında peygamberliği hakkında farklı görüşler bulunduğu belirtilir.", "Çocuklara iman, güzel ahlak, tevazu ve sorumluluk küçük yaşta hikmetle öğretilmelidir."),
@@ -93,102 +59,207 @@ private val prophetProfiles = listOf(
 )
 
 
+private fun encodeProphetProfiles(profiles: List<ProphetProfile>): String {
+    val array = org.json.JSONArray()
+    profiles.forEach { profile ->
+        array.put(org.json.JSONObject().apply {
+            put("name", profile.name); put("summary", profile.summary); put("story", profile.story)
+            put("virtue", profile.virtue); put("references", profile.references)
+            put("lesson", profile.lesson); put("category", profile.category)
+        })
+    }
+    return array.toString()
+}
+
+private fun decodeProphetProfiles(raw: String?): List<ProphetProfile>? {
+    if (raw.isNullOrBlank()) return null
+    return try {
+        val array = org.json.JSONArray(raw)
+        List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            ProphetProfile(
+                name = item.optString("name"), summary = item.optString("summary"),
+                story = item.optString("story"), virtue = item.optString("virtue"),
+                references = item.optString("references"), lesson = item.optString("lesson"),
+                category = item.optString("category", "KUR’AN’DA ADI GEÇEN 25 PEYGAMBER")
+            )
+        }
+    } catch (_: Exception) { null }
+}
+
 @Composable
 private fun ProphetProfileCard(
-    prophet: ProphetProfile,
-    expanded: Boolean,
-    onClick: () -> Unit
+    prophet: ProphetProfile, expanded: Boolean, onClick: () -> Unit,
+    onEdit: () -> Unit, onDelete: () -> Unit
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(14.dp)) {
-            Text(prophet.name, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clickable(onClick = onClick)) {
+                    Text(prophet.name, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    if (!expanded) Text(prophet.summary, color = Color(0xFF71847E), fontSize = 11.sp)
+                }
+                TextButton(onClick = onEdit) { Text("Düzenle") }
+                TextButton(onClick = onDelete) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+            }
             if (expanded) {
                 Spacer(Modifier.height(7.dp))
-                Text(prophet.story, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 20.sp)
+                Text(prophet.summary, color = Color(0xFF71847E), fontSize = 12.sp)
                 Spacer(Modifier.height(7.dp))
-                Text("Öne çıkan özellik: ${prophet.virtue}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
+                Text("Hayatı ve anlatılanlar: " + prophet.story, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 20.sp)
                 Spacer(Modifier.height(7.dp))
-                Text("Kur’an ve kaynak notu: ${prophet.references}", color = Color(0xFF71847E), fontSize = 11.sp, lineHeight = 17.sp)
+                Text("Öne çıkan özellik: " + prophet.virtue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(7.dp))
-                Text("Çıkarılacak ders: ${prophet.lesson}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
+                Text("Kur’an ve kaynak notu: " + prophet.references, color = Color(0xFF71847E), fontSize = 11.sp, lineHeight = 17.sp)
+                Spacer(Modifier.height(7.dp))
+                Text("Çıkarılacak ders: " + prophet.lesson, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
             } else {
-                Text(prophet.summary, color = Color(0xFF71847E), fontSize = 11.sp)
-                Text("Açıklamayı genişlet", color = Color(0xFF71847E), fontSize = 10.sp)
+                TextButton(onClick = onClick) { Text("Açıklamayı genişlet") }
             }
         }
     }
 }
 
-
-private val narratedProphetProfiles = listOf(
-    ProphetProfile("Yûşa‘ bin Nûn", "Musa’nın genç yardımcısı olarak anılır; sonraki kaynaklarda peygamber kabul edilir", "Kur’an’da Musa’nın genç yardımcısından söz edilir ancak adı Yûşa‘ olarak verilmez. İslâmî tefsir ve tarih kaynaklarında bu kişinin Yûşa‘ bin Nûn olduğu, Musa’dan sonra İsrailoğullarına önderlik ve peygamberlik yaptığı aktarılır. İsim ve sonraki hayatına dair ayrıntılar Kur’an’da açıkça bildirilmez.", "Musa’ya eşlik etmesi ve Allah yolunda kararlılık.", "Kehf 18:60–65. Yûşa‘ adı ayette geçmez; Diyanet yayınlarında isim geleneksel rivayet olarak açıklanır.", "İlim yolculuğunda sabır, rehberliğe saygı ve hakikati aramak önemlidir."),
-    ProphetProfile("Dânyâl", "Yahudi kutsal kitabı geleneğinde peygamber; İslâmî kaynaklarda da adı anılır", "Dânyâl’in hayatı Kur’an’da ve sahih hadislerde anlatılmaz. TDV İslâm Ansiklopedisi, onun Kitâb-ı Mukaddes’te peygamber olarak tanıtıldığını; bazı İslâmî kaynaklarda ise nebî veya bilge kişi olarak anıldığını belirtir. Bu nedenle İslâm’da peygamberliği kesinleşmiş 25 isme eklenemez.", "İslâmî tarih anlatılarında hikmet ve rüya yorumu ile anılır; ayrıntılar kesin dinî bilgi sayılmaz.", "Kur’an’da adı geçmez; sahih hadislerde de hakkında bilgi bulunmadığı TDV İslâm Ansiklopedisi “Dânyâl” maddesinde belirtilir.", "Kaynakların hangi geleneğe ait olduğunu ayırt etmek, bilgiyi doğru aktarmanın parçasıdır."),
-    ProphetProfile("Hâlid bin Sinân el-Absî", "Bazı hadis ve tarih kaynaklarında peygamber olduğu nakledilen kişi", "Bazı kaynaklarda Hâlid bin Sinân’ın peygamber olduğu yönünde rivayetler yer alır. Ancak bu rivayetlerin sıhhati ve peygamberlik statüsü kesin kabul edilmez. Kur’an’da adı geçmez; bu nedenle bu profil kesin peygamberler listesi değil, rivayet kaydıdır.", "Rivayetlerde kavmini uyarmasıyla anılır; kıssasının ayrıntıları güvenilir kesin bilgi olarak sunulamaz.", "Kur’an’da adı geçmez. Diyanet yayınlarında hadislerde peygamber olarak zikredildiğine dair rivayet bulunduğu kaydedilir; rivayet değerlendirmesi ayrıca yapılmalıdır.", "Duyulan her kıssa aynı güvenilirlikte değildir; naklin kaynağını ve sıhhatini araştırmak gerekir."),
-    ProphetProfile("Şît", "Âdem’in oğlu olarak sonraki tarih ve kıssa kitaplarında anılır", "Şît’in Âdem’in oğlu ve kendisine suhuf verilen bir peygamber olduğu anlatıları bazı tarih ve kıssa eserlerinde bulunur. Ancak bu bilgiler Kur’an’da yer almaz ve peygamberliğini kesinleştiren sahih, açık bir delil olarak değerlendirilmez. Bu sebeple yalnızca rivayet başlığında gösterilir.", "Geleneksel anlatılarda Âdem’den sonra tevhid mirasını sürdürmesiyle anılır; ayrıntılar ihtiyatla ele alınmalıdır.", "Kur’an’da adı geçmez. Şît’e nispet edilen suhuf sayısı ve hayat ayrıntıları kesin kabul edilmemelidir.", "Dinî bilgi aktarırken yaygın anlatı ile sağlam delile dayanan bilgiyi birbirinden ayırmak gerekir.")
-)
-
 @Composable
 fun ProphetsScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("prophets_manager", android.content.Context.MODE_PRIVATE) }
+    val defaults = remember {
+        prophetProfiles.map { it.copy(category = "KUR’AN’DA ADI GEÇEN 25 PEYGAMBER") } +
+            disputedProphetProfiles.map { it.copy(category = "PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER") } +
+            narratedProphetProfiles.map { it.copy(category = "DİĞER TARİHÎ VE RİVAYET KAYITLARI") }
+    }
+    val profiles = remember {
+        mutableStateListOf<ProphetProfile>().apply {
+            addAll(decodeProphetProfiles(prefs.getString("profiles", null)) ?: defaults)
+        }
+    }
+    val deletedProfiles = remember {
+        mutableStateListOf<ProphetProfile>().apply {
+            addAll(decodeProphetProfiles(prefs.getString("deleted_profiles", null)) ?: emptyList())
+        }
+    }
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf<String?>(null) }
-    val filtered = prophetProfiles.filter { it.name.contains(query, ignoreCase = true) }
-    val filteredDisputed = disputedProphetProfiles.filter { it.name.contains(query, ignoreCase = true) }
-    val filteredNarrated = narratedProphetProfiles.filter { it.name.contains(query, ignoreCase = true) }
+    var editing by remember { mutableStateOf<ProphetProfile?>(null) }
+    var pendingDelete by remember { mutableStateOf<ProphetProfile?>(null) }
+    var showDeleted by remember { mutableStateOf(false) }
+
+    fun saveAll() {
+        prefs.edit().putString("profiles", encodeProphetProfiles(profiles))
+            .putString("deleted_profiles", encodeProphetProfiles(deletedProfiles)).apply()
+    }
+
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
                 modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text("PEYGAMBERLERİMİZ", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Kur’an’da adı geçen 25 peygamber", color = Color(0xFF71847E), fontSize = 11.sp)
+                Text("Profilleri düzenleyebilir, silebilir ve geri getirebilirsin.", color = Color(0xFF71847E), fontSize = 11.sp)
+            }
+            TextButton(onClick = { showDeleted = !showDeleted }) {
+                Text(if (showDeleted) "Profiller" else "Silinenler (" + deletedProfiles.size + ")")
             }
         }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            label = { Text("Peygamber veya şahsiyet ara") },
-            singleLine = true
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                Text("KUR’AN’DA ADI GEÇEN 25 PEYGAMBER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("Açılan profillerde hayat, tebliğ, öne çıkan özellik, ayetler ve çıkarılacak ders yer alır.", color = Color(0xFF71847E), fontSize = 11.sp)
-            }
-            items(filtered, key = { it.name }) { prophet ->
-                ProphetProfileCard(prophet, expanded == prophet.name) {
-                    expanded = if (expanded == prophet.name) null else prophet.name
+        OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            label = { Text("Peygamber veya şahsiyet ara") }, singleLine = true)
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (showDeleted) {
+                item {
+                    Text("SİLİNEN PROFİLLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Silinen kayıtlar burada korunur; istediğin zaman geri getirebilirsin.", color = Color(0xFF71847E), fontSize = 11.sp)
                 }
-            }
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text("PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("Bu kişilerin Kur’an’da anılması, peygamber olduklarının kesin olarak bildirildiği anlamına gelmez. Âlimler arasında farklı görüşler vardır.", color = Color(0xFF71847E), fontSize = 11.sp)
-            }
-            items(filteredDisputed, key = { it.name }) { person ->
-                ProphetProfileCard(person, expanded == person.name) {
-                    expanded = if (expanded == person.name) null else person.name
+                items(deletedProfiles.filter { it.name.contains(query, ignoreCase = true) }, key = { "deleted-" + it.name }) { profile ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(profile.name, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(profile.summary, color = Color(0xFF71847E), fontSize = 11.sp)
+                            }
+                            TextButton(onClick = {
+                                deletedProfiles.remove(profile); profiles.add(profile); saveAll()
+                            }) { Text("Geri getir") }
+                        }
+                    }
                 }
-            }
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text("DİĞER TARİHÎ VE RİVAYET KAYITLARI", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("Aşağıdaki isimler farklı tarih, tefsir veya rivayet kaynaklarında geçer. Peygamber oldukları kesinleşmiş kabul edilmemelidir.", color = Color(0xFF71847E), fontSize = 11.sp)
-            }
-            items(filteredNarrated, key = { it.name }) { person ->
-                ProphetProfileCard(person, expanded == person.name) {
-                    expanded = if (expanded == person.name) null else person.name
+                if (deletedProfiles.isEmpty()) item { Text("Silinmiş profil bulunmuyor.", color = Color(0xFF71847E)) }
+            } else {
+                val categories = listOf("KUR’AN’DA ADI GEÇEN 25 PEYGAMBER", "PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER", "DİĞER TARİHÎ VE RİVAYET KAYITLARI")
+                categories.forEach { category ->
+                    val matches = profiles.filter { it.category == category &&
+                        (query.isBlank() || it.name.contains(query, true) || it.summary.contains(query, true)) }
+                    if (matches.isNotEmpty()) {
+                        item(key = "heading-" + category) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(category, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            val note = when (category) {
+                                "PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER" -> "Peygamberlik statüsü hakkında farklı görüşler vardır."
+                                "DİĞER TARİHÎ VE RİVAYET KAYITLARI" -> "Bu isimlerin peygamberliği kesinleşmiş kabul edilmemelidir."
+                                else -> "Açılan profillerde hayat, özellikler, ayetler ve çıkarılacak ders bulunur."
+                            }
+                            Text(note, color = Color(0xFF71847E), fontSize = 11.sp)
+                        }
+                        items(matches, key = { category + "-" + it.name }) { profile ->
+                            ProphetProfileCard(profile, expanded == profile.name,
+                                { expanded = if (expanded == profile.name) null else profile.name },
+                                { editing = profile }, { pendingDelete = profile })
+                        }
+                    }
+                }
+                item {
+                    Text("Kur’an’da adı verilmeyen başka peygamberlerin de gönderildiği bildirilir. İsimleri ve sayıları hakkında kesin bir liste bulunmadığından tahminî isimler eklenmemiştir.",
+                        color = Color(0xFF71847E), fontSize = 9.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
             }
         }
-        Text(
-            "Kur’an’da adı verilmeyen başka peygamberlerin de gönderildiği bildirilir. İsimleri ve sayıları hakkında kesin bir liste bulunmadığından tahminî isimler eklenmemiştir.",
-            color = Color(0xFF71847E), fontSize = 9.sp,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)
-        )
+    }
+
+    editing?.let { profile ->
+        var name by remember(profile) { mutableStateOf(profile.name) }
+        var summary by remember(profile) { mutableStateOf(profile.summary) }
+        var story by remember(profile) { mutableStateOf(profile.story) }
+        var virtue by remember(profile) { mutableStateOf(profile.virtue) }
+        var references by remember(profile) { mutableStateOf(profile.references) }
+        var lesson by remember(profile) { mutableStateOf(profile.lesson) }
+        AlertDialog(onDismissRequest = { editing = null }, title = { Text("Profili düzenle") },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("İsim") }, singleLine = true)
+                    OutlinedTextField(summary, { summary = it }, label = { Text("Kısa açıklama") })
+                    OutlinedTextField(story, { story = it }, label = { Text("Hayatı ve anlatılanlar") })
+                    OutlinedTextField(virtue, { virtue = it }, label = { Text("Öne çıkan özellik") })
+                    OutlinedTextField(references, { references = it }, label = { Text("Ayetler ve kaynak notu") })
+                    OutlinedTextField(lesson, { lesson = it }, label = { Text("Çıkarılacak ders") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.isNotBlank()) {
+                        val index = profiles.indexOfFirst { it == profile }
+                        if (index >= 0) {
+                            profiles[index] = profile.copy(name = name.trim(), summary = summary, story = story,
+                                virtue = virtue, references = references, lesson = lesson)
+                            expanded = null; saveAll()
+                        }
+                        editing = null
+                    }
+                }) { Text("Kaydet") }
+            },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Vazgeç") } })
+    }
+
+    pendingDelete?.let { profile ->
+        AlertDialog(onDismissRequest = { pendingDelete = null }, title = { Text("Profili sil?") },
+            text = { Text(profile.name + " silinenler bölümüne taşınacak. İstediğin zaman geri getirebilirsin.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    profiles.remove(profile); deletedProfiles.add(profile); saveAll()
+                    if (expanded == profile.name) expanded = null
+                    pendingDelete = null
+                }) { Text("Sil") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("İptal") } })
     }
 }
