@@ -585,22 +585,25 @@ private fun TrackingScreen(
     onBack: () -> Unit
 ) {
     val first = page * 100 + 1
-    val numbers = (first..first + 99).toList()
+    val totalTarget = if (title == "Hatimlerim") 604 else Int.MAX_VALUE
+    val pageTotal = if (title == "Hatimlerim") (totalTarget - first + 1).coerceIn(0, 100) else 100
+    val numbers = (first until (first + pageTotal)).toList()
+    val safeCompleted = if (title == "Hatimlerim") completedCount.coerceAtMost(totalTarget) else completedCount
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
             Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
-        Text("Tamamlanan toplam: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(if (title == "Hatimlerim") "Tamamlanan sayfa: $safeCompleted / 604" else "Tamamlanan toplam: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Bu sayfa", color = Muted, fontSize = 12.sp)
-            Text("$pageCompletedCount / 100", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("$pageCompletedCount / $pageTotal", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         Spacer(Modifier.height(5.dp))
         LinearProgressIndicator(
-            progress = pageCompletedCount / 100f,
+            progress = if (pageTotal == 0) 0f else pageCompletedCount.coerceAtMost(pageTotal) / pageTotal.toFloat(),
             modifier = Modifier.fillMaxWidth().height(7.dp),
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
@@ -635,7 +638,7 @@ private fun TrackingScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 100") }
             Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            Button(onClick = { onPageChange(page + 1) }, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
+            Button(onClick = { onPageChange(page + 1) }, enabled = title != "Hatimlerim" || page < 6, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
         }
     }
 }
