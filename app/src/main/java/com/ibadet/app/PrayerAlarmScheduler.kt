@@ -72,7 +72,12 @@ object PrayerAlarmScheduler {
                 )
                 if (prefs.getBoolean("enabled_" + name, true) && triggerTime > System.currentTimeMillis()) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
-                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
+                        try {
+                            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
+                        } catch (_: SecurityException) {
+                            // Permission can be revoked between the capability check and scheduling.
+                            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
+                        }
                     } else {
                         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
                     }
