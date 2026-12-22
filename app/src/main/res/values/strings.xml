@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">İBADET</string>
     <string name="widget_prayer_description">17 vakit, üç kerahat aralığı ve canlı geri sayım. 1x1, 2x2, 3x2 ve 4x4 boyutlarına uyum sağlar.</string>
-    <string name="widget_allah_description">İBADET'in tüm ana bölümlerini açabilen, boyutu ayarlanabilir takip widget’ı</string>
+    <string name="widget_allah_description">İBADET uygulamasının tüm ana bölümlerini açabilen, boyutu ayarlanabilir takip widget’ı</string>
 </resources>
