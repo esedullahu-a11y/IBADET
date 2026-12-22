@@ -71,6 +71,56 @@ class WidgetActionStoreTest {
     }
 
     @Test
+    fun anActionCannotBeApprovedOrRejectedTwice() {
+        val approvedId = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
+        WidgetActionStore.markApplied(context, approvedId, "4", "5", "dhikr_Allah")
+        var duplicateApprovalBlocked = false
+        try {
+            WidgetActionStore.markApplied(context, approvedId, "5", "6", "dhikr_Allah")
+        } catch (_: IllegalArgumentException) {
+            duplicateApprovalBlocked = true
+        }
+        assertTrue(duplicateApprovalBlocked)
+        assertEquals("5", WidgetActionStore.rollback(context, approvedId)?.second)
+
+        val rejectedId = WidgetActionStore.enqueue(context, "Namazlarım", "TRACK_PLUS", "Genel")
+        WidgetActionStore.decide(context, rejectedId, "REDDEDILDI")
+        var duplicateRejectionBlocked = false
+        try {
+            WidgetActionStore.decide(context, rejectedId, "REDDEDILDI")
+        } catch (_: IllegalArgumentException) {
+            duplicateRejectionBlocked = true
+        }
+        assertTrue(duplicateRejectionBlocked)
+        assertEquals("REDDEDILDI", WidgetActionStore.action(context, rejectedId)?.decision)
+    }
+
+    @Test
+    fun undoPreservesLaterCounterChangesAndDoesNotOverwriteChangedTrackingRecord() {
+        assertEquals(12, widgetCounterValueAfterUndo(13, 10, 11, "ZIKIR_PLUS"))
+        assertEquals(8, widgetCounterValueAfterUndo(7, 10, 9, "COUNTER_MINUS"))
+        assertEquals(10, widgetCounterValueAfterUndo(11, 10, 11, "COUNTER_PLUS"))
+
+        assertEquals(false, widgetTrackValueAfterUndo(true, false, true))
+        assertEquals(true, widgetTrackValueAfterUndo(false, true, false))
+        assertEquals(null, widgetTrackValueAfterUndo(false, false, true))
+        assertEquals(null, widgetTrackValueAfterUndo(true, true, false))
+    }
+
+    @Test
+    fun undoIsRejectedForActionsThatWereNotApplied() {
+        val id = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
+        var blocked = false
+        try {
+            WidgetActionStore.decide(context, id, "GERI_ALINDI")
+        } catch (_: IllegalArgumentException) {
+            blocked = true
+        }
+        assertTrue(blocked)
+        assertEquals("BEKLIYOR", WidgetActionStore.action(context, id)?.decision)
+    }
+
+    @Test
     fun actionCanBeReopenedAfterUndo() {
         val id = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
         WidgetActionStore.markApplied(context, id, "10", "11", "dhikr_Allah")
