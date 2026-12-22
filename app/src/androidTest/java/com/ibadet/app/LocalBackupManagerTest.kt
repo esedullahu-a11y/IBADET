@@ -29,8 +29,11 @@ class LocalBackupManagerTest {
         val prefs = context.getSharedPreferences("ibadet_heading_appearance", 0)
         prefs.edit().putString("mode_Namazlarım", "text").commit()
 
-        runCatching { LocalBackupManager.restoreBackup(context, """{"format":"OTHER","version":1,"preferences":{}}""") }
+        val result = runCatching {
+            LocalBackupManager.restoreBackup(context, """{"format":"OTHER","version":1,"preferences":{}}""")
+        }
 
+        assertTrue(result.isFailure)
         assertEquals("text", prefs.getString("mode_Namazlarım", null))
     }
 }
