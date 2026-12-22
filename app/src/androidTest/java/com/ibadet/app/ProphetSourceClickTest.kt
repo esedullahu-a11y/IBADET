@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
@@ -122,6 +123,18 @@ class ProphetSourceClickTest {
         compose.onNodeWithText("4.335.661 tekrar").assertExists()
         compose.onNodeWithText("− 1").performClick()
         compose.onNodeWithText("4.335.660 tekrar").assertExists()
+    }
+
+    @Test
+    fun zikirlerimEntriesStartAtRequestedCount() {
+        compose.waitForIdle()
+        compose.onNodeWithTag("home-sections-list")
+            .performScrollToNode(hasTestTag("section-Zikirlerim"))
+        compose.onNodeWithTag("section-Zikirlerim").performClick()
+        compose.waitForIdle()
+
+        val startingCounters = compose.onAllNodesWithText("4.335.660 tekrar").fetchSemanticsNodes()
+        assertTrue("Zikirlerim kayıtları 4.335.660 başlangıç değeriyle görünmüyor.", startingCounters.size >= 6)
     }
 
 }
