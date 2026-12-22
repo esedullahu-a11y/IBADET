@@ -240,7 +240,8 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     PrayerTimeEngine.calculate(
                         currentLocation.latitude,
                         currentLocation.longitude,
-                        nowMillis = System.currentTimeMillis()
+                        nowMillis = System.currentTimeMillis(),
+                        madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("madhab", "HANAFI") == "SHAFI") Madhab.SHAFI else Madhab.HANAFI
                     )
                 }.getOrNull()
                 delay(60_000)
@@ -480,6 +481,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     var gridSize by remember {
         mutableStateOf(appPreferences.getString("grid_size", "large") ?: "large")
     }
+    var madhab by remember { mutableStateOf(appPreferences.getString("madhab", "HANAFI") ?: "HANAFI") }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -556,6 +558,28 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                     if (selected) Text("Seçili", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            Text("İKİNDİ HESAPLAMA YÖNTEMİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = madhab == "HANAFI", onClick = {
+                    madhab = "HANAFI"
+                    appPreferences.edit().putString("madhab", madhab).apply()
+                    PrayerAlarmScheduler.schedule(context)
+                    PrayerWidgetProvider.refreshAll(context)
+                })
+                Text("Hanefî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Spacer(Modifier.width(10.dp))
+                RadioButton(selected = madhab == "SHAFI", onClick = {
+                    madhab = "SHAFI"
+                    appPreferences.edit().putString("madhab", madhab).apply()
+                    PrayerAlarmScheduler.schedule(context)
+                    PrayerWidgetProvider.refreshAll(context)
+                })
+                Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+            }
+            Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
         }
         item {
             Spacer(Modifier.height(10.dp))
