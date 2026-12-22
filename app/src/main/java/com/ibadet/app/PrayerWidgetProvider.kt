@@ -144,10 +144,26 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     "SONRAKİ: ${state.nextName.uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 val kerahatItems = items.filter { it.isKerahat }
-                views.setTextViewText(
-                    R.id.widget_medium_kerahat,
-                    kerahatItems.joinToString("\n") { "${it.name}: ${it.timeText} • ${it.detailText}" }
+                val mediumKerahatIds = mapOf(
+                    "GÜNEŞ KERAHATİ" to "gunes",
+                    "ÖĞLEN ÖNCESİ KERAHATİ" to "oglen",
+                    "AKŞAM ÖNCESİ KERAHATİ" to "aksam"
                 )
+                kerahatItems.forEach { item ->
+                    val key = mediumKerahatIds[item.name] ?: return@forEach
+                    val nameId = context.resources.getIdentifier("widget_medium_${key}_name", "id", context.packageName)
+                    val timeId = context.resources.getIdentifier("widget_medium_${key}_time", "id", context.packageName)
+                    val phaseId = context.resources.getIdentifier("widget_medium_${key}_phase", "id", context.packageName)
+                    val timerId = context.resources.getIdentifier("widget_medium_${key}_timer", "id", context.packageName)
+                    if (nameId != 0) views.setTextViewText(nameId, item.name)
+                    if (timeId != 0) views.setTextViewText(timeId, item.timeText)
+                    val start = item.startMillis ?: now
+                    val end = item.endMillis ?: now
+                    val active = now >= start && now < end
+                    val remaining = if (now < start) start - now else if (active) end - now else 0L
+                    if (phaseId != 0) views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
+                    if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
+                }
                 val widgetIds = mapOf(
                     "İMSAK" to "imsak", "SABAH" to "sabah", "GÜNEŞ KERAHATİ" to "gunes",
                     "İŞRAK" to "israk", "ÖĞLEN ÖNCESİ KERAHATİ" to "oglen_kerahat",
