@@ -152,6 +152,8 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var repeatMode by remember { mutableStateOf(prefs.getString("audio_repeat_mode", "1") ?: "1") }
     var repeatCount by remember { mutableIntStateOf(0) }
     var autoFollow by remember { mutableStateOf(prefs.getBoolean("audio_auto_follow", false)) }
+    var audioVolume by remember { mutableFloatStateOf(prefs.getFloat("audio_volume", 1f).coerceIn(0f, 1f)) }
+    var audioSpeed by remember { mutableFloatStateOf(prefs.getFloat("audio_speed", 1f).coerceIn(0.5f, 1.5f)) }
     var followGlobalIndex by remember { mutableIntStateOf(-1) }
 
     DisposableEffect(Unit) {
@@ -180,6 +182,8 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             audioStatus = "Ayet sesi yükleniyor…"
             player.setOnPreparedListener {
                 audioStatus = "Çalıyor: $verseKey"
+                it.setVolume(audioVolume, audioVolume)
+                runCatching { it.playbackParams = it.playbackParams.setSpeed(audioSpeed) }
                 it.start()
             }
             player.setOnCompletionListener { completedPlayer ->
@@ -305,6 +309,42 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             fontSize = 10.sp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
         )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Ses", color = quranMuted, fontSize = 11.sp)
+            Slider(
+                value = audioVolume,
+                onValueChange = {
+                    audioVolume = it
+                    prefs.edit().putFloat("audio_volume", it).apply()
+                    runCatching { audioPlayer?.setVolume(it, it) }
+                },
+                valueRange = 0f..1f,
+                modifier = Modifier.weight(1f)
+            )
+            Text("${(audioVolume * 100).toInt()}%", color = quranMuted, fontSize = 10.sp)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Hız", color = quranMuted, fontSize = 11.sp)
+            Slider(
+                value = audioSpeed,
+                onValueChange = {
+                    audioSpeed = it
+                    prefs.edit().putFloat("audio_speed", it).apply()
+                    runCatching {
+                        audioPlayer?.let { player -> player.playbackParams = player.playbackParams.setSpeed(it) }
+                    }
+                },
+                valueRange = 0.5f..1.5f,
+                modifier = Modifier.weight(1f)
+            )
+            Text(String.format(java.util.Locale.US, "%.1fx", audioSpeed), color = quranMuted, fontSize = 10.sp)
+        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
