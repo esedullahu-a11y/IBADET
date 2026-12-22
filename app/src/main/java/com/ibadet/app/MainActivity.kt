@@ -90,6 +90,14 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_SECTION = "com.ibadet.app.extra.OPEN_SECTION"
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Widget PendingIntents use CLEAR_TOP. Recreate so a running app
+        // consumes the newest section/action intent and reloads the pending queue.
+        setIntent(intent)
+        recreate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
