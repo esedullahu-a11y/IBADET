@@ -65,7 +65,7 @@ object PrayerAlarmScheduler {
                 val intent = Intent(context, PrayerNotificationReceiver::class.java)
                     .putExtra("prayer_name", name)
                     .putExtra("lead_minutes", leadMinutes)
-                val requestCode = (name.hashCode() * 31 + date.toEpochDay().toInt())
+                val requestCode = eventRequestCode(name, date)
                 val pending = PendingIntent.getBroadcast(
                     context, requestCode, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -83,6 +83,9 @@ object PrayerAlarmScheduler {
             }
         }
     }
+
+    internal fun eventRequestCode(prayerName: String, date: LocalDate): Int =
+        prayerName.hashCode() * 31 + date.toEpochDay().toInt()
 
     fun prayerNames(): List<String> = prayers
 }
