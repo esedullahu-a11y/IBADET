@@ -1205,9 +1205,10 @@ private fun WidgetApprovalScreen(
                         Text("${action.section} • ${action.item}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text(action.decision + if (action.decisionAt > 0L) " • " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.decisionAt)) else "", color = Muted, fontSize = 10.sp)
                     }
-                    if (action.decision == "ONAYLANDI" && action.operation.startsWith("ZIKIR_") ||
-                        action.decision == "ONAYLANDI" && action.operation.startsWith("TRACK_") ||
-                        action.decision == "ONAYLANDI" && action.operation.startsWith("COUNTER_")) {
+                    if (action.decision == "ONAYLANDI" && action.applied &&
+                        (action.operation.startsWith("ZIKIR_") ||
+                         action.operation.startsWith("TRACK_") ||
+                         action.operation.startsWith("COUNTER_"))) {
                         TextButton(onClick = { onUndo(action) }) { Text("Geri al") }
                     } else if (action.decision == "REDDEDILDI" || action.decision == "GERI_ALINDI") {
                         TextButton(onClick = { onReopen(action) }) { Text("Yeniden değerlendir") }
