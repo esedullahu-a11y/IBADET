@@ -149,6 +149,10 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var playingVerse by remember { mutableStateOf<String?>(null) }
     var audioStatus by remember { mutableStateOf("Ayet sesini dinlemek için internet bağlantısı gerekir.") }
+    var repeatMode by remember { mutableStateOf(prefs.getString("audio_repeat_mode", "1") ?: "1") }
+    var repeatCount by remember { mutableIntStateOf(0) }
+    var autoFollow by remember { mutableStateOf(prefs.getBoolean("audio_auto_follow", false)) }
+    var followGlobalIndex by remember { mutableIntStateOf(-1) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -169,6 +173,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         val audioUrl = "https://everyayah.com/data/$reciterFolder/$suraPart$ayahPart.mp3"
         runCatching {
             audioPlayer?.release()
+            repeatCount = 0
             val player = MediaPlayer()
             audioPlayer = player
             playingVerse = verseKey
@@ -177,11 +182,50 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 audioStatus = "Çalıyor: $verseKey"
                 it.start()
             }
-            player.setOnCompletionListener {
-                it.release()
-                if (audioPlayer === it) audioPlayer = null
-                if (playingVerse == verseKey) playingVerse = null
-                audioStatus = "Ayet tamamlandı."
+            player.setOnCompletionListener { completedPlayer ->
+                val totalPlays = when (repeatMode) {
+                    "10" -> 10
+                    "∞" -> Int.MAX_VALUE
+                    else -> 1
+                }
+                if (repeatCount + 1 < totalPlays) {
+                    repeatCount += 1
+                    runCatching {
+                        completedPlayer.seekTo(0)
+                        completedPlayer.start()
+                    }.onFailure {
+                        completedPlayer.release()
+                        if (audioPlayer === completedPlayer) audioPlayer = null
+                        playingVerse = null
+                        audioStatus = "Ayet tekrarlanamadı."
+                    }
+                } else {
+                    completedPlayer.release()
+                    if (audioPlayer === completedPlayer) audioPlayer = null
+                    if (playingVerse == verseKey) playingVerse = null
+                    val nextGlobal = globalIndex + 1
+                    val nextSura = data?.suras?.lastOrNull { it.start <= nextGlobal }
+                    if (autoFollow && data != null && nextGlobal < data.verses.size && nextSura != null) {
+                        val nextAyah = nextGlobal - nextSura.start + 1
+                        when (mode) {
+                            "Sureler" -> {
+                                selectedIndex = nextSura.index
+                                focusAyah = nextAyah
+                            }
+                            "Sayfalar" -> {
+                                selectedIndex = data.pages.lastOrNull { it.globalStart <= nextGlobal }?.index ?: selectedIndex
+                            }
+                            "Cüzler" -> {
+                                selectedIndex = data.juzs.lastOrNull { it.globalStart <= nextGlobal }?.index ?: selectedIndex
+                            }
+                        }
+                        prefs.edit().putString("last_location", "$mode:$selectedIndex").apply()
+                        followGlobalIndex = nextGlobal
+                        playVerseAudio(nextGlobal, "${nextSura.index}:$nextAyah")
+                    } else {
+                        audioStatus = "Ayet tamamlandı."
+                    }
+                }
             }
             player.setOnErrorListener { failed, _, _ ->
                 failed.release()
@@ -261,6 +305,31 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             fontSize = 10.sp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
         )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Tekrar", color = quranMuted, fontSize = 11.sp)
+            listOf("1", "10", "∞").forEach { value ->
+                FilterChip(
+                    selected = repeatMode == value,
+                    onClick = {
+                        repeatMode = value
+                        prefs.edit().putString("audio_repeat_mode", value).apply()
+                    },
+                    label = { Text(value) }
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Text("Ayet takibi", color = quranMuted, fontSize = 10.sp)
+            Switch(
+                checked = autoFollow,
+                onCheckedChange = {
+                    autoFollow = it
+                    prefs.edit().putBoolean("audio_auto_follow", it).apply()
+                }
+            )
+        }
 
         if (data == null) {
             Text("Kur’an metni açılamadı. Uygulama dosyalarının eksiksiz yüklendiğini kontrol et.", modifier = Modifier.padding(18.dp), color = quranMuted)
