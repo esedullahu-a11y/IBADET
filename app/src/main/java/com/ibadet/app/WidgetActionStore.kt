@@ -86,14 +86,18 @@ object WidgetActionStore {
         )
     }
 
-    fun markApplied(context: Context, id: String, beforeValue: String, afterValue: String) {
+    fun markApplied(context: Context, id: String, beforeValue: String, afterValue: String, recordKey: String = "") {
         prefs(context).edit()
             .putString("action_${id}_before", beforeValue)
             .putString("action_${id}_after", afterValue)
+            .putString("action_${id}_record_key", recordKey)
             .putBoolean("action_${id}_applied", true)
             .putString("action_${id}_decision", "ONAYLANDI")
             .apply()
     }
+
+    fun recordKey(context: Context, id: String): String =
+        prefs(context).getString("action_${id}_record_key", "") ?: ""
 
     fun rollback(context: Context, id: String): Pair<String, String>? {
         val p = prefs(context)
