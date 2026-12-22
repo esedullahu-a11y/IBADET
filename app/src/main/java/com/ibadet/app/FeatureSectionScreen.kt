@@ -47,6 +47,12 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
     var selectedDays by remember {
         mutableStateOf(prefs.getStringSet("days", emptySet())?.toSet() ?: emptySet())
     }
+    var ramadanYear by remember {
+        mutableIntStateOf(prefs.getInt("ramadan_year", HijrahDate.now().year))
+    }
+    var ramadanArchives by remember {
+        mutableStateOf(prefs.getStringSet("ramadan_archives", emptySet())?.toSet() ?: emptySet())
+    }
     var counters by remember {
         mutableStateOf(
             listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
@@ -276,9 +282,30 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
             "Ramazanlarım" -> {
                 val doneCount = selectedDays.size
                 item {
-                    Text("Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
+                    Text("Hicrî $ramadanYear • Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
                     Text("$doneCount / 30 gün", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = doneCount / 30f, modifier = Modifier.fillMaxWidth())
+                    OutlinedButton(
+                        onClick = {
+                            if (selectedDays.isNotEmpty()) {
+                                ramadanArchives = ramadanArchives + "$ramadanYear|${selectedDays.size}|${selectedDays.sorted().joinToString(",")}"
+                                prefs.edit().putStringSet("ramadan_archives", ramadanArchives).apply()
+                            }
+                            selectedDays = emptySet()
+                            ramadanYear += 1
+                            prefs.edit().putStringSet("days", emptySet()).putInt("ramadan_year", ramadanYear).apply()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Yeni Ramazan başlat ve mevcut dönemi arşivle") }
+                }
+                if (ramadanArchives.isNotEmpty()) {
+                    item { Text("ÖNCEKİ RAMAZANLAR", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    items(ramadanArchives.toList().sortedDescending(), key = { it }) { archive ->
+                        val parts = archive.split("|")
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Text("Hicrî ${parts.getOrNull(0)} • ${parts.getOrNull(1)} / 30 gün tamamlandı", modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                 }
                 items((1..30).toList()) { day ->
                     val key = day.toString()
