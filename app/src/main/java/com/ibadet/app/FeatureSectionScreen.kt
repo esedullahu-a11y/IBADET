@@ -46,6 +46,49 @@ private data class ProphetProfile(
     val lesson: String
 )
 
+@Composable
+private fun ProphetProfileCard(
+    prophet: ProphetProfile,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(prophet.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text(prophet.summary, color = featureMuted, fontSize = 11.sp)
+                }
+                Text(if (expanded) "−" else "+", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
+            }
+            if (expanded) {
+                Spacer(Modifier.height(10.dp))
+                Text("HAYATI VE ANLATILANLAR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.story, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("ÖNE ÇIKAN ÖZELLİĞİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.virtue, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("KUR’AN’DAKİ YERİ VE KAYNAK NOTU", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.references, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("ÇIKARILACAK DERS", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.lesson, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+private val disputedProphetProfiles = listOf(
+    ProphetProfile("Lokman", "Kur’an’da hikmet sahibi olarak anılır; peygamberliği ihtilaflıdır", "Kur’an’da Lokman’a hikmet verildiği bildirilir. Oğluna Allah’a ortak koşmamasını, anne babasına iyi davranmasını, namazı kılmasını, iyiliği emredip kötülükten sakındırmasını ve kibirden uzak durmasını öğütler. Kur’an onun peygamber olduğunu açıkça söylemez.", "Hikmet, şükür, tevhit ve evlada güzel öğüt.", "Lokman 31:12–19. Diyanet ve TDV kaynaklarında peygamberliği hakkında farklı görüşler bulunduğu belirtilir.", "Çocuklara iman, güzel ahlak, tevazu ve sorumluluk küçük yaşta hikmetle öğretilmelidir."),
+    ProphetProfile("Üzeyir", "Kur’an’da adı geçer; peygamberliği konusunda ihtilaf vardır", "Üzeyir’in adı Tevbe sûresinde geçer. Bakara sûresindeki yıkılmış bir beldeye uğrayan ve Allah’ın kudretini gösteren kıssadaki kişinin Üzeyir olduğu bazı tefsirlerde aktarılır; ancak ayette bu kişinin adı verilmez. Bu özdeşleştirme kesin bilgi değildir.", "Kur’an’da adı anılması ve Allah’ın kudretiyle ilişkilendirilen rivayetler.", "Tevbe 9:30. Bakara 2:259’daki kişinin Üzeyir olduğu kesin değildir. TDV İslâm Ansiklopedisi, “Üzeyir” maddesi peygamberliği konusundaki ihtilafı açıklar.", "Bir şahıs hakkında Kur’an’ın açıkça bildirmediği ayrıntıları kesin hüküm gibi aktarmamak gerekir."),
+    ProphetProfile("Zülkarneyn", "Kehf sûresinde adaletli ve güçlü bir yönetici olarak anlatılır", "Allah ona yeryüzünde imkân ve güç verdi. Doğuya ve batıya yolculukları, farklı topluluklarla karşılaşması ve Ye’cûc-Me’cûc’e karşı bir set inşa etmesi anlatılır. Kur’an onun peygamber olduğunu açıkça belirtmez; kimliği hakkında da kesin bir tarihî özdeşleştirme yapılmamalıdır.", "Adalet, gücü iyilik için kullanma ve Allah’a karşı sorumluluk.", "Kehf 18:83–98. TDV İslâm Ansiklopedisi, “Zülkarneyn” maddesi kimliği ve peygamberliği hakkındaki görüş ayrılıklarını ele alır.", "Güç ve imkân, zulüm için değil adalet ve insanların korunması için kullanılmalıdır."),
+    ProphetProfile("Hızır", "Musa ile yolculuk eden salih kul; peygamberliği ihtilaflıdır", "Kehf sûresinde Musa’nın karşılaştığı, Allah tarafından rahmet ve özel bilgi verilmiş bir kul anlatılır. Kur’an bu kulun adını Hızır olarak vermez; Hızır adı tefsir ve hadis rivayetlerinde yer alır. Âlimler onun peygamber mi yoksa salih bir kul mu olduğu konusunda farklı görüşler bildirmiştir.", "Allah’ın bilgisi karşısında tevazu ve bilginin hikmetini hemen kavrayamayan insanın sabrı.", "Kehf 18:60–82. Ayetlerde isim “Hızır” olarak geçmez; peygamberliği konusunda ihtilaf vardır.", "İnsan bilgisinin sınırlı olduğunu bilmeli; anlamadığı olaylarda acele hüküm vermemelidir.")
+)
+
 private val prophetProfiles = listOf(
     ProphetProfile("Âdem", "İlk insan; yaratılış, imtihan ve tövbe", "Allah Âdem’i yarattı, ona isimleri öğretti ve meleklerin ona saygı göstermesini bildirdi. Âdem ile eşi yasaklanan ağaca yaklaşınca hatalarını kabul edip Allah’tan bağışlanma dilediler. Kur’an, tövbelerinin kabul edildiğini bildirir.", "Allah’ın öğrettiği bilgi, sorumluluk bilinci ve hatadan sonra samimi tövbe.", "Bakara 2:30–39; Âl-i İmrân 3:33; A’râf 7:19–27; Tâhâ 20:115–123.", "İnsan hata edebilir; önemli olan hatayı savunmak yerine Allah’a yönelip tövbe etmektir."),
     ProphetProfile("İdris", "Doğruluk ve yüksek makamla anılan peygamber", "Kur’an, İdris’i doğruluğuyla anılan bir peygamber olarak tanıtır ve onun yüksek bir makama yükseltildiğini bildirir. Hayatının ayrıntıları Kur’an’da açıklanmaz; bu nedenle yaygın kıssalardaki tarih ve ayrıntılar kesin bilgi olarak sunulmaz.", "Sıddîk oluşu ve sabır.", "Meryem 19:56–57; Enbiyâ 21:85–86.", "Doğruluk ve sabır, insanın değerini yükselten temel erdemlerdir."),
@@ -485,37 +528,19 @@ fun FeatureSectionScreen(
                 }
                 items(prophetProfiles, key = { it.name }) { prophet ->
                     val expanded = expandedName == prophet.name
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().clickable {
-                                expandedName = if (expanded) null else prophet.name
-                            }.padding(14.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(prophet.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                    Text(prophet.summary, color = featureMuted, fontSize = 11.sp)
-                                }
-                                Text(if (expanded) "−" else "+", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
-                            }
-                            if (expanded) {
-                                Spacer(Modifier.height(10.dp))
-                                Text("HAYATI VE TEBLİĞİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text(prophet.story, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Text("ÖNE ÇIKAN ÖZELLİĞİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text(prophet.virtue, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Text("KUR’AN’DAKİ YERİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text(prophet.references, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Text("ÇIKARILACAK DERS", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text(prophet.lesson, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                            }
-                        }
+                    ProphetProfileCard(prophet, expanded) {
+                        expandedName = if (expanded) null else prophet.name
+                    }
+                }
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    Text("PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Bu kişilerin Kur’an’da anılması, peygamber olduklarının kesin olarak bildirildiği anlamına gelmez. Âlimler arasında farklı görüşler vardır.", color = featureMuted, fontSize = 11.sp)
+                }
+                items(disputedProphetProfiles, key = { it.name }) { person ->
+                    val expanded = expandedName == person.name
+                    ProphetProfileCard(person, expanded) {
+                        expandedName = if (expanded) null else person.name
                     }
                 }
             }
