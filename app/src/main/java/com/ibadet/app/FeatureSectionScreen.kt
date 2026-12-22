@@ -101,12 +101,13 @@ fun FeatureSectionScreen(
     fun undoHistory(entry: String) {
         val detail = entry.substringAfter("|", "")
         val parts = detail.split(" • ")
-        val number = parts.getOrNull(1)?.toIntOrNull()
-        val action = parts.getOrNull(2)
-        if (parts.size >= 3 && number != null && action != null) {
+        val number = parts.getOrNull(parts.lastIndex - 1)?.toIntOrNull()
+        val action = parts.lastOrNull()
+        val section = if (parts.size >= 3) parts.dropLast(2).joinToString(" • ") else ""
+        if (parts.size >= 3 && number != null && action != null && section.isNotBlank()) {
             val trackingPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
             val completed = trackingPrefs.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
-            val key = "${parts[0]}:$number"
+            val key = "$section:$number"
             if (action == "Tamamlandı") completed.remove(key)
             else if (action == "İşaret kaldırıldı") completed.add(key)
             trackingPrefs.edit().putStringSet("completed", completed.toSet()).apply()
