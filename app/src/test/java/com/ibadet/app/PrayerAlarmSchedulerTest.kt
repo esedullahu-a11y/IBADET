@@ -7,12 +7,13 @@ import java.time.LocalDate
 
 class PrayerAlarmSchedulerTest {
     @Test
-    fun everyPrayerNotificationHasAStableUniqueAlarmIdPerDate() {
+    fun allPrayerSettingsEntriesHaveStableUniqueAlarmIdsPerDate() {
         val date = LocalDate.of(2026, 12, 22)
         val names = PrayerAlarmScheduler.prayerNames()
         val ids = names.map { PrayerAlarmScheduler.eventRequestCode(it, date) }
 
-        assertEquals(11, names.size)
+        assertEquals(17, names.size)
+        assertTrue(names.contains("KABİR NUR"))
         assertEquals(names.size, ids.toSet().size)
         assertTrue(
             ids.zip(names.map { PrayerAlarmScheduler.eventRequestCode(it, date.plusDays(1)) })
