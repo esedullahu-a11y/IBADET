@@ -146,7 +146,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val kerahatItems = items.filter { it.isKerahat }
                 views.setTextViewText(
                     R.id.widget_medium_kerahat,
-                    kerahatItems.joinToString("\\n") { "${it.name}: ${it.timeText} • ${it.detailText}" }
+                    kerahatItems.joinToString("\n") { "${it.name}: ${it.timeText} • ${it.detailText}" }
                 )
                 val widgetIds = mapOf(
                     "İMSAK" to "imsak", "SABAH" to "sabah", "GÜNEŞ KERAHATİ" to "gunes",
@@ -178,7 +178,6 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                         val start = parts.getOrNull(0)?.let { parseClockToday(it, state.nowMillis) } ?: now
                         val end = parts.getOrNull(1)?.let { parseClockToday(it, state.nowMillis) } ?: now
                         val active = now >= start && now < end
-                        val target = if (active) end else start
                         val remaining = if (now < start) start - now else if (active) end - now else 0L
                         views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
                         views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
