@@ -135,10 +135,11 @@ object WidgetActionStore {
 
     fun reopen(context: Context, id: String) {
         synchronized(lock) {
-            val p = prefs(context)
-            require(!p.getBoolean("action_${id}_applied", false)) {
-                "Uygulanmış işlem önce geri alınmalıdır."
+            val action = readAction(context, id) ?: error("Widget işlemi bulunamadı.")
+            require(action.decision == "REDDEDILDI" || action.decision == "GERI_ALINDI") {
+                "Yalnızca reddedilen veya geri alınan işlem yeniden değerlendirilebilir."
             }
+            require(!action.applied) { "Uygulanmış işlem önce geri alınmalıdır." }
             recordDecision(context, id, "BEKLIYOR", System.currentTimeMillis())
         }
     }
