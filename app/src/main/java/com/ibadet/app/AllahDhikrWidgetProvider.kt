@@ -40,6 +40,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         WidgetActionStore.enqueue(context, section, operation, item)
         val open = Intent(context, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
+            putExtra(MainActivity.EXTRA_OPEN_ITEM, item)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         context.startActivity(open)
@@ -149,6 +150,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             }
             val sectionOpen = Intent(context, MainActivity::class.java).apply {
                 putExtra(MainActivity.EXTRA_OPEN_SECTION, if (section == "Vakitler") null else section)
+                putExtra(MainActivity.EXTRA_OPEN_ITEM, item)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
             val sectionPending = PendingIntent.getActivity(context, id + 7000, sectionOpen, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
