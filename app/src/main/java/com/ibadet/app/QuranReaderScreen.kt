@@ -455,6 +455,11 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 "Sayfalar" -> "Mushaf sayfası $selectedIndex"
                 else -> "$selectedIndex. Cüz"
             }
+            LaunchedEffect(followGlobalIndex, mode, selectedIndex) {
+                if (mode != "Sureler" && followGlobalIndex in range) {
+                    runCatching { verseListState.animateScrollToItem(followGlobalIndex - range.first) }
+                }
+            }
             val neededSuras = range.mapNotNull { globalIndex ->
                 data.suras.lastOrNull { it.start <= globalIndex }?.index
             }.distinct()
