@@ -165,22 +165,78 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
     }
 
+    fun applyWidgetAction(action: PendingWidgetAction) {
+        if (action.operation == "ZIKIR_PLUS" || action.operation == "ZIKIR_MINUS") {
+            val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+            val key = "dhikr_" + action.item
+            val before = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
+            val after = if (action.operation == "ZIKIR_PLUS") before + 1 else (before - 1).coerceAtLeast(0)
+            zikirPrefs.edit().putInt(key, after).apply()
+            WidgetActionStore.markApplied(context, action.id, before.toString(), after.toString(), key)
+            AllahDhikrWidgetProvider.refreshAll(context)
+            return
+        }
+        if (action.operation == "TRACK_PLUS" || action.operation == "TRACK_MINUS") {
+            val sectionKey = when (action.section) {
+                "Namazlarım" -> if (action.item == "Genel" || action.item.isBlank()) "Namazlarım" else "Namazlarım • ${action.item}"
+                else -> action.section
+            }
+            val current = preferences.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val existingNumbers = current.mapNotNull { entry ->
+                if (entry.startsWith("$sectionKey:")) entry.substringAfterLast(":").toIntOrNull() else null
+            }
+            val number = if (action.operation == "TRACK_PLUS") {
+                val limit = if (action.section == "Hatimlerim") 604 else 100000
+                (1..limit).firstOrNull { "$sectionKey:$it" !in current }
+            } else existingNumbers.maxOrNull()
+            if (number == null) {
+                WidgetActionStore.decide(context, action.id, "ONAYLANDI")
+                return
+            }
+            val recordKey = "$sectionKey:$number"
+            val wasPresent = recordKey in current
+            if (action.operation == "TRACK_PLUS") current.add(recordKey) else current.remove(recordKey)
+            preferences.edit().putStringSet("completed", current.toSet()).apply()
+            completed = current
+            WidgetActionStore.markApplied(
+                context, action.id,
+                if (wasPresent) "PRESENT" else "ABSENT",
+                if (recordKey in current) "PRESENT" else "ABSENT",
+                recordKey
+            )
+            val historyPrefs = context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
+            val history = historyPrefs.getStringSet("entries", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val label = if (recordKey in current) "Tamamlandı" else "İşaret kaldırıldı"
+            history.add("${System.currentTimeMillis()}|$sectionKey • $number • $label")
+            historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
+            AllahDhikrWidgetProvider.refreshAll(context)
+        }
+    }
+
+    fun undoWidgetAction(action: PendingWidgetAction) {
+        val values = WidgetActionStore.rollback(context, action.id) ?: return
+        if (action.operation.startsWith("ZIKIR_")) {
+            val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+            zikirPrefs.edit().putInt("dhikr_" + action.item, values.first.toIntOrNull() ?: 0).apply()
+        } else if (action.operation.startsWith("TRACK_")) {
+            val recordKey = WidgetActionStore.recordKey(context, action.id)
+            if (recordKey.isNotBlank()) {
+                val updated = preferences.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
+                if (values.first == "PRESENT") updated.add(recordKey) else updated.remove(recordKey)
+                preferences.edit().putStringSet("completed", updated.toSet()).apply()
+                completed = updated
+            }
+        }
+        WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
+        AllahDhikrWidgetProvider.refreshAll(context)
+    }
+
     if (pendingWidgetActions.isNotEmpty()) {
         WidgetApprovalScreen(
             pending = pendingWidgetActions,
             history = widgetActionHistory,
             onApprove = { action ->
-                if (action.operation == "ZIKIR_PLUS" || action.operation == "ZIKIR_MINUS") {
-                    val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
-                    val key = "dhikr_" + action.item
-                    val before = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
-                    val after = if (action.operation == "ZIKIR_PLUS") before + 1 else (before - 1).coerceAtLeast(0)
-                    zikirPrefs.edit().putInt(key, after).apply()
-                    WidgetActionStore.markApplied(context, action.id, before.toString(), after.toString())
-                    AllahDhikrWidgetProvider.refreshAll(context)
-                } else {
-                    WidgetActionStore.decide(context, action.id, "ONAYLANDI")
-                }
+                applyWidgetAction(action)
                 refreshWidgetActionLists()
             },
             onReject = { action ->
@@ -188,13 +244,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 refreshWidgetActionLists()
             },
             onUndo = { action ->
-                val values = WidgetActionStore.rollback(context, action.id)
-                if (values != null && action.operation.startsWith("ZIKIR_")) {
-                    val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
-                    zikirPrefs.edit().putInt("dhikr_" + action.item, values.first.toIntOrNull() ?: 0).apply()
-                    WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
-                    AllahDhikrWidgetProvider.refreshAll(context)
-                }
+                undoWidgetAction(action)
                 refreshWidgetActionLists()
             },
             onBack = { selectedSection = null }
@@ -206,13 +256,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             onApprove = {},
             onReject = {},
             onUndo = { action ->
-                val values = WidgetActionStore.rollback(context, action.id)
-                if (values != null && action.operation.startsWith("ZIKIR_")) {
-                    val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
-                    zikirPrefs.edit().putInt("dhikr_" + action.item, values.first.toIntOrNull() ?: 0).apply()
-                    WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
-                    AllahDhikrWidgetProvider.refreshAll(context)
-                }
+                undoWidgetAction(action)
                 refreshWidgetActionLists()
             },
             onBack = { selectedSection = null }
