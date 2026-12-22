@@ -1,0 +1,99 @@
+package com.ibadet.app
+
+import android.app.Activity
+import android.content.Intent
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.intent.Intents
+import androidx.test.espresso.intent.Intents.intended
+import androidx.test.espresso.intent.Intents.intending
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.core.app.ActivityResult
+import org.hamcrest.CoreMatchers.allOf
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ProphetSourceClickTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private data class SourceCase(val profile: String, val label: String, val url: String)
+
+    private val cases = listOf(
+        SourceCase("Âdem", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=31&mode=tefsir&sure=2"),
+        SourceCase("İdris", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=56&mode=tefsir&sure=19"),
+        SourceCase("Nuh", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=25&mode=tefsir&sure=11"),
+        SourceCase("Hûd", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=65&mode=tefsir&sure=7"),
+        SourceCase("Sâlih", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=73&mode=tefsir&sure=7"),
+        SourceCase("İbrahim", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=124&mode=tefsir&sure=2"),
+        SourceCase("Lût", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=80&mode=tefsir&sure=7"),
+        SourceCase("İsmail", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=54&mode=tefsir&sure=19"),
+        SourceCase("İshak", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=71&mode=tefsir&sure=11"),
+        SourceCase("Yakub", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=6&mode=tefsir&sure=12"),
+        SourceCase("Yusuf", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=4&mode=tefsir&sure=12"),
+        SourceCase("Eyyûb", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=83&mode=tefsir&sure=21"),
+        SourceCase("Şuayb", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=85&mode=tefsir&sure=7"),
+        SourceCase("Musa", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=9&mode=tefsir&sure=20"),
+        SourceCase("Harun", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=53&mode=tefsir&sure=19"),
+        SourceCase("Zülkifl", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=85&mode=tefsir&sure=21"),
+        SourceCase("Davud", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=251&mode=tefsir&sure=2"),
+        SourceCase("Süleyman", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=15&mode=tefsir&sure=27"),
+        SourceCase("İlyas", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=123&mode=tefsir&sure=37"),
+        SourceCase("Elyesa", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=86&mode=tefsir&sure=6"),
+        SourceCase("Yunus", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=87&mode=tefsir&sure=21"),
+        SourceCase("Zekeriyya", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=37&mode=tefsir&sure=3"),
+        SourceCase("Yahya", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=39&mode=tefsir&sure=3"),
+        SourceCase("İsa", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=45&mode=tefsir&sure=3"),
+        SourceCase("Muhammed", "Diyanet – Ahzâb 33:40 (Muhammed adı ve son peygamberlik)", "https://kuran.diyanet.gov.tr/kuran?ayet=40&mode=tefsir&sure=33"),
+        SourceCase("Muhammed", "Diyanet – Alak 96:1–5 (ilk vahiy)", "https://kuran.diyanet.gov.tr/kuran?ayet=1&mode=tefsir&sure=96"),
+        SourceCase("Lokman", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=12&mode=tefsir&sure=31"),
+        SourceCase("Lokman", "TDV İslâm Ansiklopedisi – Lokman", "https://islamansiklopedisi.org.tr/lokman"),
+        SourceCase("Üzeyir", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=30&mode=tefsir&sure=9"),
+        SourceCase("Üzeyir", "TDV İslâm Ansiklopedisi – Üzeyir", "https://islamansiklopedisi.org.tr/uzeyir"),
+        SourceCase("Zülkarneyn", "Diyanet Kur’an Yolu – ilgili ayet", "https://kuran.diyanet.gov.tr/kuran?ayet=83&mode=tefsir&sure=18"),
+        SourceCase("Zülkarneyn", "TDV İslâm Ansiklopedisi – Zülkarneyn", "https://islamansiklopedisi.org.tr/zulkarneyn"),
+        SourceCase("Hızır", "Diyanet – Kehf 18:60 (Kur’an’da isim verilmeyen kıssa)", "https://kuran.diyanet.gov.tr/kuran?ayet=60&mode=tefsir&sure=18"),
+        SourceCase("Hızır", "TDV İslâm Ansiklopedisi – Hızır", "https://islamansiklopedisi.org.tr/hizir"),
+        SourceCase("Yûşa‘ bin Nûn", "Diyanet – Kehf 18:60 (Kur’an’da isim verilmeyen kıssa)", "https://kuran.diyanet.gov.tr/kuran?ayet=60&mode=tefsir&sure=18"),
+        SourceCase("Yûşa‘ bin Nûn", "TDV İslâm Ansiklopedisi – Yûşa‘ bin Nûn", "https://islamansiklopedisi.org.tr/yusa"),
+        SourceCase("Dânyâl", "TDV İslâm Ansiklopedisi – Dânyâl", "https://islamansiklopedisi.org.tr/danyal"),
+        SourceCase("Hâlid bin Sinân el-Absî", "TDV İslâm Ansiklopedisi – Hâlid bin Sinân el-Absî", "https://islamansiklopedisi.org.tr/halid-b-sinan"),
+        SourceCase("Şît", "TDV İslâm Ansiklopedisi – Şît", "https://islamansiklopedisi.org.tr/sit")
+    )
+
+    @Before
+    fun initIntents() {
+        Intents.init()
+        intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_OK, null))
+    }
+
+    @After
+    fun releaseIntents() {
+        Intents.release()
+    }
+
+    @Test
+    fun everyProphetSourceButtonLaunchesItsExpectedUrl() {
+        compose.onNodeWithText("Peygamberlerimiz").performScrollTo().performClick()
+
+        cases.forEach { source ->
+            compose.onNodeWithText(source.profile, useUnmergedTree = true)
+                .performScrollTo()
+                .performClick()
+
+            compose.onNodeWithText("↗ " + source.label, useUnmergedTree = true)
+                .performScrollTo()
+                .performClick()
+
+            intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(source.url)))
+        }
+    }
+}
