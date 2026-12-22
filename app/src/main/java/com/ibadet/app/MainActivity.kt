@@ -91,6 +91,13 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_ITEM = "com.ibadet.app.extra.OPEN_ITEM"
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Returning from Android's exact-alarm settings must upgrade any
+        // inexact fallback alarms to exact alarms when permission was granted.
+        PrayerAlarmScheduler.schedule(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Widget PendingIntents use CLEAR_TOP. Recreate so a running app
