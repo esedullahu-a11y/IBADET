@@ -225,11 +225,25 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         if (fine || coarse) loadLocation()
     }
 
-    val prayerState = remember(location, nowMillis) {
-        location?.let {
-            runCatching { PrayerTimeEngine.calculate(it.latitude, it.longitude, nowMillis = nowMillis) }.getOrNull()
+    var prayerBase by remember { mutableStateOf<PrayerDashboardState?>(null) }
+    LaunchedEffect(location) {
+        val currentLocation = location
+        if (currentLocation == null) {
+            prayerBase = null
+        } else {
+            while (true) {
+                prayerBase = runCatching {
+                    PrayerTimeEngine.calculate(
+                        currentLocation.latitude,
+                        currentLocation.longitude,
+                        nowMillis = System.currentTimeMillis()
+                    )
+                }.getOrNull()
+                delay(60_000)
+            }
         }
     }
+    val prayerState = prayerBase?.copy(nowMillis = nowMillis)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
