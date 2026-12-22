@@ -229,7 +229,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("VAKİT DURUMU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -238,10 +238,9 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     val nextValue = prayerState?.nextName ?: "—"
                     val cards = listOf(
                         "ŞU ANKİ VAKİT" to currentValue,
-                        "VAKTİN GEÇEN SÜRESİ" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--"),
-                        "VAKTİN KALAN SÜRESİ" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--"),
-                        "SONRAKİ VAKİT" to (prayerState?.let { "$nextValue  ${PrayerTimeEngine.formatClock(it.nextMillis)}" } ?: "—"),
-                        "VAKİTE KALAN SÜRE" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.nextRemainingMillis) } ?: "--:--:--")
+                        "ŞU ANKİ VAKTİN GEÇEN SÜRESİ" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--"),
+                        "ŞU ANKİ VAKTİN KALAN SÜRESİ" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--"),
+                        "SONRAKİ VAKTİN ZAMANI" to (prayerState?.let { "$nextValue  ${PrayerTimeEngine.formatClock(it.nextMillis)}" } ?: "—")
                     )
                     cards.forEach { (label, value) ->
                         Card(
