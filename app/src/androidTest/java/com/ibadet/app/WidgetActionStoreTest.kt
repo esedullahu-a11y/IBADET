@@ -21,6 +21,14 @@ class WidgetActionStoreTest {
     }
 
     @Test
+    fun allDivineNamesAreAvailableForWidgetSelection() {
+        val names = widgetAllahNameOptions()
+        assertTrue(names.contains("Allah"))
+        assertTrue(names.size > 99)
+        assertEquals(names.size, names.distinct().size)
+    }
+
+    @Test
     fun rejectedActionIsKeptInHistoryAndDoesNotRemainPending() {
         val id = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
 
