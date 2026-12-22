@@ -485,6 +485,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
         "Hatimlerim" -> "۝"
         "Kur’an-ı Kerim" -> "ق"
         "Peygamberlerimiz" -> "✧"
+        "Allah" -> "ﷲ"
         "Notlarım" -> "✎"
         "Geçmişlerim" -> "↶"
         "Ramazanlarım" -> "☪"
