@@ -120,12 +120,20 @@ private fun ProphetProfileCard(
 }
 
 
+private val narratedProphetProfiles = listOf(
+    ProphetProfile("Yûşa‘ bin Nûn", "Musa’nın genç yardımcısı olarak anılır; sonraki kaynaklarda peygamber kabul edilir", "Kur’an’da Musa’nın genç yardımcısından söz edilir ancak adı Yûşa‘ olarak verilmez. İslâmî tefsir ve tarih kaynaklarında bu kişinin Yûşa‘ bin Nûn olduğu, Musa’dan sonra İsrailoğullarına önderlik ve peygamberlik yaptığı aktarılır. İsim ve sonraki hayatına dair ayrıntılar Kur’an’da açıkça bildirilmez.", "Musa’ya eşlik etmesi ve Allah yolunda kararlılık.", "Kehf 18:60–65. Yûşa‘ adı ayette geçmez; Diyanet yayınlarında isim geleneksel rivayet olarak açıklanır.", "İlim yolculuğunda sabır, rehberliğe saygı ve hakikati aramak önemlidir."),
+    ProphetProfile("Dânyâl", "Yahudi kutsal kitabı geleneğinde peygamber; İslâmî kaynaklarda da adı anılır", "Dânyâl’in hayatı Kur’an’da ve sahih hadislerde anlatılmaz. TDV İslâm Ansiklopedisi, onun Kitâb-ı Mukaddes’te peygamber olarak tanıtıldığını; bazı İslâmî kaynaklarda ise nebî veya bilge kişi olarak anıldığını belirtir. Bu nedenle İslâm’da peygamberliği kesinleşmiş 25 isme eklenemez.", "İslâmî tarih anlatılarında hikmet ve rüya yorumu ile anılır; ayrıntılar kesin dinî bilgi sayılmaz.", "Kur’an’da adı geçmez; sahih hadislerde de hakkında bilgi bulunmadığı TDV İslâm Ansiklopedisi “Dânyâl” maddesinde belirtilir.", "Kaynakların hangi geleneğe ait olduğunu ayırt etmek, bilgiyi doğru aktarmanın parçasıdır."),
+    ProphetProfile("Hâlid bin Sinân el-Absî", "Bazı hadis ve tarih kaynaklarında peygamber olduğu nakledilen kişi", "Bazı kaynaklarda Hâlid bin Sinân’ın peygamber olduğu yönünde rivayetler yer alır. Ancak bu rivayetlerin sıhhati ve peygamberlik statüsü kesin kabul edilmez. Kur’an’da adı geçmez; bu nedenle bu profil kesin peygamberler listesi değil, rivayet kaydıdır.", "Rivayetlerde kavmini uyarmasıyla anılır; kıssasının ayrıntıları güvenilir kesin bilgi olarak sunulamaz.", "Kur’an’da adı geçmez. Diyanet yayınlarında hadislerde peygamber olarak zikredildiğine dair rivayet bulunduğu kaydedilir; rivayet değerlendirmesi ayrıca yapılmalıdır.", "Duyulan her kıssa aynı güvenilirlikte değildir; naklin kaynağını ve sıhhatini araştırmak gerekir."),
+    ProphetProfile("Şît", "Âdem’in oğlu olarak sonraki tarih ve kıssa kitaplarında anılır", "Şît’in Âdem’in oğlu ve kendisine suhuf verilen bir peygamber olduğu anlatıları bazı tarih ve kıssa eserlerinde bulunur. Ancak bu bilgiler Kur’an’da yer almaz ve peygamberliğini kesinleştiren sahih, açık bir delil olarak değerlendirilmez. Bu sebeple yalnızca rivayet başlığında gösterilir.", "Geleneksel anlatılarda Âdem’den sonra tevhid mirasını sürdürmesiyle anılır; ayrıntılar ihtiyatla ele alınmalıdır.", "Kur’an’da adı geçmez. Şît’e nispet edilen suhuf sayısı ve hayat ayrıntıları kesin kabul edilmemelidir.", "Dinî bilgi aktarırken yaygın anlatı ile sağlam delile dayanan bilgiyi birbirinden ayırmak gerekir.")
+)
+
 @Composable
 fun ProphetsScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf<String?>(null) }
     val filtered = prophetProfiles.filter { it.name.contains(query, ignoreCase = true) }
     val filteredDisputed = disputedProphetProfiles.filter { it.name.contains(query, ignoreCase = true) }
+    val filteredNarrated = narratedProphetProfiles.filter { it.name.contains(query, ignoreCase = true) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
@@ -162,6 +170,16 @@ fun ProphetsScreen(onBack: () -> Unit) {
                 Text("Bu kişilerin Kur’an’da anılması, peygamber olduklarının kesin olarak bildirildiği anlamına gelmez. Âlimler arasında farklı görüşler vardır.", color = Color(0xFF71847E), fontSize = 11.sp)
             }
             items(filteredDisputed, key = { it.name }) { person ->
+                ProphetProfileCard(person, expanded == person.name) {
+                    expanded = if (expanded == person.name) null else person.name
+                }
+            }
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text("DİĞER TARİHÎ VE RİVAYET KAYITLARI", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Aşağıdaki isimler farklı tarih, tefsir veya rivayet kaynaklarında geçer. Peygamber oldukları kesinleşmiş kabul edilmemelidir.", color = Color(0xFF71847E), fontSize = 11.sp)
+            }
+            items(filteredNarrated, key = { it.name }) { person ->
                 ProphetProfileCard(person, expanded == person.name) {
                     expanded = if (expanded == person.name) null else person.name
                 }
