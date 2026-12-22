@@ -67,7 +67,7 @@ private fun IbadetApp(context: Context) {
         selectedSection == null -> HomeScreen { selectedSection = it; page = 0 }
         selectedSection in trackingSections.map { it.first } -> TrackingScreen(
             title = selectedSection!!, page = page,
-            completedCount = completed.count { it.startsWith("\${selectedSection!!}:") },
+            completedCount = completed.count { it.startsWith("${selectedSection!!}:") },
             isDone = { isDone(selectedSection!!, it) },
             onToggle = { toggle(selectedSection!!, it) },
             onPageChange = { page = it }, onBack = { selectedSection = null }
@@ -161,7 +161,7 @@ private fun TrackingScreen(
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 100") }
-            Text("\${page + 1}. sayfa", color = Ink, fontWeight = FontWeight.Medium)
+            Text("${page + 1}. sayfa", color = Ink, fontWeight = FontWeight.Medium)
             Button(onClick = { onPageChange(page + 1) }, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
         }
     }
