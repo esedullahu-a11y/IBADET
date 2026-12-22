@@ -29,7 +29,8 @@ class QuranAudioPlaybackTest {
     fun failedSelectedReciterAutomaticallyFallsBackToPlayableAlafasyAudio() {
         // A closed loopback port fails deterministically; a nonexistent remote path may hang
         // while a CDN or proxy retries and does not reliably exercise MediaPlayer.onError.
-        val missingSourceUrl = "http://127.0.0.1:1/__ibadet_missing_reciter_test__.mp3"
+        val missingFolder = "__ibadet_missing_reciter_test__"
+        val missingSourceUrl = "http://127.0.0.1:1/$missingFolder/001001.mp3"
         val selectedSourceFailed = assertAudioFails(missingSourceUrl)
         assertTrue("The deliberately missing source unexpectedly played", selectedSourceFailed)
 
