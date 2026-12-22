@@ -637,7 +637,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
             val section = trackingSections[index]
             SectionCard(section.first, section.second) { onOpen(section.first) }
         }
-        item { SectionCard("Kur’an-ı Kerim", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
+        item { SectionCard("KUR'AN'I KERİM", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
         item { SectionCard("Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
         item { SectionCard("Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
         item { SectionCard("Canlı Yayın", "Mekke ve Medine canlı yayınları") { onOpen("Canlı Yayın") } }
