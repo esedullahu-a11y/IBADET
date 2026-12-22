@@ -132,7 +132,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             onPageChange = { page = it },
             onBack = { selectedSection = null }
         )
-        else -> SimpleSectionScreen(selectedSection!!) { selectedSection = null }
+        else -> FeatureSectionScreen(context, selectedSection!!) { selectedSection = null }
     }
 }
 
@@ -343,6 +343,8 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
         item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
         item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
+        item { SectionCard("Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
+        item { SectionCard("Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
         item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
         item {
             Text(
@@ -365,6 +367,8 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
         "Notlarım" -> "✎"
         "Geçmişlerim" -> "↶"
         "Ramazanlarım" -> "☪"
+        "Farz Namazlarımın Tesbihatları" -> "ت"
+        "Takvimim" -> "▦"
         "Ayarlarım" -> "⚙"
         else -> "•"
     }
