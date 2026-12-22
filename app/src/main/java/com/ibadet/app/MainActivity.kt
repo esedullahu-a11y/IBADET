@@ -148,7 +148,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             page = page,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") || (selectedSection == "Namazlarım" && it.startsWith("Namazlarım •")) },
             pageCompletedCount = (page * 100 + 1..(if (selectedSection == "Hatimlerim") minOf(page * 100 + 100, 604) else page * 100 + 100)).count { isDone(selectedSection!!, it) },
-            isDone = { isDone(selectedSection!!, it) },
+            isDone = { section, number -> isDone(section, number) },
             onToggle = { section, number -> toggle(section, number) },
             onPageChange = { page = it },
             onBack = { selectedSection = null }
@@ -813,7 +813,7 @@ private fun TrackingScreen(
     page: Int,
     completedCount: Int,
     pageCompletedCount: Int,
-    isDone: (Int) -> Boolean,
+    isDone: (String, Int) -> Boolean,
     onToggle: (String, Int) -> Unit,
     onPageChange: (Int) -> Unit,
     onBack: () -> Unit
