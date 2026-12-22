@@ -52,6 +52,7 @@ class PrayerTimeEngineTest {
         val kerahat = entries.filter { it.isKerahat }
         assertEquals(3, kerahat.size)
         assertTrue(kerahat.all { it.timeText.contains(" – ") })
+        assertTrue(kerahat.all { (it.endMillis!! - it.startMillis!!) == 60L * 60_000L })
         assertEquals("—", entries.first { it.name == "KABİR NUR" }.timeText)
     }
 
