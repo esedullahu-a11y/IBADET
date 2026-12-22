@@ -88,6 +88,7 @@ private val appThemes = listOf(
 class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_SECTION = "com.ibadet.app.extra.OPEN_SECTION"
+        const val EXTRA_OPEN_ITEM = "com.ibadet.app.extra.OPEN_ITEM"
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -141,7 +142,8 @@ class MainActivity : ComponentActivity() {
                                 preferences.edit().putString("theme_id", it).apply()
                                 PrayerWidgetProvider.refreshAll(applicationContext)
                             },
-                            initialSection = intent.getStringExtra(EXTRA_OPEN_SECTION)
+                            initialSection = intent.getStringExtra(EXTRA_OPEN_SECTION),
+                            initialItem = intent.getStringExtra(EXTRA_OPEN_ITEM)
                         )
                     }
                 }
@@ -151,7 +153,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit, initialSection: String? = null) {
+private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit, initialSection: String? = null, initialItem: String? = null) {
     var selectedSection by remember { mutableStateOf(initialSection ?: WidgetActionStore.pending(context).firstOrNull()?.section) }
     var page by remember { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
@@ -354,6 +356,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             context = context,
             title = selectedSection!!,
             page = page,
+            initialItem = initialItem,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") || (selectedSection == "Namazlarım" && it.startsWith("Namazlarım •")) },
             pageCompletedCount = (page * 100 + 1..(if (selectedSection == "Hatimlerim") minOf(page * 100 + 100, 604) else page * 100 + 100)).count { isDone(selectedSection!!, it) },
             isDone = { section, number -> isDone(section, number) },
@@ -1136,6 +1139,7 @@ private fun TrackingScreen(
     context: Context,
     title: String,
     page: Int,
+    initialItem: String? = null,
     completedCount: Int,
     pageCompletedCount: Int,
     isDone: (String, Int) -> Boolean,
@@ -1143,15 +1147,10 @@ private fun TrackingScreen(
     onPageChange: (Int) -> Unit,
     onBack: () -> Unit
 ) {
-    val namazCategories = listOf(
-        "Genel",
-        "Farz • Sabah", "Farz • Öğlen", "Farz • İkindi", "Farz • Akşam", "Farz • Yatsı",
-        "Sünnet • Sabah", "Sünnet • Öğlen ilk", "Sünnet • Öğlen son", "Sünnet • İkindi", "Sünnet • Akşam", "Sünnet • Yatsı ilk", "Sünnet • Yatsı son",
-        "Nafile • Vitir", "Nafile • Cuma", "Nafile • Şükür", "Nafile • İşrak", "Nafile • Seher", "Nafile • Kadir",
-        "Nafile • Miraç", "Nafile • Berat", "Nafile • Evvabin", "Nafile • Mevlid", "Nafile • Regaip", "Nafile • Teheccüd",
-        "Nafile • Kabir Nur", "Nafile • Ramazan", "Nafile • Bayram"
-    )
-    var selectedNamazCategory by remember { mutableStateOf("Genel") }
+    val namazCategories = widgetPrayerCategories
+    var selectedNamazCategory by remember(title, initialItem) {
+        mutableStateOf(if (title == "Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel")
+    }
     var namazMenuExpanded by remember { mutableStateOf(false) }
     val trackingKey = if (title == "Namazlarım" && selectedNamazCategory != "Genel") "$title • $selectedNamazCategory" else title
     LaunchedEffect(selectedNamazCategory) { if (title == "Namazlarım") onPageChange(0) }
