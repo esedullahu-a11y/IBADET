@@ -27,10 +27,10 @@ class QuranAudioPlaybackTest {
 
     @Test
     fun failedSelectedReciterAutomaticallyFallsBackToPlayableAlafasyAudio() {
-        val missingFolder = "__ibadet_missing_reciter_test__"
-        val selectedSourceFailed = assertAudioFails(
-            quranVerseAudioUrl(missingFolder, 1, 1)
-        )
+        // A closed loopback port fails deterministically; a nonexistent remote path may hang
+        // while a CDN or proxy retries and does not reliably exercise MediaPlayer.onError.
+        val missingSourceUrl = "http://127.0.0.1:1/__ibadet_missing_reciter_test__.mp3"
+        val selectedSourceFailed = assertAudioFails(missingSourceUrl)
         assertTrue("The deliberately missing source unexpectedly played", selectedSourceFailed)
 
         val fallbackFolder = quranAudioFallbackFolder(missingFolder, allowFallback = true)
@@ -87,9 +87,13 @@ class QuranAudioPlaybackTest {
                 latch.countDown()
                 true
             }
-            player.setDataSource(url)
-            player.prepareAsync()
-            assertTrue("Missing source did not return or fail within 25 seconds", latch.await(25, TimeUnit.SECONDS))
+            try {
+                player.setDataSource(url)
+                player.prepareAsync()
+            } catch (_: Exception) {
+                return true
+            }
+            assertTrue("Missing source did not return or fail within 10 seconds: $url", latch.await(10, TimeUnit.SECONDS))
             return !prepared
         } finally {
             runCatching { player.stop() }
