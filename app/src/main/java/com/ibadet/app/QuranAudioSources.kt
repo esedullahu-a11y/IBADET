@@ -33,3 +33,10 @@ internal fun quranVerseAudioUrl(folder: String, sura: Int, ayah: Int): String {
     return "https://everyayah.com/data/" + folder + "/" +
         sura.toString().padStart(3, '0') + ayah.toString().padStart(3, '0') + ".mp3"
 }
+
+internal fun quranAudioFallbackFolder(sourceFolder: String, allowFallback: Boolean): String? =
+    if (allowFallback && sourceFolder != DEFAULT_QURAN_AUDIO_FOLDER) {
+        DEFAULT_QURAN_AUDIO_FOLDER
+    } else {
+        null
+    }
