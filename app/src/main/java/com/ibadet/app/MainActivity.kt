@@ -289,9 +289,9 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
                 val cards = listOf(
                     Triple("ŞU ANKİ VAKİT", currentValue, "◷"),
-                    Triple("GEÇEN SÜRE", prayerState?.let { PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
-                    Triple("KALAN SÜRE", prayerState?.let { PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
-                    Triple("SONRAKİ VAKİT", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
+                    Triple("ŞU ANKİ VAKTİN GEÇEN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
+                    Triple("ŞU ANKİ VAKTİN KALAN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
+                    Triple("SONRAKİ VAKTİN ZAMANI", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
                 )
                 cards.chunked(2).forEach { rowCards ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -309,7 +309,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                         Spacer(Modifier.width(6.dp))
-                                        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
+                                        Text(label, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.sp, lineHeight = 10.sp)
                                     }
                                     Text(
                                         value,
