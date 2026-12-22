@@ -396,7 +396,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             }
                         }
                         Text(
-                            "İşrak bildirimi Güneş'ten yaklaşık 20 dk, Evvabin ve Vitir bildirimleri ilgili namazdan 10 dk sonra kurulur. Bunlar sabit farz vakitleri değildir; Teheccüd gecenin son üçte birine göre hesaplanır.",
+                            "İmsak ve Sabah başlangıcı bu hesaplamada aynı vakti gösterir. İşrak bildirimi Güneş'ten yaklaşık 20 dk, Evvabin ve Vitir bildirimleri ilgili namazdan 10 dk sonra kurulur. Bunlar sabit farz vakitleri değildir; Teheccüd gecenin son üçte birine göre hesaplanır.",
                             color = Muted, fontSize = 9.sp, lineHeight = 13.sp
                         )
                     }
