@@ -87,8 +87,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val options = manager.getAppWidgetOptions(widgetId)
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 280)
+            // Launcher ölçüleri hücre aralıklarına göre değişebildiği için
+            // 3x2 yatay widget da orta düzeni kullanır.
             val isLarge = width >= 250 && height >= 250
-            val isMedium = width >= 125 && height >= 125
+            val isMedium = (width >= 125 && height >= 125) || (width >= 200 && height >= 90)
             views.setViewVisibility(R.id.widget_compact_container, if (isMedium) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.widget_medium_container, if (isMedium && !isLarge) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_schedule_container, if (isLarge) View.VISIBLE else View.GONE)
