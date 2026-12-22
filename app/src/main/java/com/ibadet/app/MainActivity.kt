@@ -923,12 +923,12 @@ private fun TrackingScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(numbers) { number ->
-                val done = isDone(number)
+                val done = isDone(trackingKey, number)
                 Box(
                     Modifier.size(cellSize)
                         .background(if (done) Emerald else MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp))
                         .border(1.dp, if (done) Emerald else Color(0xFFE1E8E5), RoundedCornerShape(9.dp))
-                        .clickable { onToggle(number) },
+                        .clickable { onToggle(trackingKey, number) },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
