@@ -7,6 +7,7 @@ import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
+import android.graphics.BitmapFactory
 import android.widget.Toast
 import android.location.Location
 import android.location.LocationListener
@@ -19,6 +20,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -311,6 +315,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 completed = preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()
             }
         )
+        selectedSection == "Başlık Görünümleri" -> HeadingAppearanceScreen(context) { selectedSection = null }
         selectedSection == "Ayarlarım" -> SettingsScreen(
             context = context,
             themeId = themeId,
@@ -608,6 +613,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         item { SectionCard("Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
         item { SectionCard("Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
         item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
+        item { SectionCard("Başlık Görünümleri", "Bölüm simgelerini görsel veya yazı olarak kişiselleştir") { onOpen("Başlık Görünümleri") } }
         item { SectionCard("Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
         item {
             Text(
@@ -651,7 +657,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
                 Modifier.size(42.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = if (title == "Allah") 12.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                HeadingAppearanceIcon(title, symbol)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -660,6 +666,97 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
                 Text(subtitle, color = Muted, fontSize = 11.sp)
             }
             Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp, fontWeight = FontWeight.Light)
+        }
+    }
+}
+
+@Composable
+private fun HeadingAppearanceIcon(title: String, defaultSymbol: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("ibadet_heading_appearance", Context.MODE_PRIVATE) }
+    val mode = prefs.getString("mode_$title", "default") ?: "default"
+    val customText = prefs.getString("text_$title", "") ?: ""
+    val imageUri = prefs.getString("image_$title", null)
+    when (mode) {
+        "text" -> Text(customText.ifBlank { title.take(5).uppercase(Locale("tr", "TR")) }, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        "image" -> {
+            val bitmap = remember(imageUri) {
+                imageUri?.let { value ->
+                    runCatching {
+                        val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+                        context.contentResolver.openInputStream(android.net.Uri.parse(value))?.use {
+                            BitmapFactory.decodeStream(it, null, options)?.asImageBitmap()
+                        }
+                    }.getOrNull()
+                }
+            }
+            if (bitmap != null) Image(bitmap = bitmap, contentDescription = title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Text(defaultSymbol, color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        else -> Text(defaultSymbol, color = MaterialTheme.colorScheme.primary, fontSize = if (title == "Allah") 12.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun HeadingAppearanceScreen(context: Context, onBack: () -> Unit) {
+    val prefs = remember(context) { context.getSharedPreferences("ibadet_heading_appearance", Context.MODE_PRIVATE) }
+    val headings = listOf("Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Kur’an-ı Kerim", "Peygamberlerimiz", "Allah", "Canlı Yayın", "Notlarım", "Geçmişlerim", "Ramazanlarım", "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım")
+    var selected by remember { mutableStateOf(headings.first()) }
+    var mode by remember(selected) { mutableStateOf(prefs.getString("mode_$selected", "default") ?: "default") }
+    var label by remember(selected) { mutableStateOf(prefs.getString("text_$selected", "") ?: "") }
+    var imageUri by remember(selected) { mutableStateOf(prefs.getString("image_$selected", null)) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            imageUri = uri.toString()
+            mode = "image"
+            prefs.edit().putString("image_$selected", imageUri).putString("mode_$selected", mode).apply()
+        }
+    }
+    fun saveMode(value: String) { mode = value; prefs.edit().putString("mode_$selected", value).apply() }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
+                Text("Başlık Görünümleri", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("Her bölümün solundaki alanı ayrı ayrı görsel veya yazı olarak düzenleyebilirsin. Bölüm adı sağda değişmeden kalır.", color = Muted, fontSize = 12.sp)
+        }
+        item {
+            Text("BÖLÜM SEÇ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(selected) }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    headings.forEach { heading -> DropdownMenuItem(text = { Text(heading) }, onClick = { selected = heading; expanded = false }) }
+                }
+            }
+        }
+        item {
+            Text("SOL TARAFTAKİ GÖRÜNÜM", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            listOf("default" to "Varsayılan simge", "image" to "Görsel kullan", "text" to "Yalnızca yazı").forEach { (value, title) ->
+                Row(Modifier.fillMaxWidth().clickable { saveMode(value) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = mode == value, onClick = { saveMode(value) })
+                    Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                }
+            }
+        }
+        item {
+            if (mode == "image") {
+                OutlinedButton(onClick = { imagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (imageUri == null) "Telefondan görsel seç" else "Görseli değiştir") }
+                Text("Seçtiğin görsel yalnızca bu başlığın solundaki simge alanında gösterilir.", color = Muted, fontSize = 11.sp)
+            } else if (mode == "text") {
+                OutlinedTextField(value = label, onValueChange = { label = it.take(12); prefs.edit().putString("text_$selected", label).apply() }, label = { Text("Gösterilecek kısa yazı") }, placeholder = { Text("Örn. VAKİT") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    prefs.edit().remove("mode_$selected").remove("text_$selected").remove("image_$selected").apply()
+                    mode = "default"; label = ""; imageUri = null
+                }, modifier = Modifier.weight(1f)) { Text("Varsayılana dön") }
+                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("Tamam") }
+            }
         }
     }
 }
