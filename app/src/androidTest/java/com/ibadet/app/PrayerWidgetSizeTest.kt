@@ -17,8 +17,8 @@ class PrayerWidgetSizeTest {
     @Test
     fun allFourLauncherSizesSelectTheExpectedWidgetLayout() {
         assertEquals(
-            PrayerWidgetProvider.WidgetLayoutMode.COMPACT,
-            PrayerWidgetProvider.layoutModeForSize(70, 70) // 1x1
+            PrayerWidgetLayoutMode.COMPACT,
+            prayerWidgetLayoutModeForSize(70, 70) // 1x1
         )
         assertEquals(
             PrayerWidgetProvider.WidgetLayoutMode.MEDIUM,
