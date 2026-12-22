@@ -20,7 +20,14 @@ data class PrayerDashboardState(
     val nextName: String,
     val nextMillis: Long,
     val nowMillis: Long,
-    val locationLabel: String
+    val locationLabel: String,
+    val fajrMillis: Long,
+    val sunriseMillis: Long,
+    val dhuhrMillis: Long,
+    val asrMillis: Long,
+    val maghribMillis: Long,
+    val ishaMillis: Long,
+    val tomorrowFajrMillis: Long
 ) {
     val elapsedMillis: Long get() = (nowMillis - currentStartMillis).coerceAtLeast(0L)
     val remainingMillis: Long get() = (currentEndMillis - nowMillis).coerceAtLeast(0L)
@@ -77,7 +84,14 @@ object PrayerTimeEngine {
             nextName = allLabels[nextIndex],
             nextMillis = allTimes[nextIndex],
             nowMillis = nowMillis,
-            locationLabel = String.format(Locale("tr", "TR"), "%.4f, %.4f", latitude, longitude)
+            locationLabel = String.format(Locale("tr", "TR"), "%.4f, %.4f", latitude, longitude),
+            fajrMillis = todayTimes[0],
+            sunriseMillis = todayTimes[1],
+            dhuhrMillis = todayTimes[2],
+            asrMillis = todayTimes[3],
+            maghribMillis = todayTimes[4],
+            ishaMillis = todayTimes[5],
+            tomorrowFajrMillis = tomorrowFajr
         )
     }
 
