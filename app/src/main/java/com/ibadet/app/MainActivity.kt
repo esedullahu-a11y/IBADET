@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -233,6 +234,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     }
 
     fun undoWidgetAction(action: PendingWidgetAction): Boolean {
+        if (WidgetActionStore.action(context, action.id)?.let { it.decision == "ONAYLANDI" && it.applied } != true) return false
         val values = WidgetActionStore.rollback(context, action.id) ?: return false
         if (action.operation.startsWith("ZIKIR_")) {
             val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
@@ -254,20 +256,19 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             counterPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("TRACK_")) {
             val recordKey = WidgetActionStore.recordKey(context, action.id)
-            if (recordKey.isNotBlank()) {
-                val updated = preferences.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
-                val beforePresent = values.first == "PRESENT"
-                val afterPresent = values.second == "PRESENT"
-                val currentPresent = recordKey in updated
-                val restoredPresence = widgetTrackValueAfterUndo(currentPresent, beforePresent, afterPresent)
-                if (restoredPresence == null) {
-                    Toast.makeText(context, "Bu kayıt sonradan değiştirildi. Başka bir işlemin üzerine yazmamak için geri alma uygulanmadı.", Toast.LENGTH_LONG).show()
-                    return false
-                }
-                if (restoredPresence) updated.add(recordKey) else updated.remove(recordKey)
-                preferences.edit().putStringSet("completed", updated.toSet()).apply()
-                completed = updated
+            if (recordKey.isBlank()) return false
+            val updated = preferences.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val beforePresent = values.first == "PRESENT"
+            val afterPresent = values.second == "PRESENT"
+            val currentPresent = recordKey in updated
+            val restoredPresence = widgetTrackValueAfterUndo(currentPresent, beforePresent, afterPresent)
+            if (restoredPresence == null) {
+                Toast.makeText(context, "Bu kayıt sonradan değiştirildi. Başka bir işlemin üzerine yazmamak için geri alma uygulanmadı.", Toast.LENGTH_LONG).show()
+                return false
             }
+            if (restoredPresence) updated.add(recordKey) else updated.remove(recordKey)
+            preferences.edit().putStringSet("completed", updated.toSet()).apply()
+            completed = updated
         }
         WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
         AllahDhikrWidgetProvider.refreshAll(context)
