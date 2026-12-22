@@ -35,6 +35,23 @@ class UniversalWidgetSizeTest {
     }
 
     @Test
+    fun widgetConfigurationCoversEveryMainSectionAndPrayerCategory() {
+        val expectedSections = setOf(
+            "Vakitler", "Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim",
+            "Kur’an-ı Kerim", "Peygamberlerimiz", "Allah", "Canlı Yayın",
+            "Notlarım", "Geçmişlerim", "Ramazanlarım",
+            "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım"
+        )
+        assertEquals(expectedSections, widgetConfigSections.toSet())
+        assertEquals(widgetConfigSections.size, widgetConfigSections.distinct().size)
+        assertEquals("Genel", widgetPrayerCategoryForItem("Genel"))
+        widgetPrayerCategories.filter { it != "Genel" }.forEach { category ->
+            assertEquals(category, widgetPrayerCategoryForItem(category))
+        }
+        assertEquals("Genel", widgetPrayerCategoryForItem("Bilinmeyen kategori"))
+    }
+
+    @Test
     fun universalWidgetLayoutHasHeadingImageTextAndCounterControls() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = LayoutInflater.from(context).inflate(R.layout.widget_allah, null, false)
