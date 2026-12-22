@@ -1,7 +1,7 @@
 package com.ibadet.app
 
 import android.Manifest
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,8 +34,8 @@ class LiveBroadcastScreenTest {
             .performScrollToNode(hasTestTag("section-Canlı Yayın"))
         compose.onNodeWithTag("section-Canlı Yayın").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("MEKKE CANLI YAYINI").assertExists()
-        compose.onNodeWithTag("live-broadcast-webview").assertExists()
+        compose.onNodeWithText("MEKKE CANLI YAYINI").assertIsDisplayed()
+        compose.onNodeWithTag("live-broadcast-webview").assertIsDisplayed()
     }
 
     @Test
@@ -45,19 +45,19 @@ class LiveBroadcastScreenTest {
             .performScrollTo()
             .performTextInput("Emülatör not testi")
         compose.onNodeWithText("NOTU KAYDET").performScrollTo().performClick()
-        compose.onNodeWithText("Emülatör not testi").assertExists()
-        compose.onNodeWithTag("live-broadcast-webview").assertExists()
+        compose.onNodeWithText("Emülatör not testi").assertIsDisplayed()
+        compose.onNodeWithTag("live-broadcast-webview").assertIsDisplayed()
     }
 
     @Test
     fun microphoneRecordingCanStartStopAndSaveWithoutRemovingLivePlayer() {
         openLiveBroadcast()
         compose.onNodeWithText("SESLİ KAYDI BAŞLAT").performScrollTo().performClick()
-        compose.onNodeWithText("KAYDI DURDUR VE KAYDET").assertExists()
-        compose.onNodeWithTag("live-broadcast-webview").assertExists()
+        compose.onNodeWithText("KAYDI DURDUR VE KAYDET").assertIsDisplayed()
+        compose.onNodeWithTag("live-broadcast-webview").assertIsDisplayed()
         compose.onNodeWithText("KAYDI DURDUR VE KAYDET").performClick()
         compose.onNodeWithText("IBADET_Canli_Mikrofon_", substring = true)
-            .assertExists()
-        compose.onNodeWithTag("live-broadcast-webview").assertExists()
+            .assertIsDisplayed()
+        compose.onNodeWithTag("live-broadcast-webview").assertIsDisplayed()
     }
 }
