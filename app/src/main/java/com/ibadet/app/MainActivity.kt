@@ -170,6 +170,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 manager.getCurrentLocation(provider, null, context.mainExecutor) { result ->
                     if (result != null) {
                         location = result
+                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
                         locationStatus = "Konum hazır"
                     } else {
                         locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
@@ -180,6 +181,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 manager.requestSingleUpdate(provider, object : LocationListener {
                     override fun onLocationChanged(result: Location) {
                         location = result
+                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
                         locationStatus = "Konum hazır"
                     }
                     @Deprecated("Deprecated by Android")
