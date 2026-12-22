@@ -30,6 +30,32 @@ class PrayerTimeEngineTest {
     }
 
     @Test
+    fun dailyScheduleHasAllRequestedEntriesAndThreeOneHourKerahatWindows() {
+        val now = Instant.parse("2026-06-01T11:00:00Z").toEpochMilli()
+        val state = PrayerTimeEngine.calculate(
+            latitude = 41.0082,
+            longitude = 28.9784,
+            zoneId = ZoneId.of("Europe/Istanbul"),
+            nowMillis = now
+        )
+        val entries = PrayerTimeEngine.dailyDisplayItems(state, now)
+        assertEquals(
+            listOf(
+                "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
+                "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
+                "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
+                "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD",
+                "SEHER", "SAHUR", "İFTAR"
+            ),
+            entries.map { it.name }
+        )
+        val kerahat = entries.filter { it.isKerahat }
+        assertEquals(3, kerahat.size)
+        assertTrue(kerahat.all { it.timeText.contains(" – ") })
+        assertEquals("—", entries.first { it.name == "KABİR NUR" }.timeText)
+    }
+
+    @Test
     fun durationUsesHoursMinutesAndSeconds() {
         assertEquals("01:01:01", PrayerTimeEngine.formatDuration(3_661_000L))
         assertEquals("00:00:00", PrayerTimeEngine.formatDuration(-1L))
