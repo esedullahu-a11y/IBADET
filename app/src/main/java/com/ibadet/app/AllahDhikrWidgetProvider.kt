@@ -8,6 +8,14 @@ import android.content.Intent
 import android.util.TypedValue
 import android.widget.RemoteViews
 
+internal data class UniversalWidgetSize(val compact: Boolean, val tiny: Boolean)
+
+internal fun universalWidgetSizeFor(minWidthDp: Int, minHeightDp: Int): UniversalWidgetSize =
+    UniversalWidgetSize(
+        compact = minWidthDp < 115 || minHeightDp < 100,
+        tiny = minWidthDp < 85 || minHeightDp < 80
+    )
+
 class AllahDhikrWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
@@ -74,8 +82,9 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
-            val compact = minWidth < 115 || minHeight < 100
-            val tiny = minWidth < 85 || minHeight < 80
+            val sizePolicy = universalWidgetSizeFor(minWidth, minHeight)
+            val compact = sizePolicy.compact
+            val tiny = sizePolicy.tiny
             val padding = if (tiny) 4 else if (compact) 7 else 12
             views.setViewPadding(R.id.allah_widget_root, (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt())
             views.setViewPadding(R.id.allah_widget_name, 0, if (tiny) 0 else (5 * density).toInt(), 0, 0)
