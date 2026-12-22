@@ -15,42 +15,117 @@ import androidx.compose.ui.unit.sp
 private data class ProphetProfile(
     val name: String,
     val summary: String,
-    val references: String
+    val story: String,
+    val virtue: String,
+    val references: String,
+    val lesson: String
+)
+
+@Composable
+private fun ProphetProfileCard(
+    prophet: ProphetProfile,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(prophet.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text(prophet.summary, color = featureMuted, fontSize = 11.sp)
+                }
+                Text(if (expanded) "−" else "+", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
+            }
+            if (expanded) {
+                Spacer(Modifier.height(10.dp))
+                Text("HAYATI VE ANLATILANLAR", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.story, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("ÖNE ÇIKAN ÖZELLİĞİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.virtue, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("KUR’AN’DAKİ YERİ VE KAYNAK NOTU", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.references, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("ÇIKARILACAK DERS", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(prophet.lesson, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+private val disputedProphetProfiles = listOf(
+    ProphetProfile("Lokman", "Kur’an’da hikmet sahibi olarak anılır; peygamberliği ihtilaflıdır", "Kur’an’da Lokman’a hikmet verildiği bildirilir. Oğluna Allah’a ortak koşmamasını, anne babasına iyi davranmasını, namazı kılmasını, iyiliği emredip kötülükten sakındırmasını ve kibirden uzak durmasını öğütler. Kur’an onun peygamber olduğunu açıkça söylemez.", "Hikmet, şükür, tevhit ve evlada güzel öğüt.", "Lokman 31:12–19. Diyanet ve TDV kaynaklarında peygamberliği hakkında farklı görüşler bulunduğu belirtilir.", "Çocuklara iman, güzel ahlak, tevazu ve sorumluluk küçük yaşta hikmetle öğretilmelidir."),
+    ProphetProfile("Üzeyir", "Kur’an’da adı geçer; peygamberliği konusunda ihtilaf vardır", "Üzeyir’in adı Tevbe sûresinde geçer. Bakara sûresindeki yıkılmış bir beldeye uğrayan ve Allah’ın kudretini gösteren kıssadaki kişinin Üzeyir olduğu bazı tefsirlerde aktarılır; ancak ayette bu kişinin adı verilmez. Bu özdeşleştirme kesin bilgi değildir.", "Kur’an’da adı anılması ve Allah’ın kudretiyle ilişkilendirilen rivayetler.", "Tevbe 9:30. Bakara 2:259’daki kişinin Üzeyir olduğu kesin değildir. TDV İslâm Ansiklopedisi, “Üzeyir” maddesi peygamberliği konusundaki ihtilafı açıklar.", "Bir şahıs hakkında Kur’an’ın açıkça bildirmediği ayrıntıları kesin hüküm gibi aktarmamak gerekir."),
+    ProphetProfile("Zülkarneyn", "Kehf sûresinde adaletli ve güçlü bir yönetici olarak anlatılır", "Allah ona yeryüzünde imkân ve güç verdi. Doğuya ve batıya yolculukları, farklı topluluklarla karşılaşması ve Ye’cûc-Me’cûc’e karşı bir set inşa etmesi anlatılır. Kur’an onun peygamber olduğunu açıkça belirtmez; kimliği hakkında da kesin bir tarihî özdeşleştirme yapılmamalıdır.", "Adalet, gücü iyilik için kullanma ve Allah’a karşı sorumluluk.", "Kehf 18:83–98. TDV İslâm Ansiklopedisi, “Zülkarneyn” maddesi kimliği ve peygamberliği hakkındaki görüş ayrılıklarını ele alır.", "Güç ve imkân, zulüm için değil adalet ve insanların korunması için kullanılmalıdır."),
+    ProphetProfile("Hızır", "Musa ile yolculuk eden salih kul; peygamberliği ihtilaflıdır", "Kehf sûresinde Musa’nın karşılaştığı, Allah tarafından rahmet ve özel bilgi verilmiş bir kul anlatılır. Kur’an bu kulun adını Hızır olarak vermez; Hızır adı tefsir ve hadis rivayetlerinde yer alır. Âlimler onun peygamber mi yoksa salih bir kul mu olduğu konusunda farklı görüşler bildirmiştir.", "Allah’ın bilgisi karşısında tevazu ve bilginin hikmetini hemen kavrayamayan insanın sabrı.", "Kehf 18:60–82. Ayetlerde isim “Hızır” olarak geçmez; peygamberliği konusunda ihtilaf vardır.", "İnsan bilgisinin sınırlı olduğunu bilmeli; anlamadığı olaylarda acele hüküm vermemelidir.")
 )
 
 private val prophetProfiles = listOf(
-    ProphetProfile("Âdem", "İlk insan ve ilk peygamber olarak anılır. Yaratılışı, kendisine isimlerin öğretilmesi, cennetteki imtihanı ve tövbesi anlatılır.", "Bakara 2:30–39 • A’râf 7:11–27 • Tâhâ 20:115–123"),
-    ProphetProfile("İdris", "Doğruluğu ve yüksek bir makama yükseltilmesi Kur’an’da bildirilir. Hayatının ayrıntıları Kur’an’da geniş biçimde anlatılmaz.", "Meryem 19:56–57 • Enbiyâ 21:85"),
-    ProphetProfile("Nuh", "Kavmini uzun süre Allah’a kulluğa çağırdı. Gemi ve tufan kıssası Kur’an’da farklı surelerde yer alır.", "Hûd 11:25–49 • Nûh 71:1–28"),
-    ProphetProfile("Hûd", "Âd kavmine gönderildi; kavmini Allah’a kulluğa ve azgınlıktan vazgeçmeye çağırdı.", "A’râf 7:65–72 • Hûd 11:50–60"),
-    ProphetProfile("Sâlih", "Semûd kavmine gönderildi. Deve, kavmi için bir imtihan ve Allah’ın ayeti olarak anlatılır.", "A’râf 7:73–79 • Hûd 11:61–68"),
-    ProphetProfile("İbrahim", "Tevhid mücadelesi, putperestliğe karşı delilleri, ateş imtihanı ve Kâbe’nin inşası anlatılır.", "En’âm 6:74–83 • Enbiyâ 21:51–70 • Bakara 2:124–132"),
-    ProphetProfile("Lût", "Kavmini kötülüklerden sakındırdı. Kavminin helâki ve kendisine iman edenlerin kurtuluşu anlatılır.", "A’râf 7:80–84 • Hûd 11:77–83"),
-    ProphetProfile("İsmail", "Sözünde duran, sabırlı ve ailesine namazı ve zekâtı emreden bir peygamber olarak anılır.", "Meryem 19:54–55 • Sâffât 37:100–107"),
-    ProphetProfile("İshak", "İbrahim’e müjdelenen peygamberlerdendir; Yakub’un babasıdır.", "Hûd 11:71–73 • Sâffât 37:112–113"),
-    ProphetProfile("Yakub", "Yusuf’un babasıdır. Sabır ve Allah’tan ümit kesmeme öğüdü kıssasında öne çıkar.", "Bakara 2:132–133 • Yûsuf 12"),
-    ProphetProfile("Yusuf", "Kardeşlerinin kıskançlığı, kuyuya bırakılması, Mısır’daki imtihanları ve ailesiyle kavuşması anlatılır.", "Yûsuf 12:1–101"),
-    ProphetProfile("Eyyûb", "Ağır imtihanı karşısındaki sabrı ve Allah’ın rahmetiyle şifaya kavuşması anlatılır.", "Enbiyâ 21:83–84 • Sâd 38:41–44"),
-    ProphetProfile("Şuayb", "Medyen halkını ölçü ve tartıda hile yapmamaya, adalete ve tevhid inancına çağırdı.", "A’râf 7:85–93 • Hûd 11:84–95"),
-    ProphetProfile("Musa", "Firavun’a gönderildi. Asa mucizesi, denizin yarılması, Tur’da vahiy ve İsrailoğullarıyla yaşananlar anlatılır.", "Tâhâ 20 • Kasas 28 • Şuarâ 26:10–68"),
-    ProphetProfile("Harun", "Musa’nın kardeşi ve yardımcısı olarak görevlendirildi; peygamberlikte Musa’ya destek oldu.", "Tâhâ 20:29–36 • Meryem 19:53"),
-    ProphetProfile("Zülkifl", "Sabreden ve salihlerden olduğu Kur’an’da anılır. Hakkında ayrıntılı bir kıssa verilmez.", "Enbiyâ 21:85–86 • Sâd 38:48"),
-    ProphetProfile("Davud", "Kendisine Zebur verildi. Adaletle hükmetmesi, tesbihi ve demirin kendisine yumuşatılması anlatılır.", "İsrâ 17:55 • Enbiyâ 21:78–80 • Sâd 38:17–26"),
-    ProphetProfile("Süleyman", "Davud’un ardından hükümranlık ve hikmet verildi. Kuşlarla konuşması ve Sebe melikesi kıssası anlatılır.", "Neml 27:15–44 • Sâd 38:30–40"),
-    ProphetProfile("İlyas", "Baal’e tapınmayı bırakıp Allah’a kulluğa dönmeleri için kavmini uyardı.", "Sâffât 37:123–132"),
-    ProphetProfile("Elyesa", "Kur’an’da seçkin ve hayırlı kullar arasında anılır; hayatının ayrıntıları verilmez.", "En’âm 6:86 • Sâd 38:48"),
-    ProphetProfile("Yunus", "Kavminden ayrılması, balığın karnındaki duası ve Allah’ın onu kurtarması anlatılır.", "Enbiyâ 21:87–88 • Sâffât 37:139–148"),
-    ProphetProfile("Zekeriyya", "İleri yaşında evlat duası kabul edildi ve Yahya ile müjdelendi.", "Âl-i İmrân 3:38–41 • Meryem 19:2–11"),
-    ProphetProfile("Yahya", "Küçük yaşta hikmet verilen, temiz ve anne babasına iyi davranan bir peygamber olarak anılır.", "Âl-i İmrân 3:39 • Meryem 19:7–15"),
-    ProphetProfile("İsa", "Meryem’e müjdelenerek babasız yaratıldı. Beşikte konuşması ve Allah’ın izniyle gösterdiği mucizeler anlatılır.", "Âl-i İmrân 3:45–55 • Meryem 19:16–36 • Mâide 5:110"),
-    ProphetProfile("Muhammed", "Allah’ın son peygamberidir. Âlemlere rahmet olarak gönderilmiş, Kur’an kendisine vahyedilmiştir.", "Ahzâb 33:40 • Enbiyâ 21:107 • Fetih 48:29")
+    ProphetProfile("Âdem", "İlk insan; yaratılış, imtihan ve tövbe", "Allah Âdem’i yarattı, ona isimleri öğretti ve meleklerin ona saygı göstermesini bildirdi. Âdem ile eşi yasaklanan ağaca yaklaşınca hatalarını kabul edip Allah’tan bağışlanma dilediler. Kur’an, tövbelerinin kabul edildiğini bildirir.", "Allah’ın öğrettiği bilgi, sorumluluk bilinci ve hatadan sonra samimi tövbe.", "Bakara 2:30–39; Âl-i İmrân 3:33; A’râf 7:19–27; Tâhâ 20:115–123.", "İnsan hata edebilir; önemli olan hatayı savunmak yerine Allah’a yönelip tövbe etmektir."),
+    ProphetProfile("İdris", "Doğruluk ve yüksek makamla anılan peygamber", "Kur’an, İdris’i doğruluğuyla anılan bir peygamber olarak tanıtır ve onun yüksek bir makama yükseltildiğini bildirir. Hayatının ayrıntıları Kur’an’da açıklanmaz; bu nedenle yaygın kıssalardaki tarih ve ayrıntılar kesin bilgi olarak sunulmaz.", "Sıddîk oluşu ve sabır.", "Meryem 19:56–57; Enbiyâ 21:85–86.", "Doğruluk ve sabır, insanın değerini yükselten temel erdemlerdir."),
+    ProphetProfile("Nuh", "Uzun süre kavmini tevhide çağıran peygamber", "Nuh kavmini Allah’a kulluğa çağırdı; kavminin büyük bölümü onu yalanladı. Allah’ın emriyle gemiyi yaptı. İman edenler gemiyle kurtarıldı; tufan hadisesi Kur’an’da anlatılır. Nuh’un duası ve oğluyla ilgili imtihanı da aktarılır.", "Israrlı tebliğ, sabır ve şükür.", "Hûd 11:25–49; Nûh 71:1–28; Mü’minûn 23:23–30; Şuarâ 26:105–122.", "Sonuç hemen görünmese de hakikati güzel bir dille anlatmaktan vazgeçilmemelidir."),
+    ProphetProfile("Hûd", "Âd kavmine gönderilen peygamber", "Hûd, güçlü yapıları ve imkânlarıyla övünen Âd kavmini yalnız Allah’a kulluğa ve azgınlıktan vazgeçmeye çağırdı. Kavmi onu yalanlayınca Allah’ın azabıyla karşılaştı; Hûd ve iman edenler kurtarıldı.", "Tevekkül ve açık tebliğ.", "A’râf 7:65–72; Hûd 11:50–60; Şuarâ 26:123–140; Ahkāf 46:21–26.", "Güç ve zenginlik insanı kibirden korumaz; nimet şükür ve sorumluluk gerektirir."),
+    ProphetProfile("Sâlih", "Semûd kavmine gönderilen peygamber", "Sâlih, Semûd kavmini Allah’a kulluğa çağırdı. Kur’an’da dişi deve, kavmi için bir işaret ve su paylaşımına ilişkin bir imtihan olarak anlatılır. Kavminin ileri gelenleri bu işarete karşı geldiler; iman edenler kurtarıldı.", "Uyarıya kulak verme ve Allah’ın işaretlerine saygı.", "A’râf 7:73–79; Hûd 11:61–68; Şuarâ 26:141–159; Şems 91:11–15.", "Allah’ın uyarılarını küçümsememek ve başkalarının haklarına riayet etmek gerekir."),
+    ProphetProfile("İbrahim", "Tevhid mücadelesiyle öne çıkan ulu’l-azm peygamber", "İbrahim putperestliğe karşı çıktı ve kavmini tek Allah’a kulluğa çağırdı. Nemrud’la tartışması, ateşe atılması ve Allah’ın onu koruması Kur’an’da anlatılır. Kâbe’nin temellerini İsmail ile yükseltti; misafirleri ve oğlu ile imtihanı da kıssasında yer alır.", "Tevhid, teslimiyet, cömertlik ve Allah’a güven.", "Bakara 2:124–129; En’âm 6:74–83; Enbiyâ 21:51–73; Sâffât 37:83–113; İbrahim 14:35–41.", "Allah’a bağlılık, gerektiğinde en sevilen şeylerden vazgeçebilecek bir teslimiyet ister."),
+    ProphetProfile("Lût", "Ahlaki bozulmaya karşı kavmini uyaran peygamber", "Lût kavmini kötülüklerden sakındırdı ve temiz bir hayat yaşamaya çağırdı. Kavmi uyarılarını reddetti. Allah’ın gönderdiği elçiler Lût’a geldiler; Lût ve ailesinden kurtarılması takdir edilenler kurtarıldı, eşi ise geride kalanlardan oldu.", "Ahlaki kararlılık ve Allah’a sığınma.", "A’râf 7:80–84; Hûd 11:77–83; Hicr 15:57–77; Şuarâ 26:160–175; Ankebût 29:28–35.", "Toplumun yanlışları yaygınlaşsa da insan doğru bildiği ahlaki ilkeleri korumalıdır."),
+    ProphetProfile("İsmail", "Sözünde duran, sabırlı ve salih peygamber", "İsmail, Kur’an’da babası İbrahim’le birlikte Kâbe’nin temellerini yükseltirken anılır. Kurban edilme imtihanında babasının rüyasına teslimiyetle karşılık verdiği bildirilir. Ayrıca ailesine namazı ve zekâtı emrettiği, Rabb’inin rızasına layık olduğu belirtilir.", "Sözünde durmak, sabır ve teslimiyet.", "Bakara 2:125–129; Meryem 19:54–55; Sâffât 37:100–107.", "Verilen sözü tutmak ve Allah’a güvenerek zorluklara sabretmek önemlidir."),
+    ProphetProfile("İshak", "İbrahim’e müjdelenen salih peygamber", "Kur’an, İbrahim’e İshak’ın ve ardından Yakub’un müjdelendiğini bildirir. İshak’ın peygamber ve salih kullardan olduğu, Allah’ın rahmetine eriştirildiği ifade edilir. Hayatının ayrıntıları Kur’an’da sınırlı biçimde yer alır.", "Salihlik, bereket ve peygamberlik emaneti.", "Hûd 11:69–73; İbrahim 14:39; Meryem 19:49; Sâffât 37:112–113; Sâd 38:45–47.", "Allah’ın lütfu bazen beklenmedik zamanda gelir; nimet şükürle karşılanmalıdır."),
+    ProphetProfile("Yakub", "Yusuf’un babası; sabır ve ümit örneği", "Yakub, oğullarının Yusuf’la ilgili haberinden sonra derin üzüntü yaşadı; buna rağmen sabrını korudu ve Allah’tan ümidini kesmedi. Oğullarına Mısır’a gidip Yusuf ile kardeşini araştırmalarını söyledi. Ailesine tevhidi öğütledi.", "Sabır, tevekkül ve Allah’ın rahmetinden ümit kesmemek.", "Bakara 2:132–133; Yûsuf 12:4–101; Enbiyâ 21:72–73.", "Acı ve bekleyiş içinde bile Allah’ın rahmetinden ümit kesilmemelidir."),
+    ProphetProfile("Yusuf", "İffet, sabır ve bağışlamanın örneği", "Yusuf kardeşlerinin kıskançlığıyla kuyuya bırakıldı ve Mısır’da köle olarak satıldı. İffetini korudu, haksız yere hapse girdi. Rüyaları yorumlama bilgisiyle Mısır’da önemli bir göreve geldi. Sonunda ailesiyle kavuştu ve kendisine kötülük eden kardeşlerini bağışladı.", "İffet, sabır, emanete sadakat ve affedicilik.", "Yûsuf 12:4–101; En’âm 6:84.", "Zorluklar karşısında ahlakı korumak ve güç elde edince affedebilmek büyük erdemdir."),
+    ProphetProfile("Eyyûb", "Ağır sıkıntılar karşısında sabreden peygamber", "Eyyûb Rabb’ine uğradığı sıkıntıyı arz ederek dua etti. Allah duasını kabul etti, ona şifa ve ailesini yeniden lütfetti. Kur’an, onun sabrını ve Allah’a yönelişini över.", "Sabır, dua ve Allah’a bağlılık.", "Enbiyâ 21:83–84; Sâd 38:41–44; En’âm 6:84.", "Sıkıntı yaşamak Allah’ın kulunu terk ettiği anlamına gelmez; dua ve sabırla O’na yönelinir."),
+    ProphetProfile("Şuayb", "Medyen halkını adalet ve dürüstlüğe çağıran peygamber", "Şuayb kavmini Allah’a kulluğa, ölçü ve tartıyı eksiksiz yapmaya, insanların mallarını eksiltmemeye çağırdı. Kavmi onu yalanladı; Allah’ın hükmüyle iman edenler kurtuldu.", "Dürüst ticaret, adalet ve güzel öğüt.", "A’râf 7:85–93; Hûd 11:84–95; Şuarâ 26:176–191; Ankebût 29:36–37.", "İbadet ile kul hakkı birbirinden ayrı değildir; alışverişte dürüstlük de dinî sorumluluktur."),
+    ProphetProfile("Musa", "Firavun’a karşı gönderilen ulu’l-azm peygamber", "Musa çocukken Firavun’un zulmünden Allah’ın korumasıyla kurtuldu. Allah ona peygamberlik verdi ve kardeşi Harun’u yardımcı kıldı. Firavun’u tevhide çağırdı; İsrailoğulları’nı zulümden çıkardı. Tur’da vahiy aldı ve kendisine Tevrat verildi.", "Cesaret, Allah’a güven, adalet ve sabır.", "Bakara 2:49–61; A’râf 7:103–160; Tâhâ 20:9–98; Kasas 28:3–46; Mü’min 40:23–46.", "Zulme karşı hak sözü söylemek ve güçsüzlerin yanında durmak gerekir."),
+    ProphetProfile("Harun", "Musa’nın kardeşi ve tebliğde yardımcısı", "Musa, konuşmasındaki güçlük sebebiyle Harun’un kendisine yardımcı ve destekçi olmasını Allah’tan istedi. Allah bu duasını kabul etti. Harun Musa ile birlikte Firavun’a tebliğde bulundu; Musa’nın yokluğunda kavmini buzağıya tapmaktan sakındırmaya çalıştı.", "Yumuşak anlatım, kardeşlik ve tebliğde dayanışma.", "Tâhâ 20:29–36, 90–94; A’râf 7:142–151; Meryem 19:53; Furkān 25:35.", "İyiliğe çağırırken dayanışma ve hikmetli iletişim önemlidir."),
+    ProphetProfile("Zülkifl", "Sabır ve salihlikle anılan peygamber", "Kur’an Zülkifl’i sabreden ve Allah’ın rahmetine eriştirilen salih kullar arasında anar. Onun hayatına dair ayrıntılı bir kıssa verilmez. Bu nedenle mesleği, yaşadığı yer veya belirli olaylar hakkında kesin bilgi iddia edilmez.", "Sabır ve salih kulluk.", "Enbiyâ 21:85–86; Sâd 38:48.", "Kur’an’ın özellikle vurguladığı sabır ve salih amel, mümin için yol göstericidir."),
+    ProphetProfile("Davud", "Hükümranlık ve hikmet verilen peygamber", "Davud, Calut’a karşı mücadelede öne çıktı. Allah ona hükümranlık ve hikmet verdi; Zebur’u ihsan etti. Dağların ve kuşların onunla birlikte Allah’ı tesbih ettiği, demirin kendisine yumuşatıldığı ve adaletle hükmetmesinin istendiği bildirilir.", "Adalet, ibadet, hikmet ve şükür.", "Bakara 2:251; Nisâ 4:163; Enbiyâ 21:78–80; Sebe’ 34:10–11; Sâd 38:17–26.", "Yetki bir üstünlük aracı değil, adalet ve sorumluluk emanetidir."),
+    ProphetProfile("Süleyman", "Güç ve nimet karşısında şükreden peygamber", "Davud’un oğlu Süleyman’a ilim ve hükümranlık verildi. Kuşların dilini anlama, cinlerden ve insanlardan oluşan ordular, karınca vadisi ve Sebe melikesiyle ilgili kıssa Kur’an’da anlatılır. Süleyman nimetleri Rabb’inin lütfu olarak görüp şükreder.", "Şükür, hikmet ve nimeti Allah’a nispet etmek.", "Neml 27:15–44; Enbiyâ 21:78–82; Sebe’ 34:12–14; Sâd 38:30–40.", "İmkân ve güç arttıkça şükür ve adalet sorumluluğu da artar."),
+    ProphetProfile("İlyas", "İsrailoğullarını tevhid inancına çağıran peygamber", "İlyas kavmine Allah’a karşı gelmekten sakınmalarını ve Ba‘l adlı putu bırakıp en güzel yaratıcı olan Allah’a kulluk etmelerini söyledi. Kavminin çoğu onu yalanladı; Allah’a içtenlikle bağlı kullar istisna edildi.", "Tevhid ve putperestliğe karşı kararlı duruş.", "Sâffât 37:123–132; En’âm 6:85.", "İnançta samimiyet, yanlış inanç ve uygulamalara karşı durmayı gerektirir."),
+    ProphetProfile("Elyesa", "Allah’ın seçkin ve salih kulları arasında anılan peygamber", "Kur’an Elyesa’yı İsmail ve Zülkifl ile birlikte sabreden, seçkin ve hayırlı kullar arasında anar. Hakkında ayrıntılı bir hayat hikâyesi verilmediğinden sonraki kaynaklardaki ayrıntılar kesin Kur’an bilgisi olarak aktarılmaz.", "Seçilmişlik, hayır ve sabır.", "En’âm 6:86; Sâd 38:48.", "İnsan, hakkında az bilgi bulunan salih kulların da Allah katındaki değerini küçümsememelidir."),
+    ProphetProfile("Yunus", "Balığın karnındaki duası ve tövbesiyle anılan peygamber", "Yunus kavminden ayrıldıktan sonra gemide kura çekildi ve denize atıldı; balık onu yuttu. Karanlıklar içinde Allah’a dua etti. Allah onu kurtardı ve kavmi iman edince onlara bir süre daha nimet verdi.", "Dua, Allah’ı tesbih ve hatadan sonra O’na dönmek.", "Enbiyâ 21:87–88; Sâffât 37:139–148; Yûnus 10:98; Kalem 68:48–50.", "En zor anda bile Allah’a dua kapısı açıktır; tövbe ve dönüş kurtuluşa vesile olur."),
+    ProphetProfile("Zekeriyya", "İleri yaşında Yahya ile müjdelenen peygamber", "Zekeriyya Rabb’ine gizlice dua ederek kendisine hayırlı bir evlat vermesini istedi. Allah ona Yahya’yı müjdeledi. Meryem’in bakımını üstlendiği ve onun yanında Allah’ın lütuflarını gördüğü de Kur’an’da anlatılır.", "İçten dua, umut ve Allah’ın kudretine güven.", "Âl-i İmrân 3:37–41; Meryem 19:2–11; Enbiyâ 21:89–90.", "İmkânsız görünen durumlarda bile dua edilir; Allah’ın rahmetinden ümit kesilmez."),
+    ProphetProfile("Yahya", "Hikmet ve iffet verilen salih peygamber", "Yahya, Zekeriyya’ya müjdelenen oğuldur. Allah ona küçük yaşta hikmet verdi; temiz, takva sahibi, anne babasına iyi davranan ve zorba olmayan biri olarak tanıttı.", "Hikmet, iffet, merhamet ve anne babaya iyilik.", "Âl-i İmrân 3:39; Meryem 19:7–15; Enbiyâ 21:90.", "Bilgi ve hikmet, tevazu, merhamet ve aileye iyilikle birlikte olmalıdır."),
+    ProphetProfile("İsa", "Meryem’in oğlu; Allah’ın kulu ve elçisi", "İsa babasız olarak Allah’ın yaratmasıyla dünyaya geldi. Beşikte konuştu; Allah’ın izniyle çeşitli mucizeler gösterdi ve kendisine İncil verildi. Kur’an, onun Allah’ın kulu ve elçisi olduğunu, öldürülmediğini ve çarmıha gerilmediğini bildirir.", "Tevhid, merhamet, Allah’ın izniyle mucizeler ve kulluk.", "Âl-i İmrân 3:45–55; Nisâ 4:157–172; Mâide 5:110–120; Meryem 19:16–36; Saff 61:6.", "Mucizeler peygamberin kendi gücünden değil, Allah’ın izni ve kudretindendir."),
+    ProphetProfile("Muhammed", "Son peygamber; Kur’an’ın kendisine indirildiği elçi", "Muhammed’e ilk vahiy Hira’da geldi ve Kur’an yaklaşık 23 yıllık süreçte indirildi. Mekke’de tevhidi tebliğ etti; Müslümanlar Medine’ye hicret etti. Kur’an’ı insanlara açıkladı, örnek bir ahlak sergiledi ve Allah’ın dinini tebliğ etti. Kur’an onu peygamberlerin sonuncusu olarak bildirir.", "Güzel ahlak, rahmet, adalet, sabır ve güvenilirlik.", "Ahzâb 33:40; Enbiyâ 21:107; Kalem 68:4; Tevbe 9:128; Fetih 48:29; Necm 53:3–4.", "Onu örnek almak; merhametli, adaletli, güvenilir ve güzel ahlaklı yaşamaya çalışmaktır.")
 )
+
+
+@Composable
+private fun ProphetProfileCard(
+    prophet: ProphetProfile,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(14.dp)) {
+            Text(prophet.name, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            if (expanded) {
+                Spacer(Modifier.height(7.dp))
+                Text(prophet.story, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 20.sp)
+                Spacer(Modifier.height(7.dp))
+                Text("Öne çıkan özellik: ${prophet.virtue}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(7.dp))
+                Text("Kur’an ve kaynak notu: ${prophet.references}", color = Color(0xFF71847E), fontSize = 11.sp, lineHeight = 17.sp)
+                Spacer(Modifier.height(7.dp))
+                Text("Çıkarılacak ders: ${prophet.lesson}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
+            } else {
+                Text(prophet.summary, color = Color(0xFF71847E), fontSize = 11.sp)
+                Text("Açıklamayı genişlet", color = Color(0xFF71847E), fontSize = 10.sp)
+            }
+        }
+    }
+}
+
 
 @Composable
 fun ProphetsScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf<String?>(null) }
     val filtered = prophetProfiles.filter { it.name.contains(query, ignoreCase = true) }
+    val filteredDisputed = disputedProphetProfiles.filter { it.name.contains(query, ignoreCase = true) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
@@ -64,7 +139,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            label = { Text("Peygamber ara") },
+            label = { Text("Peygamber veya şahsiyet ara") },
             singleLine = true
         )
         LazyColumn(
@@ -72,28 +147,28 @@ fun ProphetsScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                Text("KUR’AN’DA ADI GEÇEN 25 PEYGAMBER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Açılan profillerde hayat, tebliğ, öne çıkan özellik, ayetler ve çıkarılacak ders yer alır.", color = Color(0xFF71847E), fontSize = 11.sp)
+            }
             items(filtered, key = { it.name }) { prophet ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(
-                        Modifier.fillMaxWidth().clickable {
-                            expanded = if (expanded == prophet.name) null else prophet.name
-                        }.padding(14.dp)
-                    ) {
-                        Text(prophet.name, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        if (expanded == prophet.name) {
-                            Spacer(Modifier.height(7.dp))
-                            Text(prophet.summary, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 20.sp)
-                            Spacer(Modifier.height(7.dp))
-                            Text("Kur’an’daki başlıca yerler: ${prophet.references}", color = Color(0xFF71847E), fontSize = 11.sp, lineHeight = 17.sp)
-                        } else {
-                            Text("Açıklama ve ayet yerleri", color = Color(0xFF71847E), fontSize = 11.sp)
-                        }
-                    }
+                ProphetProfileCard(prophet, expanded == prophet.name) {
+                    expanded = if (expanded == prophet.name) null else prophet.name
+                }
+            }
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text("PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Bu kişilerin Kur’an’da anılması, peygamber olduklarının kesin olarak bildirildiği anlamına gelmez. Âlimler arasında farklı görüşler vardır.", color = Color(0xFF71847E), fontSize = 11.sp)
+            }
+            items(filteredDisputed, key = { it.name }) { person ->
+                ProphetProfileCard(person, expanded == person.name) {
+                    expanded = if (expanded == person.name) null else person.name
                 }
             }
         }
         Text(
-            "Bilgiler Kur’an ayetlerine dayalı kısa özetlerdir. Kur’an’da ayrıntısı verilmeyen konularda kesin tarih veya soy bilgisi eklenmemiştir.",
+            "Kur’an’da adı verilmeyen başka peygamberlerin de gönderildiği bildirilir. İsimleri ve sayıları hakkında kesin bir liste bulunmadığından tahminî isimler eklenmemiştir.",
             color = Color(0xFF71847E), fontSize = 9.sp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)
         )
