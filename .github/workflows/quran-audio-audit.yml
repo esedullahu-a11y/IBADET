@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: quran-audio-full-audit
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   audit:
@@ -23,16 +23,16 @@ jobs:
     timeout-minutes: 360
     steps:
       - name: Kaynak kodunu al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Python kur
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: 30 ses kaynağının 114 suredeki tüm ayet kayıtlarını denetle
         run: python scripts/quran_audio_audit.py
       - name: Ayrıntılı CSV raporunu sakla
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: quran-audio-full-catalog-audit
           path: quran-audio-audit.csv
