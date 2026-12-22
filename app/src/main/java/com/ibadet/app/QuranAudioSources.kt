@@ -24,7 +24,17 @@ internal val quranReciters = listOf(
     QuranReciterOption("Khalid Abdullah al-Qahtanee", "Khaalid_Abdullaah_al-Qahtaanee_192kbps"),
     QuranReciterOption("Mahmoud Ali Al-Banna", "mahmoud_ali_al_banna_32kbps"),
     QuranReciterOption("Mohammad al Tablaway", "Mohammad_al_Tablaway_128kbps"),
-    QuranReciterOption("Muhammad AbdulKareem", "Muhammad_AbdulKareem_128kbps")
+    QuranReciterOption("Muhammad AbdulKareem", "Muhammad_AbdulKareem_128kbps"),
+    QuranReciterOption("Ibrahim Akhdar", "Ibrahim_Akhdar_64kbps"),
+    QuranReciterOption("Muhammad Ayyoub", "Muhammad_Ayyoub_128kbps"),
+    QuranReciterOption("Muhammad Jibreel", "Muhammad_Jibreel_128kbps"),
+    QuranReciterOption("Mustafa Ismail", "Mustafa_Ismail_48kbps"),
+    QuranReciterOption("Saood bin Ibraaheem Ash-Shuraym", "Saood_ash-Shuraym_128kbps"),
+    QuranReciterOption("Yasser Ad-Dussary", "Yasser_Ad-Dussary_128kbps"),
+    QuranReciterOption("Nasser Alqatami", "Nasser_Alqatami_128kbps"),
+    QuranReciterOption("Salah Al-Budair", "Salah_Al_Budair_128kbps"),
+    QuranReciterOption("Abdullah Matroud", "Abdullah_Matroud_128kbps"),
+    QuranReciterOption("Ahmed Neana", "Ahmed_Neana_128kbps")
 )
 
 internal fun quranVerseAudioUrl(folder: String, sura: Int, ayah: Int): String {
