@@ -15,6 +15,12 @@ import java.time.ZoneId
 
 internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
 
+internal val prayerWidgetSlotKeys = listOf(
+    "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
+    "ikindi", "aksam_kerahat", "aksam", "evvabin", "yatsi", "vitr",
+    "kabir_nur", "teheccud", "seher", "sahur", "iftar"
+)
+
 internal fun prayerWidgetLayoutModeForSize(widthDp: Int, heightDp: Int): PrayerWidgetLayoutMode = when {
     widthDp >= 250 && heightDp >= 250 -> PrayerWidgetLayoutMode.SCHEDULE
     (widthDp >= 125 && heightDp >= 125) || (widthDp >= 200 && heightDp >= 90) -> PrayerWidgetLayoutMode.MEDIUM
@@ -144,6 +150,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (phaseId != 0) views.setTextViewText(phaseId, "Konum izni bekleniyor")
                     if (timerId != 0) views.setTextViewText(timerId, "--:--:--")
                 }
+                // Konum izni kaldırılırsa önceki konuma ait 17 vakit kartı
+                // widget üzerinde görünmeye devam etmemeli.
+                prayerWidgetSlotKeys.forEach { key ->
+                    val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
+                    if (tileId != 0) views.setViewVisibility(tileId, View.GONE)
+                }
             } else {
                 val itemByName = PrayerTimeEngine.dailyDisplayItems(state, System.currentTimeMillis()).associateBy { it.name }
                 val items = PrayerScheduleOrder.load(context).mapNotNull { itemByName[it] }
@@ -181,12 +193,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (phaseId != 0) views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
                     if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
                 }
-                val slotKeys = listOf(
-                    "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
-                    "ikindi", "aksam_kerahat", "aksam", "evvabin", "yatsi", "vitr",
-                    "kabir_nur", "teheccud", "seher", "sahur", "iftar"
-                )
-                slotKeys.forEachIndexed { index, key ->
+                prayerWidgetSlotKeys.forEachIndexed { index, key ->
                     val item = items.getOrNull(index)
                     val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
                     val nameId = context.resources.getIdentifier("widget_item_${key}_name", "id", context.packageName)
