@@ -150,6 +150,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     R.id.widget_small_next,
                     "SONRAKİ: ${state.nextName.uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
+                val now = System.currentTimeMillis()
                 val kerahatItems = items.filter { it.isKerahat }
                 val mediumKerahatIds = mapOf(
                     "GÜNEŞ KERAHATİ" to "gunes",
@@ -179,7 +180,6 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     "KABİR NUR" to "kabir_nur", "TEHECCÜD" to "teheccud", "SEHER" to "seher",
                     "SAHUR" to "sahur", "İFTAR" to "iftar"
                 )
-                val now = System.currentTimeMillis()
                 items.forEach { item ->
                     val key = widgetIds[item.name] ?: return@forEach
                     val nameId = context.resources.getIdentifier("widget_item_${key}_name", "id", context.packageName)
