@@ -53,6 +53,34 @@ class UniversalWidgetSizeTest {
     }
 
     @Test
+    fun everyWidgetSectionRoutesCorrectlyAndUsesOnlyItsMatchingCounterType() {
+        widgetConfigSections.forEach { section ->
+            assertEquals(
+                if (section == "Vakitler") null else section,
+                widgetSectionOpenTarget(section)
+            )
+        }
+        val plus = "com.ibadet.app.action.ALLAH_DHIKR_PLUS"
+        val minus = "com.ibadet.app.action.ALLAH_DHIKR_MINUS"
+        assertEquals("ZIKIR_PLUS", widgetOperationFor("Zikirlerim", plus))
+        assertEquals("ZIKIR_MINUS", widgetOperationFor("Zikirlerim", minus))
+        assertEquals("ZIKIR_PLUS", widgetOperationFor("Allah", plus))
+        assertEquals("ZIKIR_MINUS", widgetOperationFor("Allah", minus))
+        assertEquals("COUNTER_PLUS", widgetOperationFor("Farz Namazlarımın Tesbihatları", plus))
+        assertEquals("COUNTER_MINUS", widgetOperationFor("Farz Namazlarımın Tesbihatları", minus))
+        listOf("Namazlarım", "Hatimlerim", "Oruçlarım").forEach { section ->
+            assertEquals("TRACK_PLUS", widgetOperationFor(section, plus))
+            assertEquals("TRACK_MINUS", widgetOperationFor(section, minus))
+        }
+        listOf("Vakitler", "Kur’an-ı Kerim", "Peygamberlerimiz", "Canlı Yayın",
+            "Notlarım", "Geçmişlerim", "Ramazanlarım", "Takvimim", "Ayarlarım",
+            "Başlık Görünümleri", "Widget İşlem Geçmişi").forEach { section ->
+            assertEquals(null, widgetOperationFor(section, plus))
+            assertEquals(null, widgetOperationFor(section, minus))
+        }
+    }
+
+    @Test
     fun universalWidgetLayoutHasHeadingImageTextAndCounterControls() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = LayoutInflater.from(context).inflate(R.layout.widget_allah, null, false)
