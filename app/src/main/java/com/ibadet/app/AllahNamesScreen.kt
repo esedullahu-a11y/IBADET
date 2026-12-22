@@ -165,10 +165,12 @@ internal fun widgetAllahNameOptions(): List<String> =
     (traditionalAllahNames + additionalQuranNames + additionalHadithNames).map { it.name }.distinct()
 
 @Composable
-fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
+fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE) }
     val allNames = remember { traditionalAllahNames + additionalQuranNames + additionalHadithNames }
-    var selected by remember { mutableStateOf(traditionalAllahNames.first()) }
+    var selected by remember(initialItem) {
+        mutableStateOf(allNames.firstOrNull { it.name == initialItem } ?: traditionalAllahNames.first())
+    }
     var counts by remember { mutableStateOf(allNames.associate { it.name to prefs.getInt("dhikr_" + it.name, ALLAH_DHIKR_BASELINE) }) }
     var voiceStatus by remember { mutableStateOf("Bir isim seç, ardından sesli sayımı başlat.") }
     var voiceListening by remember { mutableStateOf(false) }
