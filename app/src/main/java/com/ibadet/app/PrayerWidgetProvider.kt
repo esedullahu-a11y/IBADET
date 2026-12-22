@@ -13,6 +13,14 @@ import android.view.View
 import android.widget.RemoteViews
 import java.time.ZoneId
 
+internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
+
+internal fun prayerWidgetLayoutModeForSize(widthDp: Int, heightDp: Int): PrayerWidgetLayoutMode = when {
+    widthDp >= 250 && heightDp >= 250 -> PrayerPrayerWidgetLayoutMode.SCHEDULE
+    (widthDp >= 125 && heightDp >= 125) || (widthDp >= 200 && heightDp >= 90) -> PrayerPrayerWidgetLayoutMode.MEDIUM
+    else -> PrayerPrayerWidgetLayoutMode.COMPACT
+}
+
 class PrayerWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
@@ -44,14 +52,6 @@ class PrayerWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val ACTION_REFRESH = "com.ibadet.app.action.REFRESH_WIDGET"
         private const val WIDGET_REFRESH_INTERVAL = 60_000L
-
-        internal enum class WidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
-
-        internal fun layoutModeForSize(widthDp: Int, heightDp: Int): WidgetLayoutMode = when {
-            widthDp >= 250 && heightDp >= 250 -> WidgetLayoutMode.SCHEDULE
-            (widthDp >= 125 && heightDp >= 125) || (widthDp >= 200 && heightDp >= 90) -> WidgetLayoutMode.MEDIUM
-            else -> WidgetLayoutMode.COMPACT
-        }
 
         fun scheduleMinuteRefresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -97,7 +97,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 280)
             // Launcher ölçüleri hücre aralıklarına göre değişebildiği için
             // 3x2 yatay widget da orta düzeni kullanır.
-            val layoutMode = layoutModeForSize(width, height)
+            val layoutMode = prayerWidgetLayoutModeForSize(width, height)
             views.setViewVisibility(R.id.widget_compact_container, if (layoutMode == WidgetLayoutMode.COMPACT) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_medium_container, if (layoutMode == WidgetLayoutMode.MEDIUM) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_schedule_container, if (layoutMode == WidgetLayoutMode.SCHEDULE) View.VISIBLE else View.GONE)
