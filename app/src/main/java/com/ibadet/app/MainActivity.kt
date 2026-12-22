@@ -163,6 +163,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         val action = if (key in updated) "Tamamlandı" else "İşaret kaldırıldı"
         history.add("${System.currentTimeMillis()}|$section • $number • $action")
         historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
+        AllahDhikrWidgetProvider.refreshAll(context)
     }
 
     fun applyWidgetAction(action: PendingWidgetAction) {
@@ -260,6 +261,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             },
             onReject = { action ->
                 WidgetActionStore.decide(context, action.id, "REDDEDILDI")
+                AllahDhikrWidgetProvider.refreshAll(context)
                 refreshWidgetActionLists()
             },
             onUndo = { action ->
@@ -268,6 +270,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             },
             onReopen = { action ->
                 WidgetActionStore.reopen(context, action.id)
+                AllahDhikrWidgetProvider.refreshAll(context)
                 refreshWidgetActionLists()
             },
             onBack = { selectedSection = null }
