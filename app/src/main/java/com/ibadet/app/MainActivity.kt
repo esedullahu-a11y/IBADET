@@ -113,6 +113,11 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
         if (key in updated) updated.remove(key) else updated.add(key)
         completed = updated
         preferences.edit().putStringSet("completed", updated.toSet()).apply()
+        val historyPrefs = context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
+        val history = historyPrefs.getStringSet("entries", emptySet())?.toMutableSet() ?: mutableSetOf()
+        val action = if (key in updated) "Tamamlandı" else "İşaret kaldırıldı"
+        history.add("${System.currentTimeMillis()}|$section • $number • $action")
+        historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
     }
 
     when {
