@@ -217,51 +217,102 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     }
 
     LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Column {
-                Text("İBADET", color = MaterialTheme.colorScheme.onSurface, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text("İbadetlerini düzenli takip et", color = Muted, fontSize = 14.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(48.dp).background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("ا", color = MaterialTheme.colorScheme.primary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("İBADET", color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("İbadet yolculuğunda yanında", color = Muted, fontSize = 12.sp)
+                }
+                Text("☾", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp)
             }
         }
+
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
-                    val nextValue = prayerState?.nextName ?: "—"
-                    val cards = listOf(
-                        "ŞU ANKİ VAKİT" to currentValue,
-                        "ŞU ANKİ VAKTİN GEÇEN SÜRESİ" to (prayerState?.let { "${it.currentName}\n${PrayerTimeEngine.formatDuration(it.elapsedMillis)}" } ?: "--:--:--"),
-                        "ŞU ANKİ VAKTİN KALAN SÜRESİ" to (prayerState?.let { "${it.currentName}\n${PrayerTimeEngine.formatDuration(it.remainingMillis)}" } ?: "--:--:--"),
-                        "SONRAKİ VAKTİN ZAMANI" to (prayerState?.let { "$nextValue  ${PrayerTimeEngine.formatClock(it.nextMillis)}" } ?: "—")
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("BUGÜNÜ HUZURLA DEĞERLENDİR", color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(
+                        prayerState?.let { "Şu an " + it.currentName + " vakti" } ?: "Her güzel niyet bir başlangıçtır",
+                        color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold
                     )
-                    cards.forEach { (label, value) ->
-                        Card(
-                            modifier = Modifier.width(158.dp).height(112.dp),
-                            shape = RoundedCornerShape(17.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(1.dp)
-                        ) {
-                            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                                Text(label, color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
-                                Text(value, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp)
+                    Text(
+                        "İbadetlerini takip et, hedeflerini düzenle ve kaldığın yerden devam et.",
+                        color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 18.sp
+                    )
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("Günlük vakit durumun", color = Muted, fontSize = 11.sp)
+                    }
+                    Text("HANEFİ", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+
+                val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
+                val cards = listOf(
+                    Triple("ŞU ANKİ VAKİT", currentValue, "◷"),
+                    Triple("GEÇEN SÜRE", prayerState?.let { PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
+                    Triple("KALAN SÜRE", prayerState?.let { PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
+                    Triple("SONRAKİ VAKİT", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
+                )
+                cards.chunked(2).forEach { rowCards ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rowCards.forEach { (label, value, symbol) ->
+                            Card(
+                                modifier = Modifier.weight(1f).height(112.dp),
+                                shape = RoundedCornerShape(17.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                            ) {
+                                Column(
+                                    Modifier.fillMaxSize().padding(13.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
+                                    }
+                                    Text(
+                                        value,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontSize = if (value.length > 15) 13.sp else 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        lineHeight = 20.sp
+                                    )
+                                }
                             }
                         }
                     }
                 }
+
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(locationStatus, color = Muted, fontSize = 11.sp)
-                        prayerState?.let {
-                            Text("Türkiye hesaplama yöntemi • Hanefi • Cihazda çevrimdışı hesaplama", color = Muted, fontSize = 10.sp)
-                        }
+                        Text("Türkiye hesaplama yöntemi • Cihazda çevrimdışı", color = Muted, fontSize = 9.sp)
                     }
                     OutlinedButton(
                         onClick = {
@@ -269,27 +320,20 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                             if (fine || coarse) loadLocation()
                             else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                        }
-                    ) { Text(if (location == null) "Konumu al" else "Yenile") }
+                        },
+                        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)
+                    ) { Text(if (location == null) "Konumu al" else "Yenile", fontSize = 11.sp) }
                 }
             }
         }
+
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(18.dp)) {
-                    Text("BUGÜN", color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Text("Vakitlerini takip et", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Vakitler telefonunun konumuna göre hesaplanır; internet bağlantısı gerekmez.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("İBADET ALANLARIM", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Spacer(Modifier.weight(1f))
+                Text("BÖLÜMLER", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
-        item { Text("TAKİP ALANLARIM", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
         items(trackingSections.size) { index ->
             val section = trackingSections[index]
             SectionCard(section.first, section.second) { onOpen(section.first) }
@@ -299,13 +343,11 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
         item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
         item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
-        item { SectionCard("Ayarlarım", "Renk teması ve uygulama tercihleri") { onOpen("Ayarlarım") } }
+        item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
         item {
             Text(
-                "Vakit hesaplaması Türkiye yöntemi ve Hanefi ikindi hesabıyla yapılır. Konum izni verilmeden vakit kartları gerçek saat göstermez.",
-                color = Muted,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
+                "Vakitler konumuna göre hesaplanır. Konum izni verilmeden gerçek vakit gösterilmez.",
+                color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)
             )
         }
     }
@@ -313,19 +355,42 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
 
 @Composable
 private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
+    val symbol = when (title) {
+        "Namazlarım" -> "۞"
+        "Oruçlarım" -> "☾"
+        "Zikirlerim" -> "ت"
+        "Hatimlerim" -> "۝"
+        "Kur’an-ı Kerim" -> "ق"
+        "Peygamberlerimiz" -> "✧"
+        "Notlarım" -> "✎"
+        "Geçmişlerim" -> "↶"
+        "Ramazanlarım" -> "☪"
+        "Ayarlarım" -> "⚙"
+        else -> "•"
+    }
     Card(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Spacer(Modifier.height(3.dp))
-                Text(subtitle, color = Muted, fontSize = 12.sp)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(42.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 26.sp, fontWeight = FontWeight.Light)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Spacer(Modifier.height(3.dp))
+                Text(subtitle, color = Muted, fontSize = 11.sp)
+            }
+            Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp, fontWeight = FontWeight.Light)
         }
     }
 }
