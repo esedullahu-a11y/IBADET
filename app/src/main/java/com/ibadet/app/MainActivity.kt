@@ -136,6 +136,14 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { selectedSection = null }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
         selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim") { selectedSection = null }
+        selectedSection == "Geçmişlerim" -> FeatureSectionScreen(
+            context = context,
+            title = "Geçmişlerim",
+            onBack = { selectedSection = null },
+            onDataChanged = {
+                completed = preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()
+            }
+        )
         selectedSection == "Ayarlarım" -> SettingsScreen(
             context = context,
             themeId = themeId,
