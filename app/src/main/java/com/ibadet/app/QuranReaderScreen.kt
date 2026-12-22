@@ -261,13 +261,18 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         audioStatus = "Ses durduruldu."
     }
 
-    val lastLocation = remember {
-        prefs.getString("last_location", "Sayfalar:1") ?: "Sayfa:1"
-    }
-
     fun openLast() {
-        mode = lastLocation.substringBefore(":")
-        selectedIndex = lastLocation.substringAfter(":", "1").toIntOrNull() ?: 1
+        val savedLocation = prefs.getString("last_location", "Sayfalar:1") ?: "Sayfalar:1"
+        val savedMode = savedLocation.substringBefore(":")
+        val savedIndex = savedLocation.substringAfter(":", "1").toIntOrNull() ?: 1
+        val maxIndex = when (savedMode) {
+            "Sureler" -> 114
+            "Sayfalar" -> 604
+            "Cüzler" -> 30
+            else -> 604
+        }
+        mode = if (savedMode in setOf("Sureler", "Sayfalar", "Cüzler")) savedMode else "Sayfalar"
+        selectedIndex = savedIndex.coerceIn(1, maxIndex)
     }
 
     Column(Modifier.fillMaxSize()) {
