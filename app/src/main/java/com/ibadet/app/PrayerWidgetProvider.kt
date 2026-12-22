@@ -48,7 +48,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val lat = prefs.getFloat("lat", 0f).toDouble()
                 val lon = prefs.getFloat("lon", 0f).toDouble()
                 val state = runCatching {
-                    PrayerTimeEngine.calculate(lat, lon, ZoneId.systemDefault())
+                    PrayerTimeEngine.calculate(
+                        lat,
+                        lon,
+                        ZoneId.systemDefault(),
+                        madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("madhab", "HANAFI") == "SHAFI") com.batoulapps.adhan2.Madhab.SHAFI else com.batoulapps.adhan2.Madhab.HANAFI
+                    )
                 }.getOrNull()
                 if (state != null) {
                     views.setTextViewText(R.id.widget_current, state.currentName.uppercase())
