@@ -128,7 +128,14 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_status, "Vakitler için uygulamada konum izni ver.")
                 views.setTextViewText(R.id.widget_small_current, "KONUM GEREKLİ")
                 views.setTextViewText(R.id.widget_small_next, "Vakitleri hesaplamak için konumunu aç.")
-                views.setTextViewText(R.id.widget_medium_kerahat, "Konum izni bekleniyor.")
+                listOf("gunes", "oglen", "aksam").forEach { key ->
+                    val timeId = context.resources.getIdentifier("widget_medium_${key}_time", "id", context.packageName)
+                    val phaseId = context.resources.getIdentifier("widget_medium_${key}_phase", "id", context.packageName)
+                    val timerId = context.resources.getIdentifier("widget_medium_${key}_timer", "id", context.packageName)
+                    if (timeId != 0) views.setTextViewText(timeId, "--:-- – --:--")
+                    if (phaseId != 0) views.setTextViewText(phaseId, "Konum izni bekleniyor")
+                    if (timerId != 0) views.setTextViewText(timerId, "--:--:--")
+                }
             } else {
                 val items = PrayerTimeEngine.dailyDisplayItems(state, System.currentTimeMillis())
                 views.setTextViewText(
