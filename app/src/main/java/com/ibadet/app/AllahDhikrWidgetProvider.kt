@@ -101,8 +101,21 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             when (appearanceMode) {
                 "image" -> {
                     val uri = headingImage?.let { android.net.Uri.parse(it) }
-                    if (uri != null) {
-                        views.setImageViewUri(R.id.allah_widget_heading_image, uri)
+                    val bitmap = uri?.let { imageUri ->
+                        runCatching {
+                            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            context.contentResolver.openInputStream(imageUri)?.use {
+                                android.graphics.BitmapFactory.decodeStream(it, null, bounds)
+                            }
+                            val sample = if (bounds.outWidth > 192 || bounds.outHeight > 192) 4 else 1
+                            val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                            context.contentResolver.openInputStream(imageUri)?.use {
+                                android.graphics.BitmapFactory.decodeStream(it, null, options)
+                            }
+                        }.getOrNull()
+                    }
+                    if (bitmap != null) {
+                        views.setImageViewBitmap(R.id.allah_widget_heading_image, bitmap)
                         views.setViewVisibility(R.id.allah_widget_heading_image, android.view.View.VISIBLE)
                     } else {
                         views.setTextViewText(R.id.allah_widget_heading_text, defaultHeadingSymbol(section))
