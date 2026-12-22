@@ -109,6 +109,7 @@ fun FeatureSectionScreen(
     }
     var expandedName by remember { mutableStateOf<String?>(null) }
     var editingNoteId by remember { mutableStateOf<String?>(null) }
+    var noteSearch by remember { mutableStateOf("") }
     val historyPrefs = remember(context) {
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
     }
@@ -306,7 +307,14 @@ fun FeatureSectionScreen(
             }
             "Notlarım" -> {
                 item {
-                    Text("Notlarını bu telefonda saklayabilirsin.", color = featureMuted, fontSize = 12.sp)
+                    Text("Notlarını bu telefonda saklayabilirsin. Kayıtlı notlarında kelime arayabilirsin.", color = featureMuted, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = noteSearch,
+                        onValueChange = { noteSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Notlarda ara") },
+                        singleLine = true
+                    )
                     OutlinedTextField(
                         value = input, onValueChange = { input = it },
                         modifier = Modifier.fillMaxWidth(), label = { Text("Yeni not") },
@@ -329,7 +337,19 @@ fun FeatureSectionScreen(
                         TextButton(onClick = { input = ""; editingNoteId = null }) { Text("Düzenlemeyi iptal et") }
                     }
                 }
-                items(savedItems.toList().sortedByDescending { it.substringBefore("|").toLongOrNull() ?: 0L }, key = { it }) { entry ->
+                val visibleNotes = savedItems.toList()
+                    .filter { it.substringAfter("|", it).contains(noteSearch.trim(), ignoreCase = true) }
+                    .sortedByDescending { it.substringBefore("|").toLongOrNull() ?: 0L }
+                if (visibleNotes.isEmpty()) {
+                    item {
+                        Text(
+                            if (savedItems.isEmpty()) "Henüz not eklemedin." else "Aramana uygun not bulunamadı.",
+                            color = featureMuted,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+                items(visibleNotes, key = { it }) { entry ->
                     val note = entry.substringAfter("|", entry)
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
