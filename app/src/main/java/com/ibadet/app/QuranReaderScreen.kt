@@ -2,6 +2,11 @@ package com.ibadet.app
 
 import android.content.Context
 import android.util.Xml
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -80,12 +85,47 @@ private fun readQuranData(context: Context): QuranOfflineData {
     return QuranOfflineData(verses, suras, pages, juzs)
 }
 
+private suspend fun loadTurkishMeal(context: Context, sura: Int): Map<String, String> = withContext(Dispatchers.IO) {
+    val prefs = context.getSharedPreferences("ibadet_quran_meal", Context.MODE_PRIVATE)
+    val cacheKey = "turkish_rwwad_1.0.4_" + sura
+    fun parse(jsonText: String): Map<String, String> {
+        val root = JSONObject(jsonText)
+        val result = root.getJSONArray("result")
+        val values = mutableMapOf<String, String>()
+        for (i in 0 until result.length()) {
+            val item = result.getJSONObject(i)
+            values[item.getString("sura") + ":" + item.getString("aya")] = item.getString("translation")
+        }
+        return values
+    }
+    val cached = prefs.getString(cacheKey, null)
+    if (cached != null) {
+        runCatching { parse(cached) }.getOrDefault(emptyMap())
+    } else {
+        try {
+            val connection = (URL("https://quranenc.com/api/v1/translation/sura/turkish_rwwad/$sura").openConnection() as HttpURLConnection)
+            connection.connectTimeout = 12000
+            connection.readTimeout = 12000
+            connection.requestMethod = "GET"
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            connection.disconnect()
+            val parsed = parse(body)
+            prefs.edit().putString(cacheKey, body).apply()
+            parsed
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+}
+
 @Composable
 fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     val data = remember(context) { runCatching { readQuranData(context) }.getOrNull() }
     val prefs = remember { context.getSharedPreferences("ibadet_quran", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf("Sureler") }
     var selectedIndex by remember { mutableIntStateOf(0) }
+    var mealTranslations by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var mealLoading by remember { mutableStateOf(false) }
 
     val lastLocation = remember {
         prefs.getString("last_location", "Sayfa:1") ?: "Sayfa:1"
@@ -206,6 +246,18 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 "Sayfalar" -> "Mushaf sayfası $selectedIndex"
                 else -> "$selectedIndex. Cüz"
             }
+            val neededSuras = range.mapNotNull { globalIndex ->
+                data.suras.lastOrNull { it.start <= globalIndex }?.index
+            }.distinct()
+            LaunchedEffect(mode, selectedIndex) {
+                mealLoading = true
+                val loaded = mutableMapOf<String, String>()
+                neededSuras.forEach { suraNumber ->
+                    loaded.putAll(loadTurkishMeal(context, suraNumber))
+                }
+                mealTranslations = loaded
+                mealLoading = false
+            }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -235,6 +287,12 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                             lineHeight = 43.sp,
                             textAlign = TextAlign.Right
                         )
+                        val meal = mealTranslations["${sura?.index}:$ayahNumber"]
+                        if (meal != null) {
+                            Text(meal, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 23.sp)
+                        } else if (mealLoading) {
+                            Text("Meal yükleniyor…", color = featureMuted, fontSize = 10.sp)
+                        }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                 }
@@ -255,7 +313,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         }
 
         Text(
-            "Arapça metin: Tanzil Project, Uthmani 1.1 • Kaynak: tanzil.net • Metin değiştirilmeden kullanılmıştır.",
+            "Arapça: Tanzil Project, Uthmani 1.1 • Türkçe anlam: Rowwad Tercüme Merkezi, QuranEnc v1.0.4. Meal ilk indirmede internet ister; indirilen sureler çevrimdışı açılır.",
             color = featureMuted, fontSize = 9.sp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             textAlign = TextAlign.Center
