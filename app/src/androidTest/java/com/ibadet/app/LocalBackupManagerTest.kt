@@ -15,8 +15,8 @@ class LocalBackupManagerTest {
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun privateAppDataIsNotIncludedInImplicitAndroidBackup() {
-        assertTrue(context.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP == 0)
+    fun androidAutomaticBackupIsEnabledAsASecondBackupLayer() {
+        assertTrue(context.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP != 0)
     }
 
     @Test
@@ -29,6 +29,28 @@ class LocalBackupManagerTest {
         assertTrue(preferences.has("ibadet_preferences"))
         assertTrue(preferences.has("ibadet_tracking"))
         assertTrue(preferences.has("prophets_manager"))
+    }
+
+    @Test
+    fun manualBackupIncludesLiveAndDynamicallyCreatedFeaturePreferencesButNotPendingWidgetActions() {
+        val live = context.getSharedPreferences("ibadet_live", 0)
+        val custom = context.getSharedPreferences("ibadet_feature_Özel Bölüm", 0)
+        val actions = context.getSharedPreferences("ibadet_widget_actions", 0)
+        try {
+            live.edit().putString("backup_test", "live").commit()
+            custom.edit().putString("backup_test", "custom").commit()
+            actions.edit().putString("pending_test", "do-not-replay").commit()
+
+            val preferences = JSONObject(LocalBackupManager.createBackup(context)).getJSONObject("preferences")
+
+            assertTrue(preferences.has("ibadet_live"))
+            assertTrue(preferences.has("ibadet_feature_Özel Bölüm"))
+            assertTrue(!preferences.has("ibadet_widget_actions"))
+        } finally {
+            live.edit().clear().commit()
+            custom.edit().clear().commit()
+            actions.edit().clear().commit()
+        }
     }
 
     @Test
