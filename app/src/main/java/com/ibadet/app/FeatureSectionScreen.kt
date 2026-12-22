@@ -139,6 +139,10 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(note, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                            TextButton(onClick = {
+                                input = note
+                                saveItems(savedItems - entry)
+                            }) { Text("Düzenle") }
                             TextButton(onClick = { saveItems(savedItems - entry) }) { Text("Sil") }
                         }
                     }
