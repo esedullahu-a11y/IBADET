@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(AndroidJUnit4::class)
 class QuranAudioPlaybackTest {
     @Test
-    fun allTwentyRecitersProvidePlayableFirstVerseAudio() {
-        assertEquals(20, quranReciters.size)
+    fun allThirtyReciterSourcesProvidePlayableFirstVerseAudio() {
+        assertEquals(30, quranReciters.size)
         quranReciters.forEach { reciter ->
             assertAudioPreparesAndStarts(
                 reciter.name,
