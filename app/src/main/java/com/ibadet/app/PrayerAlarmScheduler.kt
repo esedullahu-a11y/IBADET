@@ -16,6 +16,7 @@ import java.time.ZoneId
 object PrayerAlarmScheduler {
     private val prayers = listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
 
+    @OptIn(kotlin.time.ExperimentalTime::class)
     fun schedule(context: Context) {
         val location = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
         if (!location.contains("lat") || !location.contains("lon")) return
