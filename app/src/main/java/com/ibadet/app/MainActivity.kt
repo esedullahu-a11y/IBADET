@@ -315,7 +315,11 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("Günlük vakit durumun", color = Muted, fontSize = 11.sp)
                     }
-                    Text("HANEFİ", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                    val madhabLabel = if (
+                        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+                            .getString("madhab", "HANAFI") == "SHAFI"
+                    ) "ŞÂFİÎ" else "HANEFÎ"
+                    Text(madhabLabel, color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
                 }
 
