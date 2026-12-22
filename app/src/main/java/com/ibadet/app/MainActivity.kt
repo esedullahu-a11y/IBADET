@@ -1347,22 +1347,36 @@ private fun WidgetApprovalScreen(
                 }
             }
         }
+        var selectedHistoryTab by remember { mutableStateOf(0) }
+        TabRow(selectedTabIndex = selectedHistoryTab) {
+            Tab(
+                selected = selectedHistoryTab == 0,
+                onClick = { selectedHistoryTab = 0 },
+                text = { Text("KABUL EDİLENLER", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+            )
+            Tab(
+                selected = selectedHistoryTab == 1,
+                onClick = { selectedHistoryTab = 1 },
+                text = { Text("KABUL EDİLMEYENLER", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+            )
+        }
+        val visibleHistory = if (selectedHistoryTab == 0) {
+            history.filter { it.decision == "ONAYLANDI" || it.decision == "GERI_ALINDI" }.take(30)
+        } else {
+            history.filter { it.decision == "REDDEDILDI" }.take(30)
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(0.8f)) {
-            val accepted = history.filter { it.decision == "ONAYLANDI" || it.decision == "GERI_ALINDI" }.take(30)
-            val rejected = history.filter { it.decision == "REDDEDILDI" }.take(30)
-            item {
-                Text("KABUL EDİLENLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            if (visibleHistory.isEmpty()) {
+                item {
+                    Text(
+                        if (selectedHistoryTab == 0) "Henüz kabul edilen işlem yok." else "Henüz kabul edilmeyen işlem yok.",
+                        color = Muted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
             }
-            if (accepted.isEmpty()) item { Text("Henüz kabul edilen işlem yok.", color = Muted, fontSize = 12.sp) }
-            items(accepted, key = { it.id }) { action ->
-                WidgetHistoryEntry(action, onUndo, onReopen)
-            }
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text("KABUL EDİLMEYENLER", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-            if (rejected.isEmpty()) item { Text("Henüz reddedilen işlem yok.", color = Muted, fontSize = 12.sp) }
-            items(rejected, key = { it.id }) { action ->
+            items(visibleHistory, key = { it.id }) { action ->
                 WidgetHistoryEntry(action, onUndo, onReopen)
             }
         }
