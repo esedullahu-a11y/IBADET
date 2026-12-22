@@ -182,23 +182,29 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             when (mode) {
                 "Yer imleri" -> {
                     val orderedBookmarks = bookmarks.sortedWith(compareBy({ it.substringBefore(":").toIntOrNull() ?: 999 }, { it.substringAfter(":").toIntOrNull() ?: 999 }))
-                    if (orderedBookmarks.isEmpty()) {
-                        item { Text("Henüz yer imi eklemedin.", color = quranMuted, modifier = Modifier.padding(18.dp)) }
-                    }
-                    items(orderedBookmarks, key = { it }) { key ->
-                        val suraNo = key.substringBefore(":").toIntOrNull() ?: 1
-                        val ayaNo = key.substringAfter(":").toIntOrNull() ?: 1
-                        val suraInfo = data.suras.getOrNull(suraNo - 1)
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                mode = "Sureler"
-                                selectedIndex = suraNo
-                                focusAyah = ayaNo
-                                prefs.edit().putString("last_location", "Sureler:$suraNo").apply()
-                            },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Text("${suraInfo?.latinName ?: "Sure $suraNo"} • Ayet $ayaNo", modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 600.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (orderedBookmarks.isEmpty()) {
+                            item { Text("Henüz yer imi eklemedin.", color = quranMuted, modifier = Modifier.padding(18.dp)) }
+                        }
+                        items(orderedBookmarks, key = { it }) { key ->
+                            val suraNo = key.substringBefore(":").toIntOrNull() ?: 1
+                            val ayaNo = key.substringAfter(":").toIntOrNull() ?: 1
+                            val suraInfo = data.suras.getOrNull(suraNo - 1)
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    mode = "Sureler"
+                                    selectedIndex = suraNo
+                                    focusAyah = ayaNo
+                                    prefs.edit().putString("last_location", "Sureler:$suraNo").apply()
+                                },
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Text("${suraInfo?.latinName ?: "Sure $suraNo"} • Ayet $ayaNo", modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                            }
                         }
                     }
                 }
