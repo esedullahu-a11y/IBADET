@@ -266,6 +266,10 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 undoWidgetAction(action)
                 refreshWidgetActionLists()
             },
+            onReopen = { action ->
+                WidgetActionStore.reopen(context, action.id)
+                refreshWidgetActionLists()
+            },
             onBack = { selectedSection = null }
         )
     } else when {
@@ -276,6 +280,10 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             onReject = {},
             onUndo = { action ->
                 undoWidgetAction(action)
+                refreshWidgetActionLists()
+            },
+            onReopen = { action ->
+                WidgetActionStore.reopen(context, action.id)
                 refreshWidgetActionLists()
             },
             onBack = { selectedSection = null }
@@ -1153,6 +1161,7 @@ private fun WidgetApprovalScreen(
     onApprove: (PendingWidgetAction) -> Unit,
     onReject: (PendingWidgetAction) -> Unit,
     onUndo: (PendingWidgetAction) -> Unit,
+    onReopen: (PendingWidgetAction) -> Unit,
     onBack: () -> Unit
 ) {
     Column(
@@ -1195,8 +1204,12 @@ private fun WidgetApprovalScreen(
                         Text("${action.section} • ${action.item}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text(action.decision, color = Muted, fontSize = 10.sp)
                     }
-                    if (action.decision == "ONAYLANDI" && action.operation.startsWith("ZIKIR_")) {
+                    if (action.decision == "ONAYLANDI" && action.operation.startsWith("ZIKIR_") ||
+                        action.decision == "ONAYLANDI" && action.operation.startsWith("TRACK_") ||
+                        action.decision == "ONAYLANDI" && action.operation.startsWith("COUNTER_")) {
                         TextButton(onClick = { onUndo(action) }) { Text("Geri al") }
+                    } else if (action.decision == "REDDEDILDI" || action.decision == "GERI_ALINDI") {
+                        TextButton(onClick = { onReopen(action) }) { Text("Yeniden değerlendir") }
                     }
                 }
             }
