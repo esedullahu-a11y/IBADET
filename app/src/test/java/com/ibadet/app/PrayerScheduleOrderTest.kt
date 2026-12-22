@@ -21,7 +21,7 @@ class PrayerScheduleOrderTest {
         assertEquals("İŞRAK", moved[2])
         assertEquals(PrayerScheduleOrder.defaultOrder.size, moved.size)
         assertEquals(PrayerScheduleOrder.defaultOrder.toSet(), moved.toSet())
-        assertEquals(PrayerScheduleOrder.defaultOrder, PrayerScheduleOrder.normalize(moved))
+        assertEquals(moved, PrayerScheduleOrder.normalize(moved))
     }
 
     @Test
