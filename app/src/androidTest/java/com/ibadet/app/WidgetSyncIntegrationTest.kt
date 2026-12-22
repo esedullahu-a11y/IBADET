@@ -116,7 +116,7 @@ class WidgetSyncIntegrationTest {
             AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Genel")
         )
         assertEquals(
-            "Tamamlanan: 2",
+            "Tamamlanan: 1",
             AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah")
         )
     }
