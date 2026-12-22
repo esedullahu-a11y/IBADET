@@ -32,6 +32,7 @@ class ProgressWidgetConfigureActivity : Activity() {
 
     private fun itemsFor(section: String): List<String> = when (section) {
         "Namazlarım" -> prayerCategories
+        "Allah" -> widgetAllahNameOptions()
         "Zikirlerim" -> {
             val prefs = getSharedPreferences("ibadet_feature_Zikirlerim", MODE_PRIVATE)
             (prefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
