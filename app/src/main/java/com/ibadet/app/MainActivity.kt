@@ -135,7 +135,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
         selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { selectedSection = null }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
-        selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim") { selectedSection = null }
+        selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim", onBack = { selectedSection = null })
         selectedSection == "Geçmişlerim" -> FeatureSectionScreen(
             context = context,
             title = "Geçmişlerim",
@@ -161,7 +161,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             onPageChange = { page = it },
             onBack = { selectedSection = null }
         )
-        else -> FeatureSectionScreen(context, selectedSection!!) { selectedSection = null }
+        else -> FeatureSectionScreen(context, selectedSection!!, onBack = { selectedSection = null })
     }
 }
 
