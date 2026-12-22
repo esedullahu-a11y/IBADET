@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
+import android.media.MediaPlayer
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -450,6 +451,19 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("vibration_" + it, true) })
     }
     var leadMinutes by remember { mutableIntStateOf(notificationPrefs.getInt("lead_minutes", 0)) }
+    var customSoundUri by remember { mutableStateOf(notificationPrefs.getString("custom_sound_uri", null)) }
+    var previewPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    DisposableEffect(Unit) {
+        onDispose { previewPlayer?.release(); previewPlayer = null }
+    }
+    val soundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            customSoundUri = uri.toString()
+            notificationPrefs.edit().putString("custom_sound_uri", customSoundUri).apply()
+            prayerNames.forEach { PrayerNotificationReceiver.refreshChannel(context, it) }
+        }
+    }
     var notificationPermissionGranted by remember {
         mutableStateOf(Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
@@ -582,6 +596,41 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                         )
                     }
                 }
+            }
+        }
+        item {
+            Text("BİLDİRİM SESİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(
+                if (customSoundUri == null) "Telefonun varsayılan bildirim sesi kullanılıyor." else "Özel ses seçildi.",
+                color = Muted, fontSize = 12.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { soundPicker.launch(arrayOf("audio/*")) }, modifier = Modifier.weight(1f)) {
+                    Text("Ses dosyası seç")
+                }
+                OutlinedButton(onClick = {
+                    customSoundUri = null
+                    notificationPrefs.edit().remove("custom_sound_uri").apply()
+                    prayerNames.forEach { PrayerNotificationReceiver.refreshChannel(context, it) }
+                }, modifier = Modifier.weight(1f)) {
+                    Text("Varsayılana dön")
+                }
+            }
+            if (customSoundUri != null) {
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            previewPlayer?.release()
+                            previewPlayer = MediaPlayer.create(context, android.net.Uri.parse(customSoundUri))
+                            previewPlayer?.setOnCompletionListener { player ->
+                                player.release()
+                                previewPlayer = null
+                            }
+                            previewPlayer?.start()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Seçilen sesi dinle") }
             }
         }
         item {
