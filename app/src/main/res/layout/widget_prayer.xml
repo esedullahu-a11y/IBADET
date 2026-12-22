@@ -4,92 +4,25 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="10dp"
     android:background="#F5F9F7">
-
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="ا  İBADET  •  VAKİTLER"
-        android:textColor="#087F68"
-        android:textStyle="bold"
-        android:textSize="15sp"
-        android:paddingBottom="8dp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:id="@+id/widget_card_current"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:background="#FFFFFF"
-            android:padding="10dp"
-            android:layout_margin="3dp">
-            <TextView android:id="@+id/widget_label_current" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ŞU ANKİ VAKİT" android:textColor="#71847E" android:textSize="8sp" android:maxLines="2" android:textStyle="bold"/>
-            <TextView android:id="@+id/widget_current" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Konum gerekli" android:textColor="#087F68" android:textSize="16sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_card_elapsed"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:background="#FFFFFF"
-            android:padding="10dp"
-            android:layout_margin="3dp">
-            <TextView android:id="@+id/widget_label_elapsed" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ŞU ANKİ VAKTİN GEÇEN SÜRESİ" android:textColor="#71847E" android:textSize="8sp" android:maxLines="2" android:textStyle="bold"/>
-            <TextView android:id="@+id/widget_elapsed" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textColor="#087F68" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
-        </LinearLayout>
+    <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ا  İBADET" android:textColor="#087F68" android:textSize="19sp" android:textStyle="bold" android:paddingBottom="2dp"/>
+    <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Vakitler yükleniyor…" android:textColor="#71847E" android:textSize="11sp" android:paddingBottom="6dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="GÜNLÜK VAKİT CETVELİ" android:textColor="#173B35" android:textStyle="bold" android:textSize="12sp" android:paddingBottom="3dp"/>
+    <LinearLayout android:id="@+id/widget_prayer_grid" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_time_imsak" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="İMSAK\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_time_sabah" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="SABAH\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_time_gunes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="GÜNEŞ\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_time_israk" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="İŞRAK\nGüneş sonrası" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_time_oglen" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="ÖĞLEN\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_time_ikindi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="İKİNDİ\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_time_aksam" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="AKŞAM\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_time_evvabin" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="EVVABİN\nAkşam sonrası" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_time_yatsi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="YATSI\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_time_vitr" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="VİTR\nYatsı sonrası" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_time_teheccud" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="7dp" android:gravity="center" android:background="#FFFFFF" android:text="TEHECCÜD\n--:--" android:textColor="#087F68" android:textSize="10sp" android:textStyle="bold" android:maxLines="2"/><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"/></LinearLayout>
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:id="@+id/widget_card_remaining"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:background="#FFFFFF"
-            android:padding="10dp"
-            android:layout_margin="3dp">
-            <TextView android:id="@+id/widget_label_remaining" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ŞU ANKİ VAKTİN KALAN SÜRESİ" android:textColor="#71847E" android:textSize="8sp" android:maxLines="2" android:textStyle="bold"/>
-            <TextView android:id="@+id/widget_remaining" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textColor="#087F68" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_card_next"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:background="#FFFFFF"
-            android:padding="10dp"
-            android:layout_margin="3dp">
-            <TextView android:id="@+id/widget_label_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SONRAKİ VAKTİN ZAMANI" android:textColor="#71847E" android:textSize="8sp" android:maxLines="2" android:textStyle="bold"/>
-            <TextView android:id="@+id/widget_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textColor="#087F68" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
-        </LinearLayout>
+    <LinearLayout android:id="@+id/widget_sections_container" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="UYGULAMA BÖLÜMLERİ" android:textColor="#173B35" android:textStyle="bold" android:textSize="12sp" android:paddingTop="5dp" android:paddingBottom="3dp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_section_namaz" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Namazlarım" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_section_oruc" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Oruçlarım" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_section_zikir" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Zikirlerim" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_section_hatim" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Hatimlerim" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_section_kuran" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Kur’an-ı Kerim" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_section_peygamber" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Peygamberlerimiz" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_section_allah" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Allah" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_section_notlar" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Notlarım" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_section_gecmis" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Geçmişlerim" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_section_ramazan" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Ramazanlarım" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_section_takvim" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Takvimim" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/><TextView android:id="@+id/widget_section_tesbihat" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Farz Tesbihatları" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/widget_section_ayarlar" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_margin="2dp" android:padding="8dp" android:gravity="center" android:background="#FFFFFF" android:text="Ayarlarım" android:textColor="#087F68" android:textSize="11sp" android:textStyle="bold" android:maxLines="2"/><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"/></LinearLayout>
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/widget_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Konum bekleniyor"
-        android:textColor="#71847E"
-        android:textSize="9sp"
-        android:gravity="center"
-        android:paddingTop="4dp"/>
 </LinearLayout>
