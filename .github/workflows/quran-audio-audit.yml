@@ -13,10 +13,11 @@ on:
 permissions:
   contents: read
 
+# Each audit gets its own group. A shared group keeps only one pending run,
+# so a later audit can cancel an earlier waiting audit.
 concurrency:
-  group: quran-audio-full-audit-v2
+  group: quran-audio-full-audit-${{ github.run_id }}
   cancel-in-progress: false
-  queue: max
 
 jobs:
   audit:
