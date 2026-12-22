@@ -145,7 +145,7 @@ object LocalBackupManager {
             is Int -> editor.putInt(key, value)
             is Long -> editor.putLong(key, value)
             is Float -> editor.putFloat(key, value)
-            is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>())
+            is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
             else -> throw IllegalArgumentException("Desteklenmeyen tercih değeri: $key")
         }
     }
