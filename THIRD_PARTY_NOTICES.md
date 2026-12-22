@@ -25,3 +25,12 @@
 - Yayın koşulları: İçeriğe ekleme, çıkarma veya değişiklik yapılmaz; yayıncı, kaynak ve sürüm belirtilir; uygunsuz reklam gösterilmez.
 - Koşullar: https://quranenc.com/en/home/api/terms
 
+
+
+## Kur’an ayet sesleri
+
+- Ses dosyası sunucusu: EveryAyah.com — https://everyayah.com/
+- Kullanım biçimi: Ayet başına MP3 dosyası internet üzerinden akış olarak oynatılır; ses dosyaları APK içine gömülmez.
+- Dosya yolu biçimi: `https://everyayah.com/data/{reciter_subfolder}/{SSS}{AAA}.mp3` (sure ve ayet numaraları üç basamaklıdır).
+- Kârî klasör adları ve ses seçenekleri, Mushaf-Learning/quran-audio açık kaynaklı metaveri listesinden doğrulanmıştır: https://github.com/Mushaf-Learning/quran-audio
+- Not: Bu kaynakların ses kayıtları üzerindeki hak sahipliği ve yeniden dağıtım koşulları, sesleri uygulama içine paketlemeden önce ayrıca doğrulanmalıdır. Uygulama şu anda yalnızca akış bağlantısı kullanır.
