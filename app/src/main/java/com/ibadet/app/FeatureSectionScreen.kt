@@ -67,7 +67,14 @@ fun FeatureSectionScreen(
                 .associateWith { prefs.getInt("counter_" + it, 0) }
         )
     }
-    val dhikrNames = listOf("Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
+    val defaultDhikrNames = listOf("Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
+    var dhikrNames by remember {
+        mutableStateOf(
+            prefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
+                ?.distinct() ?: defaultDhikrNames
+        )
+    }
+    var newDhikrName by remember { mutableStateOf("") }
     var dhikrCounts by remember {
         mutableStateOf(dhikrNames.associateWith { prefs.getInt("dhikr_" + it, 0) })
     }
@@ -230,8 +237,32 @@ fun FeatureSectionScreen(
                             }
                         }
                     }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = newDhikrName,
+                        onValueChange = { newDhikrName = it.take(50) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Kendi zikrini ekle") },
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = {
+                            val name = newDhikrName.trim()
+                            if (name.isNotEmpty() && dhikrNames.none { it.equals(name, ignoreCase = true) }) {
+                                dhikrNames = dhikrNames + name
+                                dhikrCounts = dhikrCounts + (name to 0)
+                                prefs.edit()
+                                    .putString("dhikr_names", dhikrNames.joinToString("\\n"))
+                                    .putInt("dhikr_" + name, 0)
+                                    .apply()
+                                newDhikrName = ""
+                            }
+                        },
+                        enabled = newDhikrName.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Zikir listeme ekle") }
                 }
-                items(dhikrNames) { dhikr ->
+                items(dhikrNames, key = { it }) { dhikr ->
                     val count = dhikrCounts[dhikr] ?: 0
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(
