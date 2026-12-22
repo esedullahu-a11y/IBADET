@@ -16,7 +16,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object PrayerAlarmScheduler {
-    private val prayers = listOf("Güneş", "Sabah", "İşrak", "Öğlen", "İkindi", "Akşam", "Evvabin", "Yatsı", "Vitir", "Teheccüd")
+    private val prayers = listOf("İmsak", "Sabah", "Güneş", "İşrak", "Öğlen", "İkindi", "Akşam", "Evvabin", "Yatsı", "Vitir", "Teheccüd")
 
     @OptIn(kotlin.time.ExperimentalTime::class)
     fun schedule(context: Context) {
@@ -47,8 +47,9 @@ object PrayerAlarmScheduler {
             val isha = times.isha.toEpochMilliseconds()
             val teheccud = maghrib + ((nextFajr - maghrib) * 2L / 3L)
             val events = listOf(
-                "Güneş" to sunrise,
+                "İmsak" to fajr,
                 "Sabah" to fajr,
+                "Güneş" to sunrise,
                 "İşrak" to (sunrise + 20L * 60_000L),
                 "Öğlen" to dhuhr,
                 "İkindi" to asr,
