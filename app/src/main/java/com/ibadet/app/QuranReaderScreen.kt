@@ -131,7 +131,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var mealLoading by remember { mutableStateOf(false) }
 
     val lastLocation = remember {
-        prefs.getString("last_location", "Sayfa:1") ?: "Sayfa:1"
+        prefs.getString("last_location", "Sayfalar:1") ?: "Sayfa:1"
     }
 
     fun openLast() {
@@ -267,6 +267,14 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             ) {
                 Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = { selectedIndex = 0 }) { Text("Listeye dön") }
+            }
+            if (!mealLoading && mealTranslations.isEmpty()) {
+                Text(
+                    "Türkçe meal ilk indirmede internet bağlantısı ister. Daha önce indirilen sureler çevrimdışı görüntülenebilir.",
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+                    color = quranMuted,
+                    fontSize = 11.sp
+                )
             }
             LazyColumn(
                 modifier = Modifier.weight(1f),
