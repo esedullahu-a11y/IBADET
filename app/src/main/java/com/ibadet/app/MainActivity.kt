@@ -171,6 +171,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     }
 
     fun applyWidgetAction(action: PendingWidgetAction) {
+        // Protect against rapid double taps and stale approval cards.
+        if (WidgetActionStore.action(context, action.id)?.decision != "BEKLIYOR") return
         if (action.operation == "ZIKIR_PLUS" || action.operation == "ZIKIR_MINUS") {
             val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
             val key = "dhikr_" + action.item
@@ -205,7 +207,9 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 (1..limit).firstOrNull { "$sectionKey:$it" !in current }
             } else existingNumbers.maxOrNull()
             if (number == null) {
-                WidgetActionStore.decide(context, action.id, "ONAYLANDI")
+                // No matching record exists to remove (or the hatim is complete).
+                // Keep the source data untouched and retain a clear decision record.
+                WidgetActionStore.decide(context, action.id, "REDDEDILDI")
                 return
             }
             val recordKey = "$sectionKey:$number"
@@ -236,8 +240,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val current = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
             val expectedAfter = values.second.toIntOrNull()
             val before = values.first.toIntOrNull() ?: return
-            val restored = if (expectedAfter != null && current == expectedAfter) before
-                else if (action.operation == "ZIKIR_PLUS") (current - 1).coerceAtLeast(0) else current + 1
+            val after = expectedAfter ?: return
+            val restored = widgetCounterValueAfterUndo(current, before, after, action.operation)
             zikirPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("COUNTER_")) {
             val counterPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
@@ -245,16 +249,22 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val current = counterPrefs.getInt(key, 0)
             val expectedAfter = values.second.toIntOrNull()
             val before = values.first.toIntOrNull() ?: return
-            val restored = if (expectedAfter != null && current == expectedAfter) before
-                else if (action.operation == "COUNTER_PLUS") (current - 1).coerceAtLeast(0) else current + 1
+            val after = expectedAfter ?: return
+            val restored = widgetCounterValueAfterUndo(current, before, after, action.operation)
             counterPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("TRACK_")) {
             val recordKey = WidgetActionStore.recordKey(context, action.id)
             if (recordKey.isNotBlank()) {
                 val updated = preferences.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
-                if (values.first == "PRESENT") updated.add(recordKey) else updated.remove(recordKey)
-                preferences.edit().putStringSet("completed", updated.toSet()).apply()
-                completed = updated
+                val beforePresent = values.first == "PRESENT"
+                val afterPresent = values.second == "PRESENT"
+                val currentPresent = recordKey in updated
+                val restoredPresence = widgetTrackValueAfterUndo(currentPresent, beforePresent, afterPresent)
+                if (restoredPresence != null) {
+                    if (restoredPresence) updated.add(recordKey) else updated.remove(recordKey)
+                    preferences.edit().putStringSet("completed", updated.toSet()).apply()
+                    completed = updated
+                }
             }
         }
         WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
@@ -270,7 +280,9 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 refreshWidgetActionLists()
             },
             onReject = { action ->
-                WidgetActionStore.decide(context, action.id, "REDDEDILDI")
+                if (WidgetActionStore.action(context, action.id)?.decision == "BEKLIYOR") {
+                    WidgetActionStore.decide(context, action.id, "REDDEDILDI")
+                }
                 AllahDhikrWidgetProvider.refreshAll(context)
                 refreshWidgetActionLists()
             },
