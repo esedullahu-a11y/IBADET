@@ -104,22 +104,27 @@ private suspend fun loadTurkishMeal(context: Context, sura: Int): Map<String, St
         return values
     }
     val cached = prefs.getString(cacheKey, null)
-    if (cached != null) {
-        runCatching { parse(cached) }.getOrDefault(emptyMap())
-    } else {
-        try {
-            val connection = (URL("https://quranenc.com/api/v1/translation/sura/turkish_rwwad/$sura").openConnection() as HttpURLConnection)
-            connection.connectTimeout = 12000
-            connection.readTimeout = 12000
-            connection.requestMethod = "GET"
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            connection.disconnect()
-            val parsed = parse(body)
-            prefs.edit().putString(cacheKey, body).apply()
-            parsed
-        } catch (_: Exception) {
-            emptyMap()
-        }
+    val cachedTranslations = cached?.let { raw ->
+        runCatching { parse(raw) }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
+    if (cachedTranslations != null) return@withContext cachedTranslations
+    if (cached != null) prefs.edit().remove(cacheKey).apply()
+
+    var connection: HttpURLConnection? = null
+    try {
+        connection = URL("https://quranenc.com/api/v1/translation/sura/turkish_rwwad/$sura")
+            .openConnection() as HttpURLConnection
+        connection.connectTimeout = 12000
+        connection.readTimeout = 12000
+        connection.requestMethod = "GET"
+        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val parsed = parse(body)
+        if (parsed.isNotEmpty()) prefs.edit().putString(cacheKey, body).apply()
+        parsed
+    } catch (_: Exception) {
+        emptyMap()
+    } finally {
+        connection?.disconnect()
     }
 }
 
