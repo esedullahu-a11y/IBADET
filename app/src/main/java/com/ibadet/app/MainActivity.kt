@@ -7,6 +7,7 @@ import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
+import android.widget.Toast
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -33,6 +34,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -519,6 +523,33 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> notificationPermissionGranted = granted }
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            runCatching {
+                val data = LocalBackupManager.createBackup(context)
+                context.contentResolver.openOutputStream(uri)?.use { it.write(data.toByteArray(Charsets.UTF_8)) }
+                    ?: error("Yedek dosyası oluşturulamadı.")
+            }.onSuccess {
+                Toast.makeText(context, "İBADET yedeği kaydedildi.", Toast.LENGTH_LONG).show()
+            }.onFailure {
+                Toast.makeText(context, "Yedekleme başarısız: ${it.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val data = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: error("Yedek dosyası okunamadı.")
+                LocalBackupManager.restoreBackup(context, data)
+            }.onSuccess {
+                Toast.makeText(context, "Yedek geri yüklendi. Yeni ayarların uygulanması için uygulamayı yeniden aç.", Toast.LENGTH_LONG).show()
+                onBack()
+            }.onFailure {
+                Toast.makeText(context, "Geri yükleme başarısız: ${it.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -560,6 +591,24 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                     }
                     if (selected) Text("Seçili", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
+            }
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            Text("YEDEKLEME", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Takipler, notlar, ayarlar, konum ve indirilen meal kayıtlarını tek bir dosyada sakla. Bu dosyayı Drive'a kendin yükleyebilirsin.", color = Muted, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                        backupLauncher.launch("IBADET_yedek_$stamp.json")
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Yedek oluştur") }
+                OutlinedButton(
+                    onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json")) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Yedeği yükle") }
             }
         }
         item {
