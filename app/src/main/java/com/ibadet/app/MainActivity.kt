@@ -723,7 +723,7 @@ private fun TrackingScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = fastingTargetInput,
-                    onValueChange = { fastingTargetInput = it.filter(Char::isDigit).take(6) },
+                    onValueChange = { fastingTargetInput = it.filter { char -> char.isDigit() }.take(6) },
                     modifier = Modifier.weight(1f),
                     label = { Text("Toplam gün hedefi") },
                     singleLine = true,
