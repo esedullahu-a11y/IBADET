@@ -88,6 +88,7 @@ fun FeatureSectionScreen(
         }
     }
     var expandedName by remember { mutableStateOf<String?>(null) }
+    var editingNoteId by remember { mutableStateOf<String?>(null) }
     val historyPrefs = remember(context) {
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
     }
@@ -266,7 +267,6 @@ fun FeatureSectionScreen(
                         modifier = Modifier.fillMaxWidth(), label = { Text("Yeni not") },
                         minLines = 3
                     )
-                    var editingNoteId by remember { mutableStateOf<String?>(null) }
                     Button(
                         onClick = {
                             val value = input.trim()
