@@ -84,7 +84,6 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
             val section = widgetPrefs.getString("widget_${id}_section", "Zikirlerim") ?: "Zikirlerim"
             val item = widgetPrefs.getString("widget_${id}_item", "Allah") ?: "Allah"
-            val count = prefs.getInt("dhikr_" + item, ALLAH_DHIKR_BASELINE)
             val appPrefs = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
             val scale = appPrefs.getFloat("text_scale", 1f).coerceIn(0.8f, 1.5f)
             val imageScale = appPrefs.getFloat("image_scale", 1f).coerceIn(0.85f, 1.3f)
@@ -155,7 +154,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_heading_text, TypedValue.COMPLEX_UNIT_SP, if (compact) 8f else 10f)
             views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
             if (pendingCount > 0) {
-                views.setTextViewText(R.id.allah_widget_count, "Onay bekleyen: $pendingCount • " + viewsTextSummary(context, section, item, count))
+                views.setTextViewText(R.id.allah_widget_count, "Onay bekleyen: $pendingCount • " + widgetSummaryFor(context, section, item))
             }
             val sectionOpen = Intent(context, MainActivity::class.java).apply {
                 putExtra(MainActivity.EXTRA_OPEN_SECTION, widgetSectionOpenTarget(section))
