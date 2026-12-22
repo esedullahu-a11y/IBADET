@@ -45,6 +45,14 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         private const val ACTION_REFRESH = "com.ibadet.app.action.REFRESH_WIDGET"
         private const val WIDGET_REFRESH_INTERVAL = 60_000L
 
+        internal enum class WidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
+
+        internal fun layoutModeForSize(widthDp: Int, heightDp: Int): WidgetLayoutMode = when {
+            widthDp >= 250 && heightDp >= 250 -> WidgetLayoutMode.SCHEDULE
+            (widthDp >= 125 && heightDp >= 125) || (widthDp >= 200 && heightDp >= 90) -> WidgetLayoutMode.MEDIUM
+            else -> WidgetLayoutMode.COMPACT
+        }
+
         fun scheduleMinuteRefresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             if (manager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java)).isEmpty()) return
@@ -89,11 +97,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 280)
             // Launcher ölçüleri hücre aralıklarına göre değişebildiği için
             // 3x2 yatay widget da orta düzeni kullanır.
-            val isLarge = width >= 250 && height >= 250
-            val isMedium = (width >= 125 && height >= 125) || (width >= 200 && height >= 90)
-            views.setViewVisibility(R.id.widget_compact_container, if (isMedium) View.GONE else View.VISIBLE)
-            views.setViewVisibility(R.id.widget_medium_container, if (isMedium && !isLarge) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.widget_schedule_container, if (isLarge) View.VISIBLE else View.GONE)
+            val layoutMode = layoutModeForSize(width, height)
+            views.setViewVisibility(R.id.widget_compact_container, if (layoutMode == WidgetLayoutMode.COMPACT) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_medium_container, if (layoutMode == WidgetLayoutMode.MEDIUM) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_schedule_container, if (layoutMode == WidgetLayoutMode.SCHEDULE) View.VISIBLE else View.GONE)
 
             val palette = when (themeId) {
                 "mint" -> intArrayOf(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF71847E.toInt())
