@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -686,6 +688,9 @@ private fun TrackingScreen(
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
     }
     val cellSize = if (gridSize == "compact") 52.dp else 58.dp
+    val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
+    var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
+    var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
     val first = page * 100 + 1
     val totalTarget = if (title == "Hatimlerim") 604 else Int.MAX_VALUE
     val pageTotal = if (title == "Hatimlerim") (totalTarget - first + 1).coerceIn(0, 100) else 100
@@ -712,6 +717,32 @@ private fun TrackingScreen(
         )
         Spacer(Modifier.height(7.dp))
         Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
+        if (title == "Oruçlarım") {
+            Spacer(Modifier.height(8.dp))
+            Text("ORUÇ HEDEFİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = fastingTargetInput,
+                    onValueChange = { fastingTargetInput = it.filter(Char::isDigit).take(6) },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("Toplam gün hedefi") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+                Button(onClick = {
+                    val target = fastingTargetInput.toIntOrNull() ?: 0
+                    fastingTarget = target.coerceAtLeast(0)
+                    trackingPrefs.edit().putInt("fasting_target", fastingTarget).apply()
+                }, enabled = fastingTargetInput.isNotBlank()) { Text("Kaydet") }
+            }
+            if (fastingTarget > 0) {
+                Text("İşaretlenen: ${completedCount.coerceAtMost(fastingTarget)} / $fastingTarget gün", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                LinearProgressIndicator(
+                    progress = completedCount.coerceAtMost(fastingTarget) / fastingTarget.toFloat(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
         Spacer(Modifier.height(14.dp))
         LazyVerticalGrid(
             columns = GridCells.Fixed(5),
