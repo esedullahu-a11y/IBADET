@@ -67,7 +67,7 @@ fun FeatureSectionScreen(
                 .associateWith { prefs.getInt("counter_" + it, 0) }
         )
     }
-    val defaultDhikrNames = listOf("Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
+    val defaultDhikrNames = listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
     var dhikrNames by remember {
         mutableStateOf(
             prefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
@@ -76,7 +76,15 @@ fun FeatureSectionScreen(
     }
     var newDhikrName by remember { mutableStateOf("") }
     var dhikrCounts by remember {
-        mutableStateOf(dhikrNames.associateWith { prefs.getInt("dhikr_" + it, 0) })
+        mutableStateOf(dhikrNames.associateWith { prefs.getInt("dhikr_" + it, ALLAH_DHIKR_BASELINE) })
+    }
+    LaunchedEffect(title) {
+        if (title == "Zikirlerim" && !prefs.getBoolean("dhikr_baseline_initialized", false)) {
+            val editor = prefs.edit()
+            dhikrNames.forEach { editor.putInt("dhikr_" + it, ALLAH_DHIKR_BASELINE) }
+            editor.putBoolean("dhikr_baseline_initialized", true).apply()
+            dhikrCounts = dhikrNames.associateWith { ALLAH_DHIKR_BASELINE }
+        }
     }
     var voiceStatus by remember { mutableStateOf("Sesli sayım için cihazda Türkçe çevrimdışı konuşma hizmeti gerekir.") }
     var voiceListening by remember { mutableStateOf(false) }
@@ -193,7 +201,7 @@ fun FeatureSectionScreen(
                                                         val normalized = phrase.lowercase(Locale("tr", "TR"))
                                                         val match = dhikrNames.firstOrNull { normalized.contains(it.lowercase(Locale("tr", "TR"))) }
                                                         if (match != null) {
-                                                            val next = (dhikrCounts[match] ?: 0) + 1
+                                                            val next = (dhikrCounts[match] ?: ALLAH_DHIKR_BASELINE) + 1
                                                             dhikrCounts = dhikrCounts + (match to next)
                                                             prefs.edit().putInt("dhikr_" + match, next).apply()
                                                             voiceStatus = "Tanınan: $match • 1 artırıldı."
@@ -250,10 +258,10 @@ fun FeatureSectionScreen(
                             val name = newDhikrName.trim()
                             if (name.isNotEmpty() && dhikrNames.none { it.equals(name, ignoreCase = true) }) {
                                 dhikrNames = dhikrNames + name
-                                dhikrCounts = dhikrCounts + (name to 0)
+                                dhikrCounts = dhikrCounts + (name to ALLAH_DHIKR_BASELINE)
                                 prefs.edit()
                                     .putString("dhikr_names", dhikrNames.joinToString("\\n"))
-                                    .putInt("dhikr_" + name, 0)
+                                    .putInt("dhikr_" + name, ALLAH_DHIKR_BASELINE)
                                     .apply()
                                 newDhikrName = ""
                             }
@@ -263,7 +271,7 @@ fun FeatureSectionScreen(
                     ) { Text("Zikir listeme ekle") }
                 }
                 items(dhikrNames, key = { it }) { dhikr ->
-                    val count = dhikrCounts[dhikr] ?: 0
+                    val count = dhikrCounts[dhikr] ?: ALLAH_DHIKR_BASELINE
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(
                             Modifier.fillMaxWidth().padding(12.dp),
