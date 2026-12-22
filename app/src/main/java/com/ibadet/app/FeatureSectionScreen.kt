@@ -39,6 +39,10 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
         )
     }
     var expandedName by remember { mutableStateOf<String?>(null) }
+    val historyEntries = remember(title) {
+        context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
+            .getStringSet("entries", emptySet())?.toList()?.sortedDescending() ?: emptyList()
+    }
 
     fun saveItems(next: Set<String>) {
         savedItems = next
@@ -93,13 +97,9 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                 }
             }
             "Geçmişlerim" -> {
-                val history = remember {
-                    context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
-                        .getStringSet("entries", emptySet())?.toList()?.sortedDescending() ?: emptyList()
-                }
                 item { Text("Takip kutularında yaptığın son işlemler burada görünür.", color = featureMuted, fontSize = 12.sp) }
-                if (history.isEmpty()) item { Text("Henüz kayıtlı işlem yok.", color = featureMuted) }
-                items(history, key = { it }) { entry ->
+                if (historyEntries.isEmpty()) item { Text("Henüz kayıtlı işlem yok.", color = featureMuted) }
+                items(historyEntries, key = { it }) { entry ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(entry.substringAfter("|"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
@@ -174,7 +174,7 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                 val names = listOf(
                     "Âdem", "İdris", "Nuh", "Hûd", "Sâlih", "İbrahim", "Lût", "İsmail", "İshak",
                     "Yakub", "Yusuf", "Eyyûb", "Şuayb", "Musa", "Harun", "Zülkifl", "Davud",
-                    "Süleyman", "İlyas", "Elyesa", "Yunus", " Zekeriyya", "Yahya", "İsa", "Muhammed"
+                    "Süleyman", "İlyas", "Elyesa", "Yunus", "Zekeriyya", "Yahya", "İsa", "Muhammed"
                 )
                 item { Text("Kur’an’da adı geçen 25 peygamberin listesi.", color = featureMuted, fontSize = 12.sp) }
                 items(names) { name ->
