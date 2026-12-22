@@ -136,7 +136,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             title = selectedSection!!,
             page = page,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") },
-            pageCompletedCount = (page * 100 + 1..page * 100 + 100).count { isDone(selectedSection!!, it) },
+            pageCompletedCount = (page * 100 + 1..if (selectedSection == "Hatimlerim") minOf(page * 100 + 100, 604) else page * 100 + 100).count { isDone(selectedSection!!, it) },
             isDone = { isDone(selectedSection!!, it) },
             onToggle = { toggle(selectedSection!!, it) },
             onPageChange = { page = it },
