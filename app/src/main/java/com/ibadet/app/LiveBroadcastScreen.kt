@@ -36,8 +36,8 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
     var city by remember { mutableStateOf("MEKKE") }
     var selectedUrl by remember { mutableStateOf("https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA") }
     var noteText by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf(prefs.getStringSet("notes", emptySet())?.toList()?.sortedDescending() ?: emptyList()) }
-    var recordings by remember { mutableStateOf(prefs.getStringSet("recordings", emptySet())?.toList()?.sortedDescending() ?: emptyList()) }
+    var notes by remember { mutableStateOf<List<String>>(prefs.getStringSet("notes", emptySet())?.toList()?.sortedDescending() ?: emptyList()) }
+    var recordings by remember { mutableStateOf<List<String>>(prefs.getStringSet("recordings", emptySet())?.toList()?.sortedDescending() ?: emptyList()) }
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var recordingUri by remember { mutableStateOf<Uri?>(null) }
     var recordingDescriptor by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
@@ -68,8 +68,11 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
     }
 
     fun startVoiceRecording() {
+        var pendingUri: Uri? = null
+        var pendingDescriptor: ParcelFileDescriptor? = null
+        var pendingRecorder: MediaRecorder? = null
         try {
-            val displayName = "IBADET_Canli_Ses_" + System.currentTimeMillis() + ".m4a"
+            val displayName = "IBADET_Canli_Mikrofon_" + System.currentTimeMillis() + ".m4a"
             val values = ContentValues().apply {
                 put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
                 put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
@@ -78,35 +81,36 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
                     put(MediaStore.Audio.Media.IS_PENDING, 1)
                 }
             }
-            val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+            pendingUri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("Telefonun medya alanında kayıt oluşturulamadı.")
-            val descriptor = context.contentResolver.openFileDescriptor(uri, "w")
+            pendingDescriptor = context.contentResolver.openFileDescriptor(pendingUri, "w")
                 ?: throw IllegalStateException("Kayıt dosyası açılamadı.")
-            val active = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
-            active.setAudioSource(MediaRecorder.AudioSource.MIC)
-            active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            active.setAudioEncodingBitRate(128000)
-            active.setAudioSamplingRate(44100)
-            active.setOutputFile(descriptor.fileDescriptor)
-            active.prepare()
-            active.start()
-            recorder = active
-            recordingUri = uri
-            recordingDescriptor = descriptor
+            pendingRecorder = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            pendingRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            pendingRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            pendingRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            pendingRecorder.setAudioEncodingBitRate(128000)
+            pendingRecorder.setAudioSamplingRate(44100)
+            pendingRecorder.setOutputFile(pendingDescriptor.fileDescriptor)
+            pendingRecorder.prepare()
+            pendingRecorder.start()
+            recorder = pendingRecorder
+            recordingUri = pendingUri
+            recordingDescriptor = pendingDescriptor
             recordingDisplayName = displayName
             isRecording = true
-            status = "Ses kaydı telefona Music/IBADET klasörüne kaydediliyor. Canlı yayın açık kalır."
+            status = "Mikrofon kaydı Music/IBADET klasörüne ve İBADET kayıt listesine kaydedilecek. Bu kayıt yayın sesini doğrudan almaz."
         } catch (error: Exception) {
-            try { recorder?.reset(); recorder?.release() } catch (_: Exception) {}
+            try { pendingRecorder?.reset() } catch (_: Exception) {}
+            try { pendingRecorder?.release() } catch (_: Exception) {}
+            try { pendingDescriptor?.close() } catch (_: Exception) {}
+            pendingUri?.let { context.contentResolver.delete(it, null, null) }
             recorder = null
-            recordingDescriptor?.close()
             recordingDescriptor = null
-            recordingUri?.let { context.contentResolver.delete(it, null, null) }
             recordingUri = null
             recordingDisplayName = null
             isRecording = false
-            status = "Ses kaydı başlatılamadı: " + (error.localizedMessage ?: "mikrofon hatası")
+            status = "Mikrofon kaydı başlatılamadı: " + (error.localizedMessage ?: "kayıt hatası")
         }
     }
 
@@ -213,8 +217,8 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
         }
         Card(shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("SESLİ KAYIT", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                Text("Ses kayıtları telefonun Music/IBADET klasörüne kaydedilir; Dosyalar uygulamasından bulunabilir.", style = MaterialTheme.typography.bodySmall)
+                Text("MİKROFON KAYDI", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Text("Bu bölüm yalnızca mikrofonu kaydeder; canlı yayının kendi sesini doğrudan kaydetmez. Dosya Music/IBADET klasörüne ve İBADET içindeki kayıt listesine eklenir.", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     if (isRecording) stopVoiceRecording()
                     else if (androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) startVoiceRecording()
