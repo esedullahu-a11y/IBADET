@@ -229,12 +229,20 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         if (action.operation.startsWith("ZIKIR_")) {
             val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
             val key = "dhikr_" + action.item
-            val restored = values.first.toIntOrNull() ?: return
+            val current = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
+            val expectedAfter = values.second.toIntOrNull()
+            val before = values.first.toIntOrNull() ?: return
+            val restored = if (expectedAfter != null && current == expectedAfter) before
+                else if (action.operation == "ZIKIR_PLUS") (current - 1).coerceAtLeast(0) else current + 1
             zikirPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("COUNTER_")) {
             val counterPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
             val key = "counter_" + action.item
-            val restored = values.first.toIntOrNull() ?: return
+            val current = counterPrefs.getInt(key, 0)
+            val expectedAfter = values.second.toIntOrNull()
+            val before = values.first.toIntOrNull() ?: return
+            val restored = if (expectedAfter != null && current == expectedAfter) before
+                else if (action.operation == "COUNTER_PLUS") (current - 1).coerceAtLeast(0) else current + 1
             counterPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("TRACK_")) {
             val recordKey = WidgetActionStore.recordKey(context, action.id)
