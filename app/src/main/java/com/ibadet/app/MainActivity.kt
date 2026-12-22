@@ -171,6 +171,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     if (result != null) {
                         location = result
                         context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
+                        PrayerWidgetProvider.refreshAll(context)
                         locationStatus = "Konum hazır"
                     } else {
                         locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
