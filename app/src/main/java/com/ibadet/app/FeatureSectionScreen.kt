@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
@@ -280,7 +281,7 @@ fun FeatureSectionScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                Text("$count tekrar", color = featureMuted, fontSize = 12.sp)
+                                Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp)
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
