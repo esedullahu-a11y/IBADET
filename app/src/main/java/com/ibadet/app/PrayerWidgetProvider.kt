@@ -75,15 +75,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val appPreferences = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
             val textScale = appPreferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)
             val imageScale = appPreferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)
-            val widgetVisibility = mapOf(
-                R.id.widget_card_current to appPreferences.getBoolean("widget_show_current", true),
-                R.id.widget_card_elapsed to appPreferences.getBoolean("widget_show_elapsed", true),
-                R.id.widget_card_remaining to appPreferences.getBoolean("widget_show_remaining", true),
-                R.id.widget_card_next to appPreferences.getBoolean("widget_show_next", true)
+            views.setViewVisibility(
+                R.id.widget_sections_container,
+                if (appPreferences.getBoolean("widget_show_app_sections", true)) View.VISIBLE else View.GONE
             )
-            widgetVisibility.forEach { (viewId, visible) ->
-                views.setViewVisibility(viewId, if (visible) View.VISIBLE else View.GONE)
-            }
             val density = context.resources.displayMetrics.density
             fun scaledPadding(dp: Int) = (dp * imageScale * density).toInt()
             views.setViewPadding(R.id.widget_root, scaledPadding(12), scaledPadding(12), scaledPadding(12), scaledPadding(12))
@@ -104,6 +99,21 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             widgetTextSizes.forEach { (viewId, baseSize) ->
                 views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, baseSize * textScale * imageScale)
             }
+            val widgetTimeIds = listOf(
+                R.id.widget_time_imsak, R.id.widget_time_sabah, R.id.widget_time_gunes,
+                R.id.widget_time_israk, R.id.widget_time_oglen, R.id.widget_time_ikindi,
+                R.id.widget_time_aksam, R.id.widget_time_evvabin, R.id.widget_time_yatsi,
+                R.id.widget_time_vitr, R.id.widget_time_teheccud
+            )
+            widgetTimeIds.forEach { views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, 10f * textScale * imageScale) }
+            val widgetSectionIds = listOf(
+                R.id.widget_section_namaz, R.id.widget_section_oruc, R.id.widget_section_zikir,
+                R.id.widget_section_hatim, R.id.widget_section_kuran, R.id.widget_section_peygamber,
+                R.id.widget_section_allah, R.id.widget_section_notlar, R.id.widget_section_gecmis,
+                R.id.widget_section_ramazan, R.id.widget_section_takvim, R.id.widget_section_tesbihat,
+                R.id.widget_section_ayarlar
+            )
+            widgetSectionIds.forEach { views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, 11f * textScale * imageScale) }
             val palette = when (themeId) {
                 "mint" -> intArrayOf(Color.parseColor("#F1F8F6"), Color.WHITE, Color.parseColor("#318878"), Color.parseColor("#71847E"))
                 "night" -> intArrayOf(Color.parseColor("#101B2A"), Color.parseColor("#1B2A3D"), Color.parseColor("#6D9BCB"), Color.parseColor("#A8B7CA"))
@@ -116,6 +126,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             listOf(R.id.widget_card_current, R.id.widget_card_elapsed, R.id.widget_card_remaining, R.id.widget_card_next)
                 .forEach { views.setInt(it, "setBackgroundColor", palette[1]) }
             views.setTextColor(R.id.widget_title, palette[2])
+            views.setTextColor(R.id.widget_status, palette[3])
+            widgetTimeIds.forEach { views.setTextColor(it, palette[2]); views.setInt(it, "setBackgroundColor", palette[1]) }
+            widgetSectionIds.forEach { views.setTextColor(it, palette[2]); views.setInt(it, "setBackgroundColor", palette[1]) }
             listOf(R.id.widget_current, R.id.widget_elapsed, R.id.widget_remaining, R.id.widget_next)
                 .forEach { views.setTextColor(it, palette[2]) }
             listOf(R.id.widget_label_current, R.id.widget_label_elapsed, R.id.widget_label_remaining, R.id.widget_label_next, R.id.widget_status)
@@ -134,15 +147,25 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     )
                 }.getOrNull()
                 if (state != null) {
-                    views.setTextViewText(R.id.widget_current, state.currentName.uppercase())
-                    views.setTextViewText(R.id.widget_elapsed, state.currentName + "\n" + PrayerTimeEngine.formatDuration(state.elapsedMillis))
-                    views.setTextViewText(R.id.widget_remaining, state.currentName + "\n" + PrayerTimeEngine.formatDuration(state.remainingMillis))
-                    views.setTextViewText(R.id.widget_next, state.nextName.uppercase() + "\n" + PrayerTimeEngine.formatClock(state.nextMillis))
-                    val madhabLabel = if (
-                        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
-                            .getString("madhab", "HANAFI") == "SHAFI"
-                    ) "Şâfiî" else "Hanefî"
-                    views.setTextViewText(R.id.widget_status, "Türkiye • $madhabLabel • Çevrimdışı")
+                    val teheccudStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
+                    val prayerTimes = mapOf(
+                        R.id.widget_time_imsak to "İMSAK\\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
+                        R.id.widget_time_sabah to "SABAH\\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
+                        R.id.widget_time_gunes to "GÜNEŞ\\n" + PrayerTimeEngine.formatClock(state.sunriseMillis),
+                        R.id.widget_time_israk to "İŞRAK\\nGüneş sonrası",
+                        R.id.widget_time_oglen to "ÖĞLEN\\n" + PrayerTimeEngine.formatClock(state.dhuhrMillis),
+                        R.id.widget_time_ikindi to "İKİNDİ\\n" + PrayerTimeEngine.formatClock(state.asrMillis),
+                        R.id.widget_time_aksam to "AKŞAM\\n" + PrayerTimeEngine.formatClock(state.maghribMillis),
+                        R.id.widget_time_evvabin to "EVVABİN\\nAkşam sonrası",
+                        R.id.widget_time_yatsi to "YATSI\\n" + PrayerTimeEngine.formatClock(state.ishaMillis),
+                        R.id.widget_time_vitr to "VİTR\\nYatsı sonrası",
+                        R.id.widget_time_teheccud to "TEHECCÜD\\n" + PrayerTimeEngine.formatClock(teheccudStart)
+                    )
+                    prayerTimes.forEach { (viewId, value) -> views.setTextViewText(viewId, value) }
+                    views.setTextViewText(
+                        R.id.widget_status,
+                        "ŞU AN: ${state.currentName.uppercase()} • KALAN: ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
+                    )
                 } else {
                     setNoLocation(views)
                 }
@@ -155,15 +178,52 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_root, pending)
+
+            val sectionShortcuts = listOf(
+                R.id.widget_section_namaz to "Namazlarım",
+                R.id.widget_section_oruc to "Oruçlarım",
+                R.id.widget_section_zikir to "Zikirlerim",
+                R.id.widget_section_hatim to "Hatimlerim",
+                R.id.widget_section_kuran to "Kur’an-ı Kerim",
+                R.id.widget_section_peygamber to "Peygamberlerimiz",
+                R.id.widget_section_allah to "Allah",
+                R.id.widget_section_notlar to "Notlarım",
+                R.id.widget_section_gecmis to "Geçmişlerim",
+                R.id.widget_section_ramazan to "Ramazanlarım",
+                R.id.widget_section_takvim to "Takvimim",
+                R.id.widget_section_tesbihat to "Farz Namazlarımın Tesbihatları",
+                R.id.widget_section_ayarlar to "Ayarlarım"
+            )
+            sectionShortcuts.forEachIndexed { index, (viewId, section) ->
+                val sectionIntent = Intent(context, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
+                val sectionPending = PendingIntent.getActivity(
+                    context,
+                    widgetId * 100 + index + 1,
+                    sectionIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(viewId, sectionPending)
+            }
             manager.updateAppWidget(widgetId, views)
         }
 
         private fun setNoLocation(views: RemoteViews) {
-            views.setTextViewText(R.id.widget_current, "KONUM GEREKLİ")
-            views.setTextViewText(R.id.widget_elapsed, "—")
-            views.setTextViewText(R.id.widget_remaining, "—")
-            views.setTextViewText(R.id.widget_next, "Uygulamayı aç")
-            views.setTextViewText(R.id.widget_status, "Vakitleri görmek için konum izni ver")
+            val placeholders = mapOf(
+                R.id.widget_time_imsak to "İMSAK\\n--:--",
+                R.id.widget_time_sabah to "SABAH\\n--:--",
+                R.id.widget_time_gunes to "GÜNEŞ\\n--:--",
+                R.id.widget_time_israk to "İŞRAK\\nGüneş sonrası",
+                R.id.widget_time_oglen to "ÖĞLEN\\n--:--",
+                R.id.widget_time_ikindi to "İKİNDİ\\n--:--",
+                R.id.widget_time_aksam to "AKŞAM\\n--:--",
+                R.id.widget_time_evvabin to "EVVABİN\\nAkşam sonrası",
+                R.id.widget_time_yatsi to "YATSI\\n--:--",
+                R.id.widget_time_vitr to "VİTR\\nYatsı sonrası",
+                R.id.widget_time_teheccud to "TEHECCÜD\\n--:--"
+            )
+            placeholders.forEach { (viewId, value) -> views.setTextViewText(viewId, value) }
+            views.setTextViewText(R.id.widget_status, "Vakitleri göstermek için uygulamayı açıp konum izni ver.")
         }
     }
 }
