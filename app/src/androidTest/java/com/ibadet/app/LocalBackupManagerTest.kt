@@ -37,4 +37,73 @@ class LocalBackupManagerTest {
         assertTrue(result.isFailure)
         assertEquals("text", prefs.getString("mode_Namazlarım", null))
     }
+
+    @Test
+    fun restoreRejectsUnsupportedVersionWithoutChangingPreferences() {
+        val prefs = context.getSharedPreferences("ibadet_heading_appearance", 0)
+        prefs.edit().putString("backup_version_test", "keep").commit()
+        val backup = """{"format":"IBADET_BACKUP","version":99,"preferences":{}}"""
+
+        val result = runCatching { LocalBackupManager.restoreBackup(context, backup) }
+
+        assertTrue(result.isFailure)
+        assertEquals("keep", prefs.getString("backup_version_test", null))
+        prefs.edit().remove("backup_version_test").commit()
+    }
+
+    @Test
+    fun malformedLaterSectionIsRejectedBeforeAnyPreferenceIsChanged() {
+        val headings = context.getSharedPreferences("ibadet_heading_appearance", 0)
+        headings.edit().putString("restore_atomicity_test", "original").commit()
+        val backup = JSONObject()
+            .put("format", "IBADET_BACKUP")
+            .put("version", 1)
+            .put(
+                "preferences",
+                JSONObject()
+                    .put("ibadet_heading_appearance", JSONObject().put("restore_atomicity_test", "replacement"))
+                    .put("ibadet_progress_widget", JSONObject().put("invalid_nested_value", JSONObject().put("x", 1)))
+            )
+            .toString()
+
+        val result = runCatching { LocalBackupManager.restoreBackup(context, backup) }
+
+        assertTrue(result.isFailure)
+        assertEquals("original", headings.getString("restore_atomicity_test", null))
+        headings.edit().remove("restore_atomicity_test").commit()
+    }
+
+    @Test
+    fun backupRestoreRoundTripsStringsNumbersBooleansAndStringSets() {
+        val headings = context.getSharedPreferences("ibadet_heading_appearance", 0)
+        val widget = context.getSharedPreferences("ibadet_progress_widget", 0)
+        try {
+            headings.edit()
+                .putString("round_trip_text", "başlık")
+                .putBoolean("round_trip_enabled", true)
+                .putInt("round_trip_count", 42)
+                .putLong("round_trip_timestamp", 1234567890123L)
+                .putFloat("round_trip_scale", 1.25f)
+                .commit()
+            widget.edit().putStringSet("round_trip_sections", setOf("Namazlarım", "Zikirlerim")).commit()
+
+            val backup = LocalBackupManager.createBackup(context)
+            headings.edit().remove("round_trip_text").remove("round_trip_enabled")
+                .remove("round_trip_count").remove("round_trip_timestamp").remove("round_trip_scale").commit()
+            widget.edit().remove("round_trip_sections").commit()
+
+            LocalBackupManager.restoreBackup(context, backup)
+
+            assertEquals("başlık", headings.getString("round_trip_text", null))
+            assertTrue(headings.getBoolean("round_trip_enabled", false))
+            assertEquals(42, headings.getInt("round_trip_count", 0))
+            assertEquals(1234567890123L, headings.getLong("round_trip_timestamp", 0L))
+            assertEquals(1.25f, headings.getFloat("round_trip_scale", 0f), 0.001f)
+            assertEquals(setOf("Namazlarım", "Zikirlerim"), widget.getStringSet("round_trip_sections", emptySet()))
+        } finally {
+            headings.edit().remove("round_trip_text").remove("round_trip_enabled")
+                .remove("round_trip_count").remove("round_trip_timestamp").remove("round_trip_scale").commit()
+            widget.edit().remove("round_trip_sections").commit()
+        }
+    }
 }
