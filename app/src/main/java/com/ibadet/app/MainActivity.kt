@@ -420,6 +420,12 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     var enabledPrayers by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
     }
+    var soundEnabled by remember {
+        mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("sound_" + it, true) })
+    }
+    var vibrationEnabled by remember {
+        mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("vibration_" + it, true) })
+    }
     var notificationPermissionGranted by remember {
         mutableStateOf(Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
@@ -487,19 +493,45 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         }
         items(prayerNames.size) { index ->
             val prayer = prayerNames[index]
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Text("$prayer bildirimi", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-                Switch(
-                    checked = enabledPrayers[prayer] == true,
-                    onCheckedChange = { checked ->
-                        enabledPrayers = enabledPrayers + (prayer to checked)
-                        notificationPrefs.edit().putBoolean("enabled_" + prayer, checked).apply()
-                        PrayerAlarmScheduler.schedule(context)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("$prayer bildirimi", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Switch(
+                            checked = enabledPrayers[prayer] == true,
+                            onCheckedChange = { checked ->
+                                enabledPrayers = enabledPrayers + (prayer to checked)
+                                notificationPrefs.edit().putBoolean("enabled_" + prayer, checked).apply()
+                                PrayerAlarmScheduler.schedule(context)
+                            }
+                        )
                     }
-                )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Ses", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp)
+                        Switch(
+                            checked = soundEnabled[prayer] == true,
+                            onCheckedChange = { checked ->
+                                soundEnabled = soundEnabled + (prayer to checked)
+                                notificationPrefs.edit().putBoolean("sound_" + prayer, checked).apply()
+                                PrayerNotificationReceiver.refreshChannel(context, prayer)
+                            }
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Titreşim", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp)
+                        Switch(
+                            checked = vibrationEnabled[prayer] == true,
+                            onCheckedChange = { checked ->
+                                vibrationEnabled = vibrationEnabled + (prayer to checked)
+                                notificationPrefs.edit().putBoolean("vibration_" + prayer, checked).apply()
+                                PrayerNotificationReceiver.refreshChannel(context, prayer)
+                            }
+                        )
+                    }
+                }
             }
         }
         item {
@@ -512,7 +544,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 ) { Text("Kesin alarm iznini kontrol et") }
             }
             Text(
-                "Bildirim sesi ve titreşim, Android'in İBADET bildirim kanalı ayarlarından yönetilir. Kesin alarm izni verilmezse Android bildirim zamanını geciktirebilir.",
+                "Ses ve titreşim her namaz vakti için ayrı ayarlanır. Android'in sistem bildirim ayarları bu tercihleri ayrıca kısıtlayabilir; kesin alarm izni verilmezse bildirim gecikebilir.",
                 color = Muted,
                 fontSize = 11.sp,
                 modifier = Modifier.padding(top = 8.dp)
