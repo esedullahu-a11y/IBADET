@@ -17,18 +17,18 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         val item = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_item", "Allah") ?: "Allah" else "Allah"
         val operation = when (intent.action) {
             ACTION_PLUS -> when (section) {
-                "Zikirlerim" -> "ZIKIR_PLUS"
+                "Zikirlerim", "Allah" -> "ZIKIR_PLUS"
                 "Farz Namazlarımın Tesbihatları" -> "COUNTER_PLUS"
                 else -> "TRACK_PLUS"
             }
             ACTION_MINUS -> when (section) {
-                "Zikirlerim" -> "ZIKIR_MINUS"
+                "Zikirlerim", "Allah" -> "ZIKIR_MINUS"
                 "Farz Namazlarımın Tesbihatları" -> "COUNTER_MINUS"
                 else -> "TRACK_MINUS"
             }
             else -> return
         }
-        if (section !in setOf("Zikirlerim", "Namazlarım", "Hatimlerim", "Oruçlarım", "Farz Namazlarımın Tesbihatları")) return
+        if (section !in setOf("Zikirlerim", "Allah", "Namazlarım", "Hatimlerim", "Oruçlarım", "Farz Namazlarımın Tesbihatları")) return
         WidgetActionStore.enqueue(context, section, operation, item)
         val open = Intent(context, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
@@ -84,7 +84,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 13f else if (compact) 17f else 22f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 11f else if (compact) 14f else 19f) * scale * imageScale)
             views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
-            val supportsCounter = section in setOf("Zikirlerim", "Namazlarım", "Hatimlerim", "Oruçlarım", "Farz Namazlarımın Tesbihatları")
+            val supportsCounter = section in setOf("Zikirlerim", "Allah", "Namazlarım", "Hatimlerim", "Oruçlarım", "Farz Namazlarımın Tesbihatları")
             views.setViewVisibility(R.id.allah_widget_controls, if (supportsCounter) android.view.View.VISIBLE else android.view.View.GONE)
             views.setTextViewTextSize(R.id.allah_widget_plus, TypedValue.COMPLEX_UNIT_SP, if (tiny) 14f else if (compact) 16f else 20f)
             views.setTextViewTextSize(R.id.allah_widget_minus, TypedValue.COMPLEX_UNIT_SP, if (tiny) 14f else if (compact) 16f else 20f)
@@ -115,7 +115,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val completed = tracking.getStringSet("completed", emptySet()).orEmpty()
             val numberFormat = java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR"))
             return when (section) {
-                "Zikirlerim" -> numberFormat.format(zikirCount)
+                "Zikirlerim", "Allah" -> numberFormat.format(zikirCount)
                 "Namazlarım", "Hatimlerim", "Oruçlarım" -> {
                     val prefix = if (section == "Namazlarım" && item != "Genel") "Namazlarım • $item:" else "$section:"
                     val count = if (section == "Namazlarım" && item == "Genel") {
