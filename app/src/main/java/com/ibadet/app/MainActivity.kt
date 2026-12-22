@@ -122,6 +122,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
 
     when {
         selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
+        selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim") { selectedSection = null }
         selectedSection == "Ayarlarım" -> SettingsScreen(
             themeId = themeId,
             onThemeChange = onThemeChange,
