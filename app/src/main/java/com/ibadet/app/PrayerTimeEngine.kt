@@ -5,7 +5,6 @@ import com.batoulapps.adhan2.Coordinates
 import com.batoulapps.adhan2.Madhab
 import com.batoulapps.adhan2.PrayerTimes
 import com.batoulapps.adhan2.data.DateComponents
-import kotlinx.datetime.TimeZone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -36,6 +35,7 @@ object PrayerTimeEngine {
      * cihazın yerel saat diliminde günlük vakitleri hesaplar.
      * Hesaplama tamamen cihazda yapılır; internet gerekmez.
      */
+    @OptIn(kotlin.time.ExperimentalTime::class)
     fun calculate(
         latitude: Double,
         longitude: Double,
@@ -45,7 +45,7 @@ object PrayerTimeEngine {
         val now = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
         val today = now.toLocalDate()
         val tomorrow = today.plusDays(1)
-        val coordinates = Coordinates(latitude, longitude, TimeZone.of(zoneId.id))
+        val coordinates = Coordinates(latitude, longitude)
         val parameters = CalculationMethod.TURKEY.parameters.copy(madhab = Madhab.HANAFI)
 
         fun timesFor(date: LocalDate): List<Long> {
