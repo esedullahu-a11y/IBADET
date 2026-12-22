@@ -1,0 +1,40 @@
+name: Quran audio full-catalog audit
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/quran_audio_audit.py"
+      - "app/src/main/java/com/ibadet/app/QuranAudioSources.kt"
+      - "app/src/main/assets/quran-data.xml"
+      - ".github/workflows/quran-audio-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quran-audio-full-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Kaynak kodunu al
+        uses: actions/checkout@v4
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 20 ses kaynağının 114 suredeki tüm ayet kayıtlarını denetle
+        run: python scripts/quran_audio_audit.py
+      - name: Ayrıntılı CSV raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-audio-full-catalog-audit
+          path: quran-audio-audit.csv
+          if-no-files-found: warn
+          retention-days: 30
