@@ -241,8 +241,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val key = "dhikr_" + action.item
             val current = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
             val expectedAfter = values.second.toIntOrNull()
-            val before = values.first.toIntOrNull() ?: return
-            val after = expectedAfter ?: return
+            val before = values.first.toIntOrNull() ?: return false
+            val after = expectedAfter ?: return false
             val restored = widgetCounterValueAfterUndo(current, before, after, action.operation)
             zikirPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("COUNTER_")) {
@@ -250,8 +250,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val key = "counter_" + action.item
             val current = counterPrefs.getInt(key, 0)
             val expectedAfter = values.second.toIntOrNull()
-            val before = values.first.toIntOrNull() ?: return
-            val after = expectedAfter ?: return
+            val before = values.first.toIntOrNull() ?: return false
+            val after = expectedAfter ?: return false
             val restored = widgetCounterValueAfterUndo(current, before, after, action.operation)
             counterPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("TRACK_")) {
