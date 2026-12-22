@@ -82,19 +82,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val density = context.resources.displayMetrics.density
             fun scaledPadding(dp: Int) = (dp * imageScale * density).toInt()
             views.setViewPadding(R.id.widget_root, scaledPadding(12), scaledPadding(12), scaledPadding(12), scaledPadding(12))
-            listOf(R.id.widget_card_current, R.id.widget_card_elapsed, R.id.widget_card_remaining, R.id.widget_card_next)
-                .forEach { views.setViewPadding(it, scaledPadding(10), scaledPadding(10), scaledPadding(10), scaledPadding(10)) }
-            val widgetTextSizes = mapOf(
-                R.id.widget_title to 15f,
-                R.id.widget_current to 16f,
-                R.id.widget_elapsed to 14f,
-                R.id.widget_remaining to 14f,
-                R.id.widget_next to 14f,
-                R.id.widget_label_current to 8f,
-                R.id.widget_label_elapsed to 8f,
-                R.id.widget_label_remaining to 8f,
-                R.id.widget_label_next to 8f,
-                R.id.widget_status to 9f
+                        val widgetTextSizes = mapOf(
+                R.id.widget_title to 19f,
+                R.id.widget_status to 11f
             )
             widgetTextSizes.forEach { (viewId, baseSize) ->
                 views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, baseSize * textScale * imageScale)
@@ -123,16 +113,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 else -> intArrayOf(Color.parseColor("#F5F9F7"), Color.WHITE, Color.parseColor("#087F68"), Color.parseColor("#71847E"))
             }
             views.setInt(R.id.widget_root, "setBackgroundColor", palette[0])
-            listOf(R.id.widget_card_current, R.id.widget_card_elapsed, R.id.widget_card_remaining, R.id.widget_card_next)
-                .forEach { views.setInt(it, "setBackgroundColor", palette[1]) }
             views.setTextColor(R.id.widget_title, palette[2])
             views.setTextColor(R.id.widget_status, palette[3])
             widgetTimeIds.forEach { views.setTextColor(it, palette[2]); views.setInt(it, "setBackgroundColor", palette[1]) }
             widgetSectionIds.forEach { views.setTextColor(it, palette[2]); views.setInt(it, "setBackgroundColor", palette[1]) }
-            listOf(R.id.widget_current, R.id.widget_elapsed, R.id.widget_remaining, R.id.widget_next)
-                .forEach { views.setTextColor(it, palette[2]) }
-            listOf(R.id.widget_label_current, R.id.widget_label_elapsed, R.id.widget_label_remaining, R.id.widget_label_next, R.id.widget_status)
-                .forEach { views.setTextColor(it, palette[3]) }
             val prefs = context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
             val hasLocation = prefs.contains("lat") && prefs.contains("lon")
             if (hasLocation) {
@@ -149,17 +133,17 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 if (state != null) {
                     val teheccudStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
                     val prayerTimes = mapOf(
-                        R.id.widget_time_imsak to "İMSAK\\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
-                        R.id.widget_time_sabah to "SABAH\\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
-                        R.id.widget_time_gunes to "GÜNEŞ\\n" + PrayerTimeEngine.formatClock(state.sunriseMillis),
-                        R.id.widget_time_israk to "İŞRAK\\nGüneş sonrası",
-                        R.id.widget_time_oglen to "ÖĞLEN\\n" + PrayerTimeEngine.formatClock(state.dhuhrMillis),
-                        R.id.widget_time_ikindi to "İKİNDİ\\n" + PrayerTimeEngine.formatClock(state.asrMillis),
-                        R.id.widget_time_aksam to "AKŞAM\\n" + PrayerTimeEngine.formatClock(state.maghribMillis),
-                        R.id.widget_time_evvabin to "EVVABİN\\nAkşam sonrası",
-                        R.id.widget_time_yatsi to "YATSI\\n" + PrayerTimeEngine.formatClock(state.ishaMillis),
-                        R.id.widget_time_vitr to "VİTR\\nYatsı sonrası",
-                        R.id.widget_time_teheccud to "TEHECCÜD\\n" + PrayerTimeEngine.formatClock(teheccudStart)
+                        R.id.widget_time_imsak to "İMSAK\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
+                        R.id.widget_time_sabah to "SABAH\n" + PrayerTimeEngine.formatClock(state.fajrMillis),
+                        R.id.widget_time_gunes to "GÜNEŞ\n" + PrayerTimeEngine.formatClock(state.sunriseMillis),
+                        R.id.widget_time_israk to "İŞRAK\nGüneş sonrası",
+                        R.id.widget_time_oglen to "ÖĞLEN\n" + PrayerTimeEngine.formatClock(state.dhuhrMillis),
+                        R.id.widget_time_ikindi to "İKİNDİ\n" + PrayerTimeEngine.formatClock(state.asrMillis),
+                        R.id.widget_time_aksam to "AKŞAM\n" + PrayerTimeEngine.formatClock(state.maghribMillis),
+                        R.id.widget_time_evvabin to "EVVABİN\nAkşam sonrası",
+                        R.id.widget_time_yatsi to "YATSI\n" + PrayerTimeEngine.formatClock(state.ishaMillis),
+                        R.id.widget_time_vitr to "VİTR\nYatsı sonrası",
+                        R.id.widget_time_teheccud to "TEHECCÜD\n" + PrayerTimeEngine.formatClock(teheccudStart)
                     )
                     prayerTimes.forEach { (viewId, value) -> views.setTextViewText(viewId, value) }
                     views.setTextViewText(
@@ -210,17 +194,17 @@ class PrayerWidgetProvider : AppWidgetProvider() {
 
         private fun setNoLocation(views: RemoteViews) {
             val placeholders = mapOf(
-                R.id.widget_time_imsak to "İMSAK\\n--:--",
-                R.id.widget_time_sabah to "SABAH\\n--:--",
-                R.id.widget_time_gunes to "GÜNEŞ\\n--:--",
-                R.id.widget_time_israk to "İŞRAK\\nGüneş sonrası",
-                R.id.widget_time_oglen to "ÖĞLEN\\n--:--",
-                R.id.widget_time_ikindi to "İKİNDİ\\n--:--",
-                R.id.widget_time_aksam to "AKŞAM\\n--:--",
-                R.id.widget_time_evvabin to "EVVABİN\\nAkşam sonrası",
-                R.id.widget_time_yatsi to "YATSI\\n--:--",
-                R.id.widget_time_vitr to "VİTR\\nYatsı sonrası",
-                R.id.widget_time_teheccud to "TEHECCÜD\\n--:--"
+                R.id.widget_time_imsak to "İMSAK\n--:--",
+                R.id.widget_time_sabah to "SABAH\n--:--",
+                R.id.widget_time_gunes to "GÜNEŞ\n--:--",
+                R.id.widget_time_israk to "İŞRAK\nGüneş sonrası",
+                R.id.widget_time_oglen to "ÖĞLEN\n--:--",
+                R.id.widget_time_ikindi to "İKİNDİ\n--:--",
+                R.id.widget_time_aksam to "AKŞAM\n--:--",
+                R.id.widget_time_evvabin to "EVVABİN\nAkşam sonrası",
+                R.id.widget_time_yatsi to "YATSI\n--:--",
+                R.id.widget_time_vitr to "VİTR\nYatsı sonrası",
+                R.id.widget_time_teheccud to "TEHECCÜD\n--:--"
             )
             placeholders.forEach { (viewId, value) -> views.setTextViewText(viewId, value) }
             views.setTextViewText(R.id.widget_status, "Vakitleri göstermek için uygulamayı açıp konum izni ver.")
