@@ -25,6 +25,8 @@
         android:textColor="#173B35"
         android:textStyle="bold"
         android:textSize="22sp"
+        android:maxLines="1"
+        android:ellipsize="end"
         android:paddingTop="5dp" />
     <TextView
         android:id="@+id/allah_widget_count"
@@ -35,6 +37,8 @@
         android:textColor="#087F68"
         android:textStyle="bold"
         android:textSize="19sp"
+        android:maxLines="1"
+        android:ellipsize="end"
         android:padding="5dp" />
     <LinearLayout
         android:id="@+id/allah_widget_controls"
