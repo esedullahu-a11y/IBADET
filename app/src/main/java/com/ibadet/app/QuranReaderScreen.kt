@@ -1,0 +1,262 @@
+package com.ibadet.app
+
+import android.content.Context
+import android.util.Xml
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.xmlpull.v1.XmlPullParser
+import java.io.InputStream
+
+private data class QuranSuraInfo(
+    val index: Int,
+    val ayas: Int,
+    val start: Int,
+    val arabicName: String,
+    val latinName: String,
+    val revelation: String
+)
+
+private data class QuranMarker(val index: Int, val globalStart: Int)
+
+private data class QuranOfflineData(
+    val verses: List<String>,
+    val suras: List<QuranSuraInfo>,
+    val pages: List<QuranMarker>,
+    val juzs: List<QuranMarker>
+)
+
+private fun readQuranData(context: Context): QuranOfflineData {
+    val verses = context.assets.open("quran-uthmani.txt").bufferedReader(Charsets.UTF_8)
+        .useLines { sequence -> sequence.filter { it.isNotBlank() && !it.trimStart().startsWith("#") }.toList() }
+    val suras = mutableListOf<QuranSuraInfo>()
+    val pages = mutableListOf<QuranMarker>()
+    val juzs = mutableListOf<QuranMarker>()
+    val parser = Xml.newPullParser()
+    context.assets.open("quran-data.xml").use { parser.setInput(it, "UTF-8") }
+    var event = parser.eventType
+    while (event != XmlPullParser.END_DOCUMENT) {
+        if (event == XmlPullParser.START_TAG) {
+            when (parser.name) {
+                "sura" -> {
+                    suras.add(
+                        QuranSuraInfo(
+                            index = parser.getAttributeValue(null, "index").toInt(),
+                            ayas = parser.getAttributeValue(null, "ayas").toInt(),
+                            start = parser.getAttributeValue(null, "start").toInt(),
+                            arabicName = parser.getAttributeValue(null, "name") ?: "",
+                            latinName = parser.getAttributeValue(null, "tname") ?: "",
+                            revelation = parser.getAttributeValue(null, "type") ?: ""
+                        )
+                    )
+                }
+                "page" -> {
+                    val sura = parser.getAttributeValue(null, "sura").toInt()
+                    val aya = parser.getAttributeValue(null, "aya").toInt()
+                    pages.add(QuranMarker(parser.getAttributeValue(null, "index").toInt(), suras.first { it.index == sura }.start + aya - 1))
+                }
+                "juz" -> {
+                    val sura = parser.getAttributeValue(null, "sura").toInt()
+                    val aya = parser.getAttributeValue(null, "aya").toInt()
+                    juzs.add(QuranMarker(parser.getAttributeValue(null, "index").toInt(), suras.first { it.index == sura }.start + aya - 1))
+                }
+            }
+        }
+        event = parser.next()
+    }
+    require(verses.size == 6236 && suras.size == 114 && pages.size == 604 && juzs.size == 30)
+    return QuranOfflineData(verses, suras, pages, juzs)
+}
+
+@Composable
+fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
+    val data = remember(context) { runCatching { readQuranData(context) }.getOrNull() }
+    val prefs = remember { context.getSharedPreferences("ibadet_quran", Context.MODE_PRIVATE) }
+    var mode by remember { mutableStateOf("Sureler") }
+    var selectedIndex by remember { mutableIntStateOf(0) }
+
+    val lastLocation = remember {
+        prefs.getString("last_location", "Sayfa:1") ?: "Sayfa:1"
+    }
+
+    fun openLast() {
+        mode = lastLocation.substringBefore(":")
+        selectedIndex = lastLocation.substringAfter(":", "1").toIntOrNull() ?: 1
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
+                modifier = Modifier.clickable(onClick = { if (selectedIndex > 0) selectedIndex = 0 else onBack() }.let { it }).padding(end = 12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("KUR’AN-I KERİM", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Çevrimdışı Uthmani mushaf", color = featureMuted, fontSize = 11.sp)
+            }
+            TextButton(onClick = { openLast() }) { Text("Kaldığım yer") }
+        }
+
+        if (data == null) {
+            Text("Kur’an metni açılamadı. Uygulama dosyalarının eksiksiz yüklendiğini kontrol et.", modifier = Modifier.padding(18.dp), color = featureMuted)
+        } else if (selectedIndex == 0) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("Sureler", "Sayfalar", "Cüzler").forEach { tab ->
+                    FilterChip(
+                        selected = mode == tab,
+                        onClick = { mode = tab },
+                        label = { Text(tab) }
+                    )
+                }
+            }
+            Text(
+                "114 sure • 6.236 ayet • 604 sayfa • 30 cüz",
+                color = featureMuted, fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+            )
+            when (mode) {
+                "Sureler" -> LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(data.suras, key = { it.index }) { sura ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedIndex = sura.index
+                                prefs.edit().putString("last_location", "Sureler:${sura.index}").apply()
+                            },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(sura.index.toString(), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(sura.latinName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                                    Text("${sura.ayas} ayet • ${if (sura.revelation == "Meccan") "Mekkî" else "Medenî"}", color = featureMuted, fontSize = 11.sp)
+                                }
+                                Text(sura.arabicName, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
+                            }
+                        }
+                    }
+                }
+                "Sayfalar" -> LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(data.pages, key = { it.index }) { page ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedIndex = page.index
+                                prefs.edit().putString("last_location", "Sayfalar:${page.index}").apply()
+                            },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Text("Mushaf sayfası ${page.index}", modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+                else -> LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(data.juzs, key = { it.index }) { juz ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedIndex = juz.index
+                                prefs.edit().putString("last_location", "Cüzler:${juz.index}").apply()
+                            },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Text("${juz.index}. Cüz", modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
+        } else {
+            val range = when (mode) {
+                "Sureler" -> {
+                    val sura = data.suras.getOrNull(selectedIndex - 1)
+                    if (sura == null) 0..-1 else sura.start until (sura.start + sura.ayas)
+                }
+                "Sayfalar" -> {
+                    val marker = data.pages.getOrNull(selectedIndex - 1)
+                    if (marker == null) 0..-1 else {
+                        val end = data.pages.getOrNull(selectedIndex)?.globalStart ?: data.verses.size
+                        marker.globalStart until end
+                    }
+                }
+                else -> {
+                    val marker = data.juzs.getOrNull(selectedIndex - 1)
+                    if (marker == null) 0..-1 else {
+                        val end = data.juzs.getOrNull(selectedIndex)?.globalStart ?: data.verses.size
+                        marker.globalStart until end
+                    }
+                }
+            }
+            val title = when (mode) {
+                "Sureler" -> data.suras.getOrNull(selectedIndex - 1)?.latinName ?: "Sure"
+                "Sayfalar" -> "Mushaf sayfası $selectedIndex"
+                else -> "$selectedIndex. Cüz"
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { selectedIndex = 0 }) { Text("Listeye dön") }
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                items(range.toList()) { globalIndex ->
+                    val sura = data.suras.lastOrNull { it.start <= globalIndex }
+                    val ayahNumber = if (sura != null) globalIndex - sura.start + 1 else 0
+                    Column(Modifier.fillMaxWidth()) {
+                        if (mode != "Sureler") {
+                            Text("${sura?.latinName ?: ""} • Ayet $ayahNumber", color = featureMuted, fontSize = 10.sp)
+                        } else {
+                            Text("﴿$ayahNumber﴾", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+                        }
+                        Text(
+                            data.verses.getOrElse(globalIndex) { "" },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 25.sp,
+                            lineHeight = 43.sp,
+                            textAlign = TextAlign.Right
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(onClick = { if (selectedIndex > 1) selectedIndex-- }) { Text("Önceki") }
+                Text("$selectedIndex", color = featureMuted)
+                Button(onClick = {
+                    val max = when (mode) { "Sureler" -> 114; "Sayfalar" -> 604; else -> 30 }
+                    if (selectedIndex < max) selectedIndex++
+                    prefs.edit().putString("last_location", "$mode:$selectedIndex").apply()
+                }) { Text("Sonraki") }
+            }
+        }
+
+        Text(
+            "Arapça metin: Tanzil Project, Uthmani 1.1 • Kaynak: tanzil.net • Metin değiştirilmeden kullanılmıştır.",
+            color = featureMuted, fontSize = 9.sp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            textAlign = TextAlign.Center
+        )
+    }
+}
