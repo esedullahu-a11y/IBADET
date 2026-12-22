@@ -92,7 +92,39 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) section else item)
             views.setTextViewText(R.id.allah_widget_count, widgetSummary(context, section, item, count))
             val pendingCount = WidgetActionStore.pending(context).size
-            views.setTextViewText(R.id.allah_widget_title, if (pendingCount > 0) "İBADET • $pendingCount ONAY BEKLİYOR" else "İBADET • $section")
+            val appearancePrefs = context.getSharedPreferences("ibadet_heading_appearance", Context.MODE_PRIVATE)
+            val appearanceMode = appearancePrefs.getString("mode_$section", "default") ?: "default"
+            val headingText = appearancePrefs.getString("text_$section", "").orEmpty()
+            val headingImage = appearancePrefs.getString("image_$section", null)
+            views.setViewVisibility(R.id.allah_widget_heading_image, android.view.View.GONE)
+            views.setViewVisibility(R.id.allah_widget_heading_text, android.view.View.GONE)
+            when (appearanceMode) {
+                "image" -> {
+                    val uri = headingImage?.let { android.net.Uri.parse(it) }
+                    if (uri != null) {
+                        views.setImageViewUri(R.id.allah_widget_heading_image, uri)
+                        views.setViewVisibility(R.id.allah_widget_heading_image, android.view.View.VISIBLE)
+                    } else {
+                        views.setTextViewText(R.id.allah_widget_heading_text, defaultHeadingSymbol(section))
+                        views.setViewVisibility(R.id.allah_widget_heading_text, android.view.View.VISIBLE)
+                    }
+                }
+                "text" -> {
+                    views.setTextViewText(R.id.allah_widget_heading_text, headingText.ifBlank { section.take(5).uppercase(java.util.Locale("tr", "TR")) })
+                    views.setViewVisibility(R.id.allah_widget_heading_text, android.view.View.VISIBLE)
+                }
+                else -> {
+                    views.setTextViewText(R.id.allah_widget_heading_text, defaultHeadingSymbol(section))
+                    views.setViewVisibility(R.id.allah_widget_heading_text, android.view.View.VISIBLE)
+                }
+            }
+            views.setTextViewText(R.id.allah_widget_title, section)
+            views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, (if (compact) 9f else 13f) * scale)
+            views.setTextViewTextSize(R.id.allah_widget_heading_text, TypedValue.COMPLEX_UNIT_SP, if (compact) 8f else 10f)
+            views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
+            if (pendingCount > 0) {
+                views.setTextViewText(R.id.allah_widget_count, "Onay bekleyen: $pendingCount • " + viewsTextSummary(context, section, item, count))
+            }
             val sectionOpen = Intent(context, MainActivity::class.java).apply {
                 putExtra(MainActivity.EXTRA_OPEN_SECTION, if (section == "Vakitler") null else section)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -109,6 +141,27 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.allah_widget_title, configurePending)
             manager.updateAppWidget(id, views)
         }
+
+        private fun defaultHeadingSymbol(section: String): String = when (section) {
+            "Namazlarım" -> "۞"
+            "Oruçlarım" -> "☾"
+            "Zikirlerim", "Farz Namazlarımın Tesbihatları" -> "ت"
+            "Hatimlerim" -> "۝"
+            "Kur’an-ı Kerim" -> "ق"
+            "Peygamberlerimiz" -> "✧"
+            "Allah" -> "ALLAH"
+            "Canlı Yayın" -> "▶"
+            "Notlarım" -> "✎"
+            "Geçmişlerim" -> "↶"
+            "Ramazanlarım" -> "☪"
+            "Takvimim" -> "▦"
+            "Ayarlarım" -> "⚙"
+            "Vakitler" -> "☀"
+            else -> "•"
+        }
+
+        private fun viewsTextSummary(context: Context, section: String, item: String, count: Int): String =
+            widgetSummary(context, section, item, count)
 
         private fun widgetSummary(context: Context, section: String, item: String, zikirCount: Int): String {
             val tracking = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
