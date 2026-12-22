@@ -64,15 +64,19 @@ Ana ekranda görülen bölümler:
 - `ProgressWidgetConfigureActivity.kt`: widget bölüm/içerik seçimi yapılandırma ekranı.
 
 ## Mevcut kod değişiklikleri ve CI
-- Son düzeltme commit'i: `5f10b49623b40910f2562e23a45543ba9baea91a`
-- Son commit mesajı: “Fix widget configure PendingIntent initialization”
-- Bu commit'te `AllahDhikrWidgetProvider.kt` içindeki `configurePending` değişkeninin tanımlanmadan kullanılmasına neden olan sıra hatası düzeltildi.
+- Son commit: `44defa8c340df0d4db7c12ebc4dcb0a6ef92ebb4`
+- Son commit mesajı: “Test Asma-ul-Husna widget selection coverage”
+- Widget yapılandırma, seçilen bölüm başlığını gösterme, küçük boyutta +/− kontrolleri, Kur’an'da son konum, son not ve Hicrî/miladî takvim özeti eklendi.
+- Allah bölümünde Esmâü'l-Hüsnâ isimleri seçilebilir; seçilen ismin zikir sayacı widget'tan onay kuyruğuna alınır ve uygulamada onaylanınca uygulanır.
+- Widget işlem deposu karar zamanlarını ve denetim kayıtlarını saklar. Ret, onay, geri alma ve yeniden değerlendirme olayları audit geçmişine eklenir.
+- Geri alma, sayaçta araya giren değişiklikleri ezmemek için önce son değeri karşılaştırır; gerekirse işlemin ters yönünü uygular.
+- Ana uygulama, bekleyen widget işlemi varsa ilgili bölümü seçerek onay ekranını öne getirir.
+- `WidgetActionStoreTest.kt` içinde onay/ret/geri alma/yeniden açma ve tüm Allah isimlerinin widget seçimine uygunluğu için Android testleri eklendi.
 - Önceki CI derlemelerinde iki ayrı hata görüldü:
   - `strings.xml` içinde `widget_allah_description` metninde geçersiz Unicode kaçış dizisi.
   - `AllahDhikrWidgetProvider.kt` içinde `configurePending` tanımlama sırası.
-- Son düzeltmeden sonra GitHub Actions yeni çalıştırma oluşturdu:
-  https://github.com/esedullahu-a11y/IBADET/actions/runs/51121435067
-- Bu çalıştırmanın son bilinen durumu “queued” idi. Yeni sohbette önce GitHub Actions durumunu ve ana dalın son commit'ini kontrol et; sonucu doğrulamadan başarılı/başarısız deme.
+- En son kod test çalıştırması: https://github.com/esedullahu-a11y/IBADET/actions/runs/51123663478 (Esmâ widget desteği öncesi; sonradan yeni commit ile iptal edildi).
+- En güncel test çalıştırması, yeni test commit'i `44defa8c340df0d4db7c12ebc4dcb0a6ef92ebb4` için push sonrası tetiklenmelidir. Yeni sohbette önce Actions ve main dalını kontrol et; sonucu doğrulamadan başarılı/başarısız deme.
 - Önceki başarılı test/artefakt çalıştırmaları eski kod içindi; yeni genel widget'ın tamamlandığının kanıtı değildir.
 - Henüz genel widget gereksinimlerinin tamamı bitmiş veya gerçek cihazda doğrulanmış değildir. Kullanıcıya tamamlandı diye sunma.
 
