@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +43,7 @@ private val featureMuted = Color(0xFF71847E)
 fun FeatureSectionScreen(
     context: Context,
     title: String,
+    initialItem: String? = null,
     onBack: () -> Unit,
     onDataChanged: () -> Unit = {}
 ) {
@@ -112,7 +114,13 @@ fun FeatureSectionScreen(
             voiceRecognizer = null
         }
     }
-    var expandedName by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(title, initialItem, dhikrNames) {
+        if (title == "Zikirlerim" && !initialItem.isNullOrBlank()) {
+            val itemIndex = dhikrNames.indexOf(initialItem)
+            if (itemIndex >= 0) listState.animateScrollToItem(2 + itemIndex)
+        }
+    }
     var editingNoteId by remember { mutableStateOf<String?>(null) }
     var editingEvent by remember { mutableStateOf<String?>(null) }
     var noteSearch by remember { mutableStateOf("") }
@@ -170,6 +178,7 @@ fun FeatureSectionScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
