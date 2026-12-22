@@ -16,6 +16,28 @@ internal fun universalWidgetSizeFor(minWidthDp: Int, minHeightDp: Int): Universa
         tiny = minWidthDp < 85 || minHeightDp < 80
     )
 
+internal fun widgetOperationFor(section: String, action: String?): String? {
+    val operation = when (action) {
+        "com.ibadet.app.action.ALLAH_DHIKR_PLUS" -> when (section) {
+            "Zikirlerim", "Allah" -> "ZIKIR_PLUS"
+            "Farz Namazlarımın Tesbihatları" -> "COUNTER_PLUS"
+            "Namazlarım", "Hatimlerim", "Oruçlarım" -> "TRACK_PLUS"
+            else -> null
+        }
+        "com.ibadet.app.action.ALLAH_DHIKR_MINUS" -> when (section) {
+            "Zikirlerim", "Allah" -> "ZIKIR_MINUS"
+            "Farz Namazlarımın Tesbihatları" -> "COUNTER_MINUS"
+            "Namazlarım", "Hatimlerim", "Oruçlarım" -> "TRACK_MINUS"
+            else -> null
+        }
+        else -> null
+    }
+    return operation
+}
+
+internal fun widgetSectionOpenTarget(section: String): String? =
+    if (section == "Vakitler") null else section
+
 class AllahDhikrWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
@@ -23,20 +45,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
         val section = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_section", "Zikirlerim") ?: "Zikirlerim" else "Zikirlerim"
         val item = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_item", "Allah") ?: "Allah" else "Allah"
-        val operation = when (intent.action) {
-            ACTION_PLUS -> when (section) {
-                "Zikirlerim", "Allah" -> "ZIKIR_PLUS"
-                "Farz Namazlarımın Tesbihatları" -> "COUNTER_PLUS"
-                else -> "TRACK_PLUS"
-            }
-            ACTION_MINUS -> when (section) {
-                "Zikirlerim", "Allah" -> "ZIKIR_MINUS"
-                "Farz Namazlarımın Tesbihatları" -> "COUNTER_MINUS"
-                else -> "TRACK_MINUS"
-            }
-            else -> return
-        }
-        if (section !in setOf("Zikirlerim", "Allah", "Namazlarım", "Hatimlerim", "Oruçlarım", "Farz Namazlarımın Tesbihatları")) return
+        val operation = widgetOperationFor(section, intent.action) ?: return
         WidgetActionStore.enqueue(context, section, operation, item)
         val open = Intent(context, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
@@ -149,7 +158,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.allah_widget_count, "Onay bekleyen: $pendingCount • " + viewsTextSummary(context, section, item, count))
             }
             val sectionOpen = Intent(context, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_OPEN_SECTION, if (section == "Vakitler") null else section)
+                putExtra(MainActivity.EXTRA_OPEN_SECTION, widgetSectionOpenTarget(section))
                 putExtra(MainActivity.EXTRA_OPEN_ITEM, item)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
