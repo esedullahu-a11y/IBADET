@@ -5,30 +5,55 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 
 class PrayerNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prayer = intent.getStringExtra("prayer_name") ?: "Namaz"
+        ensureChannel(context, prayer)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "ibadet_prayer_times"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            manager.getNotificationChannel(channelId) == null
-        ) {
-            manager.createNotificationChannel(
-                NotificationChannel(channelId, "Namaz vakitleri", NotificationManager.IMPORTANCE_HIGH)
-            )
-        }
-        val notification = NotificationCompat.Builder(context, channelId)
+        val notification = NotificationCompat.Builder(context, channelId(prayer))
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("İBADET • $prayer vakti")
             .setContentText("$prayer vakti girdi.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
-        manager.notify(prayer.hashCode(), notification)
+        runCatching { manager.notify(prayer.hashCode(), notification) }
         PrayerWidgetProvider.refreshAll(context)
         PrayerAlarmScheduler.schedule(context)
+    }
+
+    companion object {
+        private fun channelId(prayer: String) = "ibadet_prayer_" + prayer.hashCode()
+
+        fun refreshChannel(context: Context, prayer: String) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.deleteNotificationChannel(channelId(prayer))
+            ensureChannel(context, prayer)
+        }
+
+        private fun ensureChannel(context: Context, prayer: String) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val id = channelId(prayer)
+            if (manager.getNotificationChannel(id) != null) return
+            val prefs = context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
+            val soundEnabled = prefs.getBoolean("sound_" + prayer, true)
+            val vibrationEnabled = prefs.getBoolean("vibration_" + prayer, true)
+            val channel = NotificationChannel(id, "$prayer vakti", NotificationManager.IMPORTANCE_HIGH)
+            val audio = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            channel.setSound(if (soundEnabled) Settings.System.DEFAULT_NOTIFICATION_URI else null, audio)
+            channel.enableVibration(vibrationEnabled)
+            if (vibrationEnabled) channel.vibrationPattern = longArrayOf(0, 250, 150, 250)
+            manager.createNotificationChannel(channel)
+        }
     }
 }
