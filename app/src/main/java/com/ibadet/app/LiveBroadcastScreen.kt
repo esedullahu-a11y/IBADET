@@ -7,7 +7,14 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.media.MediaRecorder
+import android.graphics.Color
+import android.view.View
+import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,6 +52,7 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
     var recordingDisplayName by remember { mutableStateOf<String?>(null) }
     var isRecording by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Canlı yayın hazır.") }
+    var webViewGeneration by remember { mutableStateOf(0) }
     val mekkeUrl = "https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA"
     val medineUrl = "https://www.youtube.com/embed/live_stream?channel=UCROKYPep-UuODNwyipe6JMw"
     val accesses = if (city == "MEKKE") listOf(
@@ -179,20 +187,92 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
         }
         Card(shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AndroidView(
-                    modifier = Modifier.fillMaxWidth().height(220.dp).background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(12.dp)).testTag("live-broadcast-webview"),
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.mediaPlaybackRequiresUserGesture = false
-                            webChromeClient = WebChromeClient()
-                            webViewClient = WebViewClient()
-                            loadUrl(selectedUrl)
+                key(webViewGeneration) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth().height(240.dp)
+                            .background(androidx.compose.ui.graphics.Color.Black, RoundedCornerShape(12.dp))
+                            .testTag("live-broadcast-webview"),
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                setBackgroundColor(Color.BLACK)
+                                setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                                settings.apply {
+                                    javaScriptEnabled = true
+                                    domStorageEnabled = true
+                                    mediaPlaybackRequiresUserGesture = false
+                                    loadsImagesAutomatically = true
+                                    blockNetworkImage = false
+                                    cacheMode = WebSettings.LOAD_DEFAULT
+                                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                    safeBrowsingEnabled = true
+                                    allowFileAccess = false
+                                    allowContentAccess = true
+                                    javaScriptCanOpenWindowsAutomatically = false
+                                    setSupportMultipleWindows(false)
+                                }
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                webChromeClient = object : WebChromeClient() {
+                                    override fun onPermissionRequest(request: PermissionRequest) {
+                                        request.deny()
+                                    }
+                                }
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                        status = "Yayın sayfası yükleniyor…"
+                                    }
+
+                                    override fun onPageFinished(view: WebView?, url: String?) {
+                                        status = "Yayın sayfası yüklendi. Görüntü ve sesi başlatmak için oynat düğmesine dokun."
+                                    }
+
+                                    override fun onReceivedError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        error: WebResourceError?
+                                    ) {
+                                        if (request?.isForMainFrame == true) {
+                                            status = "Yayın sayfası yüklenemedi: ${error?.description ?: "Ağ hatası"}"
+                                        }
+                                    }
+
+                                    override fun onReceivedHttpError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        errorResponse: android.webkit.WebResourceResponse?
+                                    ) {
+                                        if (request?.isForMainFrame == true) {
+                                            status = "Yayın sunucusu HTTP ${errorResponse?.statusCode ?: "?"} yanıtı verdi."
+                                        }
+                                    }
+
+                                    override fun onRenderProcessGone(
+                                        view: WebView?,
+                                        detail: android.webkit.RenderProcessGoneDetail?
+                                    ): Boolean {
+                                        status = "Yayın oynatıcısı beklenmedik şekilde kapandı; yeniden açılıyor…"
+                                        webViewGeneration += 1
+                                        return true
+                                    }
+                                }
+                                loadUrl(selectedUrl)
+                            }
+                        },
+                        update = { view ->
+                            if (view.url != selectedUrl) {
+                                status = "Seçilen yayın açılıyor…"
+                                view.stopLoading()
+                                view.loadUrl(selectedUrl)
+                            }
+                        },
+                        onRelease = { view ->
+                            view.stopLoading()
+                            view.onPause()
+                            view.removeAllViews()
+                            view.destroy()
                         }
-                    },
-                    update = { view -> if (view.url != selectedUrl) view.loadUrl(selectedUrl) }
-                )
+                    )
+                }
                 Text("YAYIN SEÇİMİ", style = MaterialTheme.typography.titleSmall)
                 accesses.forEach { access ->
                     OutlinedButton(onClick = { selectedUrl = access.url }, modifier = Modifier.fillMaxWidth()) {
