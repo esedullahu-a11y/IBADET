@@ -238,8 +238,8 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     val nextValue = prayerState?.nextName ?: "—"
                     val cards = listOf(
                         "ŞU ANKİ VAKİT" to currentValue,
-                        "ŞU ANKİ VAKTİN GEÇEN SÜRESİ" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--"),
-                        "ŞU ANKİ VAKTİN KALAN SÜRESİ" to (prayerState?.let { PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--"),
+                        "ŞU ANKİ VAKTİN GEÇEN SÜRESİ" to (prayerState?.let { "${it.currentName}\\n${PrayerTimeEngine.formatDuration(it.elapsedMillis)}" } ?: "--:--:--"),
+                        "ŞU ANKİ VAKTİN KALAN SÜRESİ" to (prayerState?.let { "${it.currentName}\\n${PrayerTimeEngine.formatDuration(it.remainingMillis)}" } ?: "--:--:--"),
                         "SONRAKİ VAKTİN ZAMANI" to (prayerState?.let { "$nextValue  ${PrayerTimeEngine.formatClock(it.nextMillis)}" } ?: "—")
                     )
                     cards.forEach { (label, value) ->
