@@ -1,5 +1,6 @@
 package com.ibadet.app
 
+import android.content.pm.ApplicationInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -12,6 +13,11 @@ import org.junit.runner.RunWith
 class LocalBackupManagerTest {
     private val context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun privateAppDataIsNotIncludedInImplicitAndroidBackup() {
+        assertTrue(context.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP == 0)
+    }
 
     @Test
     fun backupIncludesHeadingAppearanceAndWidgetConfiguration() {
