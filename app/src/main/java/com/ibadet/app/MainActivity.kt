@@ -521,7 +521,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, onBack: () -> Unit) {
+private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onBack: () -> Unit) {
     val appPreferences = remember {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
     }
@@ -601,6 +601,25 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
                 Text("Ayarlarım", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
+        }
+        item {
+            Text("YAZI BOYUTU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Küçükten büyüğe: ${(textScale * 100).toInt()}% • Tüm sekmelere uygulanır.", color = Muted, fontSize = 12.sp)
+            Slider(value = textScale, onValueChange = onTextScaleChange, valueRange = 0.8f..1.5f, steps = 13)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("A− Küçük", color = Muted, fontSize = 11.sp)
+                Text("A+ Büyük", color = Muted, fontSize = 11.sp)
+            }
+        }
+        item {
+            Text("GÖRÜNÜM / GÖRSEL YAKINLAŞTIRMA", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Ekran öğeleri ve görseller: ${(imageScale * 100).toInt()}% • Tüm sekmelere uygulanır.", color = Muted, fontSize = 12.sp)
+            Slider(value = imageScale, onValueChange = onImageScaleChange, valueRange = 0.85f..1.3f, steps = 8)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Uzaklaştır", color = Muted, fontSize = 11.sp)
+                Text("Yakınlaştır", color = Muted, fontSize = 11.sp)
+            }
+            Text("Bu iki ayar ana ekran widget'ının yazı ve iç boşluk ölçeğine de uygulanır.", color = Muted, fontSize = 10.sp)
         }
         item {
             Text("UYGULAMA TEMASI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
