@@ -1338,77 +1338,61 @@ private fun WidgetApprovalScreen(
     onReopen: (PendingWidgetAction) -> Unit,
     onBack: () -> Unit
 ) {
-    Column(
-        Modifier.fillMaxSize().padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    var selectedHistoryTab by remember { mutableStateOf(if (pending.isNotEmpty()) 3 else 0) }
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp))
-            Text(if (pending.isNotEmpty()) "WIDGET İŞLEM ONAYI" else "WIDGET İŞLEM GEÇMİŞİ", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("WIDGET İŞLEM GEÇMİŞİ", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
-        Text(if (pending.isNotEmpty()) "Widget üzerinden gelen işlemler ana kayda uygulanmadan önce onayını bekliyor." else "Onayladığın ve reddettiğin işlemler burada saklanır.", color = Muted, fontSize = 13.sp)
-        if (pending.isEmpty()) Text("Bekleyen işlem yok.", color = Muted, fontSize = 12.sp)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-            items(pending.size) { index ->
-                val action = pending[index]
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(action.section, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text(
-                            (if (action.operation.endsWith("_PLUS")) "+1 artır" else if (action.operation.endsWith("_MINUS")) "−1 azalt" else action.operation) +
-                                (if (action.item.isNotBlank()) " • ${action.item}" else ""),
-                            color = Muted,
-                            fontSize = 12.sp
-                        )
-                        Text(java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.createdAt)), color = Muted, fontSize = 10.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onApprove(action) }, modifier = Modifier.weight(1f)) { Text("Onayla") }
-                            OutlinedButton(onClick = { onReject(action) }, modifier = Modifier.weight(1f)) { Text("Reddet") }
+        Text(
+            when (selectedHistoryTab) {
+                3 -> "Henüz karar vermediğin widget işlemleri burada bekler."
+                0 -> "Onayladığın ve geri aldığın işlemler."
+                1 -> "Reddettiğin işlemler."
+                else -> "Tüm widget işlemlerinin ayrıntılı kaydı."
+            },
+            color = Muted, fontSize = 13.sp
+        )
+        TabRow(selectedTabIndex = selectedHistoryTab) {
+            Tab(selected = selectedHistoryTab == 0, onClick = { selectedHistoryTab = 0 }, text = { Text("KABUL EDİLENLER", fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1) })
+            Tab(selected = selectedHistoryTab == 1, onClick = { selectedHistoryTab = 1 }, text = { Text("REDDEDİLENLER", fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1) })
+            Tab(selected = selectedHistoryTab == 2, onClick = { selectedHistoryTab = 2 }, text = { Text("İŞLEM DETAYLARI", fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1) })
+            Tab(selected = selectedHistoryTab == 3, onClick = { selectedHistoryTab = 3 }, text = { Text("BEKLEYENLER", fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1) })
+        }
+        if (selectedHistoryTab == 3) {
+            if (pending.isEmpty()) Text("Bekleyen işlem yok.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
+                items(pending, key = { it.id }) { action ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(action.section, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                            Text((if (action.operation.endsWith("_PLUS")) "+1 artır" else if (action.operation.endsWith("_MINUS")) "−1 azalt" else action.operation) + (if (action.item.isNotBlank()) " • ${action.item}" else ""), color = Muted, fontSize = 12.sp)
+                            Text(java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.createdAt)), color = Muted, fontSize = 10.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onApprove(action) }, modifier = Modifier.weight(1f)) { Text("Onayla") }
+                                OutlinedButton(onClick = { onReject(action) }, modifier = Modifier.weight(1f)) { Text("Reddet") }
+                            }
                         }
                     }
                 }
             }
-        }
-        var selectedHistoryTab by remember { mutableStateOf(0) }
-        TabRow(selectedTabIndex = selectedHistoryTab) {
-            Tab(
-                selected = selectedHistoryTab == 0,
-                onClick = { selectedHistoryTab = 0 },
-                text = { Text("KABUL EDİLENLER", fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1) }
-            )
-            Tab(
-                selected = selectedHistoryTab == 1,
-                onClick = { selectedHistoryTab = 1 },
-                text = { Text("KABUL EDİLMEYENLER", fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1) }
-            )
-            Tab(
-                selected = selectedHistoryTab == 2,
-                onClick = { selectedHistoryTab = 2 },
-                text = { Text("İŞLEM DETAYLARI", fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1) }
-            )
-        }
-        val visibleHistory = when (selectedHistoryTab) {
-            0 -> history.filter { it.decision == "ONAYLANDI" || it.decision == "GERI_ALINDI" }.take(30)
-            1 -> history.filter { it.decision == "REDDEDILDI" }.take(30)
-            else -> history.take(100)
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(0.8f)) {
-            if (visibleHistory.isEmpty()) {
-                item {
-                    Text(
-                        when (selectedHistoryTab) {
-                            0 -> "Henüz kabul edilen işlem yok."
-                            1 -> "Henüz kabul edilmeyen işlem yok."
-                            else -> "Henüz işlem kaydı yok."
-                        },
-                        color = Muted,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
+        } else {
+            val visibleHistory = when (selectedHistoryTab) {
+                0 -> history.filter { it.decision == "ONAYLANDI" || it.decision == "GERI_ALINDI" }.take(30)
+                1 -> history.filter { it.decision == "REDDEDILDI" }.take(30)
+                else -> history.take(100)
             }
-            items(visibleHistory, key = { it.id }) { action ->
-                WidgetHistoryEntry(action, onUndo, onReopen, showFullDetails = selectedHistoryTab == 2)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                if (visibleHistory.isEmpty()) item {
+                    Text(when (selectedHistoryTab) {
+                        0 -> "Henüz kabul edilen işlem yok."
+                        1 -> "Henüz reddedilen işlem yok."
+                        else -> "Henüz işlem kaydı yok."
+                    }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                }
+                items(visibleHistory, key = { it.id }) { action ->
+                    WidgetHistoryEntry(action, onUndo, onReopen, showFullDetails = selectedHistoryTab == 2)
+                }
             }
         }
     }
