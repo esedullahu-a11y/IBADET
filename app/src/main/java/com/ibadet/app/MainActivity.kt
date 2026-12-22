@@ -809,7 +809,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
-    val prayerNames = PrayerAlarmScheduler.prayerNames()
+    val prayerNames = PrayerScheduleOrder.load(context)
     var displayOrder by remember { mutableStateOf(PrayerScheduleOrder.load(context)) }
     var enabledPrayers by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
@@ -1068,38 +1068,43 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$prayer bildirimi", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                        Switch(
-                            checked = enabledPrayers[prayer] == true,
-                            onCheckedChange = { checked ->
-                                enabledPrayers = enabledPrayers + (prayer to checked)
-                                notificationPrefs.edit().putBoolean("enabled_" + prayer, checked).apply()
-                                PrayerAlarmScheduler.schedule(context)
-                            }
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Ses", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp)
-                        Switch(
-                            checked = soundEnabled[prayer] == true,
-                            onCheckedChange = { checked ->
-                                soundEnabled = soundEnabled + (prayer to checked)
-                                notificationPrefs.edit().putBoolean("sound_" + prayer, checked).apply()
-                                PrayerNotificationReceiver.refreshChannel(context, prayer)
-                            }
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Titreşim", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp)
-                        Switch(
-                            checked = vibrationEnabled[prayer] == true,
-                            onCheckedChange = { checked ->
-                                vibrationEnabled = vibrationEnabled + (prayer to checked)
-                                notificationPrefs.edit().putBoolean("vibration_" + prayer, checked).apply()
-                                PrayerNotificationReceiver.refreshChannel(context, prayer)
-                            }
-                        )
+                    if (prayer == "KABİR NUR") {
+                        Text("KABİR NUR", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text("Uyumadan önce kılınır. Sabit vakti olmadığı için saatli bildirim kurulmaz.", color = Muted, fontSize = 12.sp)
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("$prayer bildirimi", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                            Switch(
+                                checked = enabledPrayers[prayer] == true,
+                                onCheckedChange = { checked ->
+                                    enabledPrayers = enabledPrayers + (prayer to checked)
+                                    notificationPrefs.edit().putBoolean("enabled_" + prayer, checked).apply()
+                                    PrayerAlarmScheduler.schedule(context)
+                                }
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Ses", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp)
+                            Switch(
+                                checked = soundEnabled[prayer] == true,
+                                onCheckedChange = { checked ->
+                                    soundEnabled = soundEnabled + (prayer to checked)
+                                    notificationPrefs.edit().putBoolean("sound_" + prayer, checked).apply()
+                                    PrayerNotificationReceiver.refreshChannel(context, prayer)
+                                }
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Titreşim", modifier = Modifier.weight(1f), color = Muted, fontSize = 12.sp)
+                            Switch(
+                                checked = vibrationEnabled[prayer] == true,
+                                onCheckedChange = { checked ->
+                                    vibrationEnabled = vibrationEnabled + (prayer to checked)
+                                    notificationPrefs.edit().putBoolean("vibration_" + prayer, checked).apply()
+                                    PrayerNotificationReceiver.refreshChannel(context, prayer)
+                                }
+                            )
+                        }
                     }
                 }
             }
