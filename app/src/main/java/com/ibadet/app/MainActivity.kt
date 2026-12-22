@@ -176,6 +176,16 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             AllahDhikrWidgetProvider.refreshAll(context)
             return
         }
+        if (action.operation == "COUNTER_PLUS" || action.operation == "COUNTER_MINUS") {
+            val counterPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
+            val key = "counter_" + action.item
+            val before = counterPrefs.getInt(key, 0)
+            val after = if (action.operation == "COUNTER_PLUS") before + 1 else (before - 1).coerceAtLeast(0)
+            counterPrefs.edit().putInt(key, after).apply()
+            WidgetActionStore.markApplied(context, action.id, before.toString(), after.toString(), key)
+            AllahDhikrWidgetProvider.refreshAll(context)
+            return
+        }
         if (action.operation == "TRACK_PLUS" || action.operation == "TRACK_MINUS") {
             val sectionKey = when (action.section) {
                 "Namazlarım" -> if (action.item == "Genel" || action.item.isBlank()) "Namazlarım" else "Namazlarım • ${action.item}"
@@ -217,7 +227,16 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         val values = WidgetActionStore.rollback(context, action.id) ?: return
         if (action.operation.startsWith("ZIKIR_")) {
             val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
-            zikirPrefs.edit().putInt("dhikr_" + action.item, values.first.toIntOrNull() ?: 0).apply()
+            val key = "dhikr_" + action.item
+            val current = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
+            val restored = if (action.operation == "ZIKIR_PLUS") (current - 1).coerceAtLeast(0) else current + 1
+            zikirPrefs.edit().putInt(key, restored).apply()
+        } else if (action.operation.startsWith("COUNTER_")) {
+            val counterPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
+            val key = "counter_" + action.item
+            val current = counterPrefs.getInt(key, 0)
+            val restored = if (action.operation == "COUNTER_PLUS") (current - 1).coerceAtLeast(0) else current + 1
+            counterPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("TRACK_")) {
             val recordKey = WidgetActionStore.recordKey(context, action.id)
             if (recordKey.isNotBlank()) {
@@ -1153,7 +1172,7 @@ private fun WidgetApprovalScreen(
                     Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(action.section, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text(
-                            (if (action.operation == "ZIKIR_PLUS") "+1 artır" else if (action.operation == "ZIKIR_MINUS") "−1 azalt" else action.operation) +
+                            (if (action.operation.endsWith("_PLUS")) "+1 artır" else if (action.operation.endsWith("_MINUS")) "−1 azalt" else action.operation) +
                                 (if (action.item.isNotBlank()) " • ${action.item}" else ""),
                             color = Muted,
                             fontSize = 12.sp
