@@ -14,7 +14,8 @@ data class PendingWidgetAction(
     val item: String,
     val createdAt: Long,
     val decision: String = "BEKLIYOR",
-    val decisionAt: Long = 0L
+    val decisionAt: Long = 0L,
+    val applied: Boolean = false
 )
 
 data class WidgetActionDecision(
@@ -71,7 +72,8 @@ object WidgetActionStore {
             item = p.getString("action_${id}_item", "") ?: "",
             createdAt = p.getLong("action_${id}_created", 0L),
             decision = p.getString("action_${id}_decision", "BEKLIYOR") ?: "BEKLIYOR",
-            decisionAt = p.getLong("action_${id}_decision_at", 0L)
+            decisionAt = p.getLong("action_${id}_decision_at", 0L),
+            applied = p.getBoolean("action_${id}_applied", false)
         )
     }
 
