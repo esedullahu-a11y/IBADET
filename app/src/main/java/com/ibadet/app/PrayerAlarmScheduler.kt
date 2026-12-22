@@ -16,7 +16,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object PrayerAlarmScheduler {
-    private val prayers = listOf("İmsak", "Sabah", "Güneş", "İşrak", "Öğlen", "İkindi", "Akşam", "Evvabin", "Yatsı", "Vitir", "Teheccüd")
+    fun prayerNames(): List<String> = PrayerScheduleOrder.defaultOrder
 
     @OptIn(kotlin.time.ExperimentalTime::class)
     fun schedule(context: Context) {
@@ -29,35 +29,48 @@ object PrayerAlarmScheduler {
         val zone = ZoneId.systemDefault()
         val today = java.time.Instant.now().atZone(zone).toLocalDate()
         val coordinates = Coordinates(latitude, longitude)
-        val madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("madhab", "HANAFI") == "SHAFI") Madhab.SHAFI else Madhab.HANAFI
+        val madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+                .getString("madhab", "HANAFI") == "SHAFI") Madhab.SHAFI else Madhab.HANAFI
         val parameters = CalculationMethod.TURKEY.parameters.copy(madhab = madhab)
 
         for (offset in 0..1) {
             val date = today.plusDays(offset.toLong())
             val components = DateComponents(date.year, date.monthValue, date.dayOfMonth)
             val times = PrayerTimes(coordinates, components, parameters)
-            val nextDate = date.plusDays(1)
-            val nextComponents = DateComponents(nextDate.year, nextDate.monthValue, nextDate.dayOfMonth)
-            val nextFajr = PrayerTimes(coordinates, nextComponents, parameters).fajr.toEpochMilliseconds()
+            val tomorrow = date.plusDays(1)
+            val tomorrowTimes = PrayerTimes(
+                coordinates,
+                DateComponents(tomorrow.year, tomorrow.monthValue, tomorrow.dayOfMonth),
+                parameters
+            )
             val fajr = times.fajr.toEpochMilliseconds()
             val sunrise = times.sunrise.toEpochMilliseconds()
             val dhuhr = times.dhuhr.toEpochMilliseconds()
             val asr = times.asr.toEpochMilliseconds()
             val maghrib = times.maghrib.toEpochMilliseconds()
             val isha = times.isha.toEpochMilliseconds()
-            val teheccud = maghrib + ((nextFajr - maghrib) * 2L / 3L)
+            val tomorrowFajr = tomorrowTimes.fajr.toEpochMilliseconds()
+            val nightThirdStart = maghrib + ((tomorrowFajr - maghrib) * 2L / 3L)
+
+            // KABİR NUR sabit bir astronomik vakit değildir; uyumadan önce kılınır.
+            // Bu nedenle listede gösterilir ancak otomatik saatli alarm kurulmaz.
             val events = listOf(
-                "İmsak" to fajr,
-                "Sabah" to fajr,
-                "Güneş" to sunrise,
-                "İşrak" to (sunrise + 20L * 60_000L),
-                "Öğlen" to dhuhr,
-                "İkindi" to asr,
-                "Akşam" to maghrib,
-                "Evvabin" to (maghrib + 10L * 60_000L),
-                "Yatsı" to isha,
-                "Vitir" to (isha + 10L * 60_000L),
-                "Teheccüd" to teheccud
+                "İMSAK" to fajr,
+                "SABAH" to fajr,
+                "GÜNEŞ KERAHATİ" to sunrise,
+                "İŞRAK" to (sunrise + 20L * 60_000L),
+                "ÖĞLEN ÖNCESİ KERAHATİ" to (dhuhr - 60L * 60_000L),
+                "ÖĞLEN" to dhuhr,
+                "İKİNDİ" to asr,
+                "AKŞAM ÖNCESİ KERAHATİ" to (maghrib - 60L * 60_000L),
+                "AKŞAM" to maghrib,
+                "EVVABİN" to (maghrib + 10L * 60_000L),
+                "YATSI" to isha,
+                "VİTİR" to (isha + 10L * 60_000L),
+                "TEHECCÜD" to nightThirdStart,
+                "SEHER" to nightThirdStart,
+                "SAHUR" to fajr,
+                "İFTAR" to maghrib
             )
             events.forEach { (name, time) ->
                 val leadMinutes = prefs.getInt("lead_minutes", 0)
@@ -65,9 +78,8 @@ object PrayerAlarmScheduler {
                 val intent = Intent(context, PrayerNotificationReceiver::class.java)
                     .putExtra("prayer_name", name)
                     .putExtra("lead_minutes", leadMinutes)
-                val requestCode = eventRequestCode(name, date)
                 val pending = PendingIntent.getBroadcast(
-                    context, requestCode, intent,
+                    context, eventRequestCode(name, date), intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 if (prefs.getBoolean("enabled_" + name, true) && triggerTime > System.currentTimeMillis()) {
@@ -75,7 +87,6 @@ object PrayerAlarmScheduler {
                         try {
                             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
                         } catch (_: SecurityException) {
-                            // Permission can be revoked between the capability check and scheduling.
                             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
                         }
                     } else {
@@ -91,6 +102,4 @@ object PrayerAlarmScheduler {
 
     internal fun eventRequestCode(prayerName: String, date: LocalDate): Int =
         prayerName.hashCode() * 31 + date.toEpochDay().toInt()
-
-    fun prayerNames(): List<String> = prayers
 }
