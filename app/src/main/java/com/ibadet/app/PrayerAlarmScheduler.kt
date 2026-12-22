@@ -16,7 +16,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object PrayerAlarmScheduler {
-    private val prayers = listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
+    private val prayers = listOf("Güneş", "Sabah", "İşrak", "Öğlen", "İkindi", "Akşam", "Evvabin", "Yatsı", "Vitir", "Teheccüd")
 
     @OptIn(kotlin.time.ExperimentalTime::class)
     fun schedule(context: Context) {
@@ -36,12 +36,27 @@ object PrayerAlarmScheduler {
             val date = today.plusDays(offset.toLong())
             val components = DateComponents(date.year, date.monthValue, date.dayOfMonth)
             val times = PrayerTimes(coordinates, components, parameters)
+            val nextDate = date.plusDays(1)
+            val nextComponents = DateComponents(nextDate.year, nextDate.monthValue, nextDate.dayOfMonth)
+            val nextFajr = PrayerTimes(coordinates, nextComponents, parameters).fajr.toEpochMilliseconds()
+            val fajr = times.fajr.toEpochMilliseconds()
+            val sunrise = times.sunrise.toEpochMilliseconds()
+            val dhuhr = times.dhuhr.toEpochMilliseconds()
+            val asr = times.asr.toEpochMilliseconds()
+            val maghrib = times.maghrib.toEpochMilliseconds()
+            val isha = times.isha.toEpochMilliseconds()
+            val teheccud = maghrib + ((nextFajr - maghrib) * 2L / 3L)
             val events = listOf(
-                "Sabah" to times.fajr.toEpochMilliseconds(),
-                "Öğlen" to times.dhuhr.toEpochMilliseconds(),
-                "İkindi" to times.asr.toEpochMilliseconds(),
-                "Akşam" to times.maghrib.toEpochMilliseconds(),
-                "Yatsı" to times.isha.toEpochMilliseconds()
+                "Güneş" to sunrise,
+                "Sabah" to fajr,
+                "İşrak" to (sunrise + 20L * 60_000L),
+                "Öğlen" to dhuhr,
+                "İkindi" to asr,
+                "Akşam" to maghrib,
+                "Evvabin" to (maghrib + 10L * 60_000L),
+                "Yatsı" to isha,
+                "Vitir" to (isha + 10L * 60_000L),
+                "Teheccüd" to teheccud
             )
             events.forEach { (name, time) ->
                 val leadMinutes = prefs.getInt("lead_minutes", 0)
