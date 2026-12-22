@@ -5,6 +5,8 @@ import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.intent.Intents
@@ -82,7 +84,9 @@ class ProphetSourceClickTest {
 
     @Test
     fun everyProphetSourceButtonLaunchesItsExpectedUrl() {
-        compose.onNodeWithText("Peygamberlerimiz").performScrollTo().performClick()
+        compose.onNodeWithTag("home-sections-list")
+            .performScrollToNode(hasTestTag("section-Peygamberlerimiz"))
+        compose.onNodeWithTag("section-Peygamberlerimiz").performClick()
 
         val expandedProfiles = mutableSetOf<String>()
         cases.forEach { source ->
