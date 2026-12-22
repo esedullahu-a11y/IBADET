@@ -1,8 +1,12 @@
 package com.ibadet.app
 
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -14,11 +18,14 @@ class LiveBroadcastScreenTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun unverifiedLiveBroadcastIsNotShownInTheApp() {
+    fun liveBroadcastSectionAndCityTabsAreAvailable() {
         compose.waitForIdle()
-        compose.onNodeWithText("Canlı Yayın").assertDoesNotExist()
-        compose.onNodeWithText("CANLI YAYIN").assertDoesNotExist()
-        compose.onNodeWithText("MEKKE CANLI YAYINI").assertDoesNotExist()
-        compose.onNodeWithText("MEDİNE CANLI YAYINI").assertDoesNotExist()
+        compose.onNodeWithTag("home-sections-list")
+            .performScrollToNode(hasTestTag("section-Canlı Yayın"))
+        compose.onNodeWithTag("section-Canlı Yayın").assertExists().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("MEKKE CANLI YAYINI").assertExists()
+        compose.onNodeWithText("MEDİNE CANLI YAYINI").assertExists()
+        compose.onNodeWithTag("live-broadcast-webview").assertExists()
     }
 }
