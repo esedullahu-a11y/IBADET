@@ -109,6 +109,7 @@ fun FeatureSectionScreen(
     }
     var expandedName by remember { mutableStateOf<String?>(null) }
     var editingNoteId by remember { mutableStateOf<String?>(null) }
+    var editingEvent by remember { mutableStateOf<String?>(null) }
     var noteSearch by remember { mutableStateOf("") }
     var deletedNote by remember {
         mutableStateOf(
@@ -565,13 +566,19 @@ fun FeatureSectionScreen(
                                 SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).apply { isLenient = false }.parse(dateValue)
                             }.getOrNull()
                             if (titleValue.isNotEmpty() && validDate != null) {
-                                saveItems(savedItems + "$dateValue|$titleValue")
+                                val oldEvent = editingEvent
+                                val nextEvents = if (oldEvent == null) savedItems else savedItems - oldEvent
+                                saveItems(nextEvents + "$dateValue|$titleValue")
                                 input = ""
+                                editingEvent = null
                             }
                         },
                         enabled = input.isNotBlank() && eventDateInput.matches(Regex("\\d{2}\\.\\d{2}\\.\\d{4}")),
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Etkinliği kaydet") }
+                    ) { Text(if (editingEvent == null) "Etkinliği kaydet" else "Değişiklikleri kaydet") }
+                    if (editingEvent != null) {
+                        TextButton(onClick = { editingEvent = null; input = "" }) { Text("Düzenlemeyi iptal et") }
+                    }
                 }
                 items(savedItems.toList().sorted(), key = { it }) { event ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -580,7 +587,15 @@ fun FeatureSectionScreen(
                                 Text(event.substringAfter("|"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                 Text(event.substringBefore("|"), color = featureMuted, fontSize = 11.sp)
                             }
-                            TextButton(onClick = { saveItems(savedItems - event) }) { Text("Sil") }
+                            TextButton(onClick = {
+                                input = event.substringAfter("|")
+                                eventDateInput = event.substringBefore("|")
+                                editingEvent = event
+                            }) { Text("Düzenle") }
+                            TextButton(onClick = {
+                                saveItems(savedItems - event)
+                                if (editingEvent == event) { editingEvent = null; input = "" }
+                            }) { Text("Sil") }
                         }
                     }
                 }
