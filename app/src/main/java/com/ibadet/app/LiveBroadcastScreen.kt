@@ -2,6 +2,10 @@ package com.ibadet.app
 
 import android.Manifest
 import android.content.Context
+import android.content.ContentValues
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import android.media.MediaRecorder
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -19,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,7 +39,9 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
     var notes by remember { mutableStateOf(prefs.getStringSet("notes", emptySet())?.toList()?.sortedDescending() ?: emptyList()) }
     var recordings by remember { mutableStateOf(prefs.getStringSet("recordings", emptySet())?.toList()?.sortedDescending() ?: emptyList()) }
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
-    var recordingFile by remember { mutableStateOf<File?>(null) }
+    var recordingUri by remember { mutableStateOf<Uri?>(null) }
+    var recordingDescriptor by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
+    var recordingDisplayName by remember { mutableStateOf<String?>(null) }
     var isRecording by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Canlı yayın hazır.") }
     val mekkeUrl = "https://www.youtube.com/embed/live_stream?channel=UCos52azQNBgW63_9uDJoPDA"
@@ -64,24 +69,42 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
 
     fun startVoiceRecording() {
         try {
-            val file = File(context.filesDir, "canli_ses_" + System.currentTimeMillis() + ".m4a")
+            val displayName = "IBADET_Canli_Ses_" + System.currentTimeMillis() + ".m4a"
+            val values = ContentValues().apply {
+                put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
+                put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/IBADET")
+                    put(MediaStore.Audio.Media.IS_PENDING, 1)
+                }
+            }
+            val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("Telefonun medya alanında kayıt oluşturulamadı.")
+            val descriptor = context.contentResolver.openFileDescriptor(uri, "w")
+                ?: throw IllegalStateException("Kayıt dosyası açılamadı.")
             val active = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
             active.setAudioSource(MediaRecorder.AudioSource.MIC)
             active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             active.setAudioEncodingBitRate(128000)
             active.setAudioSamplingRate(44100)
-            active.setOutputFile(file.absolutePath)
+            active.setOutputFile(descriptor.fileDescriptor)
             active.prepare()
             active.start()
             recorder = active
-            recordingFile = file
+            recordingUri = uri
+            recordingDescriptor = descriptor
+            recordingDisplayName = displayName
             isRecording = true
-            status = "Ses kaydı sürüyor. Canlı yayın oynatılmaya devam eder."
+            status = "Ses kaydı telefona Music/IBADET klasörüne kaydediliyor. Canlı yayın açık kalır."
         } catch (error: Exception) {
             try { recorder?.reset(); recorder?.release() } catch (_: Exception) {}
             recorder = null
-            recordingFile = null
+            recordingDescriptor?.close()
+            recordingDescriptor = null
+            recordingUri?.let { context.contentResolver.delete(it, null, null) }
+            recordingUri = null
+            recordingDisplayName = null
             isRecording = false
             status = "Ses kaydı başlatılamadı: " + (error.localizedMessage ?: "mikrofon hatası")
         }
@@ -89,22 +112,34 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
 
     fun stopVoiceRecording() {
         val active = recorder
-        val file = recordingFile
+        val uri = recordingUri
+        val descriptor = recordingDescriptor
+        val displayName = recordingDisplayName
+        var completed = false
         try {
             active?.stop()
-            if (file != null && file.exists() && file.length() > 0L) {
-                val updated = (recordings + file.name).takeLast(200)
+            descriptor?.close()
+            if (uri != null) {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val values = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
+                    context.contentResolver.update(uri, values, null, null)
+                }
+                val updated = (recordings + ((displayName ?: "Ses kaydı") + "|" + uri.toString())).takeLast(200)
                 recordings = updated.sortedDescending()
                 prefs.edit().putStringSet("recordings", updated.toSet()).apply()
-                status = "Ses kaydı kaydedildi."
+                status = "Ses kaydı telefonun Music/IBADET klasörüne kaydedildi."
+                completed = true
             }
         } catch (_: Exception) {
-            file?.delete()
-            status = "Kayıt tamamlanamadı; boş veya kesilmiş dosya silindi."
+            status = "Kayıt tamamlanamadı."
         } finally {
+            if (!completed && uri != null) context.contentResolver.delete(uri, null, null)
             active?.release()
+            descriptor?.close()
             recorder = null
-            recordingFile = null
+            recordingUri = null
+            recordingDescriptor = null
+            recordingDisplayName = null
             isRecording = false
         }
     }
@@ -115,8 +150,9 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose {
-            try { recorder?.stop() } catch (_: Exception) { recordingFile?.delete() }
+            try { recorder?.stop() } catch (_: Exception) { recordingUri?.let { context.contentResolver.delete(it, null, null) } }
             recorder?.release()
+            recordingDescriptor?.close()
             recorder = null
         }
     }
@@ -178,7 +214,7 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
         Card(shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("SESLİ KAYIT", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                Text("Mikrofon kaydı, canlı yayını kapatmadan ayrı bir ses dosyası olarak saklanır.", style = MaterialTheme.typography.bodySmall)
+                Text("Ses kayıtları telefonun Music/IBADET klasörüne kaydedilir; Dosyalar uygulamasından bulunabilir.", style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     if (isRecording) stopVoiceRecording()
                     else if (androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) startVoiceRecording()
@@ -188,7 +224,10 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
                 }
                 if (recordings.isNotEmpty()) {
                     Text("KAYITLI SES DOSYALARI", style = MaterialTheme.typography.labelLarge)
-                    recordings.take(10).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    recordings.take(10).forEach { entry ->
+                        val parts = entry.split("|", limit = 2)
+                        Text(parts.first(), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }
