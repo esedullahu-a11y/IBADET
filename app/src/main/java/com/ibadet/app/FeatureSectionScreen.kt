@@ -71,7 +71,7 @@ fun FeatureSectionScreen(
     var dhikrNames by remember {
         mutableStateOf(
             prefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
-                ?.distinct() ?: defaultDhikrNames
+                ?.plus("Allah")?.distinct() ?: defaultDhikrNames
         )
     }
     var newDhikrName by remember { mutableStateOf("") }
