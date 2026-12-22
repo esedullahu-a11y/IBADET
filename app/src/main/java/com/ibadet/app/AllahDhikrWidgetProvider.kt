@@ -109,7 +109,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_minus, TypedValue.COMPLEX_UNIT_SP, if (tiny) 14f else if (compact) 16f else 20f)
             val genericItems = setOf("Genel içerik", "Oruç günleri", "Ramazan günleri", "Kur’an sayfaları (1–604)")
             views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) section else item)
-            views.setTextViewText(R.id.allah_widget_count, widgetSummary(context, section, item, count))
+            views.setTextViewText(R.id.allah_widget_count, widgetSummaryFor(context, section, item))
             val pendingCount = WidgetActionStore.pending(context).size
             val appearancePrefs = context.getSharedPreferences("ibadet_heading_appearance", Context.MODE_PRIVATE)
             val appearanceMode = appearancePrefs.getString("mode_$section", "default") ?: "default"
@@ -189,8 +189,11 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             else -> "•"
         }
 
-        private fun viewsTextSummary(context: Context, section: String, item: String, count: Int): String =
-            widgetSummary(context, section, item, count)
+        internal fun widgetSummaryFor(context: Context, section: String, item: String): String {
+            val zikirCount = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+                .getInt("dhikr_" + item, ALLAH_DHIKR_BASELINE)
+            return widgetSummary(context, section, item, zikirCount)
+        }
 
         private fun widgetSummary(context: Context, section: String, item: String, zikirCount: Int): String {
             val tracking = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
