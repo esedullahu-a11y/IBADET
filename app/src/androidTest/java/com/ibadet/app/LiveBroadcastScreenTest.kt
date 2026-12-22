@@ -1,6 +1,5 @@
 package com.ibadet.app
 
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,10 +21,12 @@ class LiveBroadcastScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("home-sections-list")
             .performScrollToNode(hasTestTag("section-Canlı Yayın"))
-        compose.onNodeWithTag("section-Canlı Yayın").assertExists().performClick()
+        compose.onNodeWithTag("section-Canlı Yayın").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("MEKKE CANLI YAYINI").assertExists()
-        compose.onNodeWithText("MEDİNE CANLI YAYINI").assertExists()
-        compose.onNodeWithTag("live-broadcast-webview").assertExists()
+        compose.onNodeWithText("MEKKE CANLI YAYINI").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("MEDİNE CANLI YAYINI").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("live-broadcast-webview").fetchSemanticsNode()
     }
 }
