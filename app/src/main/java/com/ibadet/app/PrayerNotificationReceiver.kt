@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
@@ -46,12 +47,13 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
             val prefs = context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
             val soundEnabled = prefs.getBoolean("sound_" + prayer, true)
             val vibrationEnabled = prefs.getBoolean("vibration_" + prayer, true)
+            val customSound = prefs.getString("custom_sound_uri", null)?.let { Uri.parse(it) }
             val channel = NotificationChannel(id, "$prayer vakti", NotificationManager.IMPORTANCE_HIGH)
             val audio = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
-            channel.setSound(if (soundEnabled) Settings.System.DEFAULT_NOTIFICATION_URI else null, audio)
+            channel.setSound(if (soundEnabled) customSound ?: Settings.System.DEFAULT_NOTIFICATION_URI else null, audio)
             channel.enableVibration(vibrationEnabled)
             if (vibrationEnabled) channel.vibrationPattern = longArrayOf(0, 250, 150, 250)
             manager.createNotificationChannel(channel)
