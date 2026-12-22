@@ -61,20 +61,23 @@ object PrayerAlarmScheduler {
             events.forEach { (name, time) ->
                 val leadMinutes = prefs.getInt("lead_minutes", 0)
                 val triggerTime = time - leadMinutes * 60_000L
+                val intent = Intent(context, PrayerNotificationReceiver::class.java)
+                    .putExtra("prayer_name", name)
+                    .putExtra("lead_minutes", leadMinutes)
+                val requestCode = (name.hashCode() * 31 + date.toEpochDay().toInt())
+                val pending = PendingIntent.getBroadcast(
+                    context, requestCode, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
                 if (prefs.getBoolean("enabled_" + name, true) && triggerTime > System.currentTimeMillis()) {
-                    val intent = Intent(context, PrayerNotificationReceiver::class.java)
-                        .putExtra("prayer_name", name)
-                        .putExtra("lead_minutes", leadMinutes)
-                    val requestCode = (name.hashCode() * 31 + date.toEpochDay().toInt())
-                    val pending = PendingIntent.getBroadcast(
-                        context, requestCode, intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
                         alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
                     } else {
                         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pending)
                     }
+                } else {
+                    alarmManager.cancel(pending)
+                    pending.cancel()
                 }
             }
         }
