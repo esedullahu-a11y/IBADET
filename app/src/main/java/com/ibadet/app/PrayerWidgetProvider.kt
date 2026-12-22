@@ -35,6 +35,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         private const val WIDGET_REFRESH_INTERVAL = 60_000L
 
         fun scheduleMinuteRefresh(context: Context) {
+            val widgetManager = AppWidgetManager.getInstance(context)
+            if (widgetManager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java)).isEmpty()) return
             val intent = Intent(context, PrayerWidgetProvider::class.java).setAction(ACTION_REFRESH)
             val pending = PendingIntent.getBroadcast(
                 context, 9021, intent,
