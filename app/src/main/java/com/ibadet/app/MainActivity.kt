@@ -1,5 +1,7 @@
 package com.ibadet.app
 
+import com.batoulapps.adhan2.Madhab
+
 import android.content.Context
 import android.content.Intent
 import android.Manifest
