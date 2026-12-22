@@ -3,6 +3,7 @@ package com.ibadet.app
 import android.app.PendingIntent
 import android.app.AlarmManager
 import android.graphics.Color
+import android.util.TypedValue
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -70,6 +71,29 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
             val themeId = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
                 .getString("theme_id", "emerald") ?: "emerald"
+            val appPreferences = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+            val textScale = appPreferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)
+            val imageScale = appPreferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)
+            val density = context.resources.displayMetrics.density
+            fun scaledPadding(dp: Int) = (dp * imageScale * density).toInt()
+            views.setViewPadding(R.id.widget_root, scaledPadding(12), scaledPadding(12), scaledPadding(12), scaledPadding(12))
+            listOf(R.id.widget_card_current, R.id.widget_card_elapsed, R.id.widget_card_remaining, R.id.widget_card_next)
+                .forEach { views.setViewPadding(it, scaledPadding(10), scaledPadding(10), scaledPadding(10), scaledPadding(10)) }
+            val widgetTextSizes = mapOf(
+                R.id.widget_title to 15f,
+                R.id.widget_current to 16f,
+                R.id.widget_elapsed to 14f,
+                R.id.widget_remaining to 14f,
+                R.id.widget_next to 14f,
+                R.id.widget_label_current to 8f,
+                R.id.widget_label_elapsed to 8f,
+                R.id.widget_label_remaining to 8f,
+                R.id.widget_label_next to 8f,
+                R.id.widget_status to 9f
+            )
+            widgetTextSizes.forEach { (viewId, baseSize) ->
+                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, baseSize * textScale)
+            }
             val palette = when (themeId) {
                 "mint" -> intArrayOf(Color.parseColor("#F1F8F6"), Color.WHITE, Color.parseColor("#318878"), Color.parseColor("#71847E"))
                 "night" -> intArrayOf(Color.parseColor("#101B2A"), Color.parseColor("#1B2A3D"), Color.parseColor("#6D9BCB"), Color.parseColor("#A8B7CA"))
