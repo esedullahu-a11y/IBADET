@@ -38,6 +38,10 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                 .associateWith { prefs.getInt("counter_" + it, 0) }
         )
     }
+    val dhikrNames = listOf("Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
+    var dhikrCounts by remember {
+        mutableStateOf(dhikrNames.associateWith { prefs.getInt("dhikr_" + it, 0) })
+    }
     var expandedName by remember { mutableStateOf<String?>(null) }
     val historyEntries = remember(title) {
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
@@ -70,6 +74,40 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
         }
 
         when (title) {
+            "Zikirlerim" -> {
+                item {
+                    Text("Zikir sayaçların ayrı ayrı saklanır. Her dokunuş bir artırır; eksi ile geri alabilirsin.", color = featureMuted, fontSize = 12.sp)
+                }
+                items(dhikrNames) { dhikr ->
+                    val count = dhikrCounts[dhikr] ?: 0
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                                Text("$count tekrar", color = featureMuted, fontSize = 12.sp)
+                            }
+                            OutlinedButton(onClick = {
+                                val next = (count - 1).coerceAtLeast(0)
+                                dhikrCounts = dhikrCounts + (dhikr to next)
+                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                            }) { Text("−") }
+                            Button(onClick = {
+                                val next = count + 1
+                                dhikrCounts = dhikrCounts + (dhikr to next)
+                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                            }) { Text("+") }
+                            TextButton(onClick = {
+                                dhikrCounts = dhikrCounts + (dhikr to 0)
+                                prefs.edit().putInt("dhikr_" + dhikr, 0).apply()
+                            }) { Text("Sıfırla") }
+                        }
+                    }
+                }
+            }
             "Notlarım" -> {
                 item {
                     Text("Notlarını bu telefonda saklayabilirsin.", color = featureMuted, fontSize = 12.sp)
