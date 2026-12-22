@@ -31,6 +31,13 @@ private val disputedProphetProfiles = listOf(
     ProphetProfile("Hızır", "Musa ile yolculuk eden salih kul; peygamberliği ihtilaflıdır", "Kehf sûresinde Musa’nın karşılaştığı, Allah tarafından rahmet ve özel bilgi verilmiş bir kul anlatılır. Kur’an bu kulun adını Hızır olarak vermez; Hızır adı tefsir ve hadis rivayetlerinde yer alır. Âlimler onun peygamber mi yoksa salih bir kul mu olduğu konusunda farklı görüşler bildirmiştir.", "Allah’ın bilgisi karşısında tevazu ve bilginin hikmetini hemen kavrayamayan insanın sabrı.", "Kehf 18:60–82. Ayetlerde isim “Hızır” olarak geçmez; peygamberliği konusunda ihtilaf vardır.", "İnsan bilgisinin sınırlı olduğunu bilmeli; anlamadığı olaylarda acele hüküm vermemelidir.")
 )
 
+private val narratedProphetProfiles = listOf(
+    ProphetProfile("Yûşa‘ bin Nûn", "Musa’dan sonra İsrailoğullarına önderlik ettiği aktarılan şahsiyet; peygamberliği hakkında rivayetler vardır", "Yûşa‘ bin Nûn, İslamî tarih ve tefsir kaynaklarında Musa’nın yardımcısı ve ardından İsrailoğullarının önderi olarak anılır. Kur’an’da adı açıkça geçmez; Kehf sûresindeki Musa’nın genç yol arkadaşıyla özdeşleştirilmesi yaygın bir yorumdur, kesin isimlendirme değildir.", "Sadakat ve ilim yolculuğunda sabır.", "Kehf 18:60–65’te Musa’nın genç yardımcısından söz edilir; adı verilmez. Yûşa‘ adı sonraki rivayet ve tarih kaynaklarında geçer.", "Rivayetleri Kur’an’ın açık ifadesinden ayırarak aktarmak gerekir.", "DİĞER TARİHÎ VE RİVAYET KAYITLARI"),
+    ProphetProfile("Dânyâl", "İslamî tarih ve kıssa kaynaklarında anılan şahsiyet; peygamberliği kesin değildir", "Dânyâl hakkında İslamî tarih ve kıssa literatüründe çeşitli anlatılar bulunur. Kur’an’da adı geçmez ve peygamberliği konusunda kesin, ittifak edilmiş bir hüküm yoktur.", "Tevekkül ve ibadetle ilişkilendirilen rivayetler.", "Kur’an’da adı geçmez; anlatılar tarih ve kıssa kaynaklarına dayanır.", "Kaynağı ve kesinlik derecesi belirtilmeyen kıssalar kesin dinî bilgi gibi sunulmamalıdır.", "DİĞER TARİHÎ VE RİVAYET KAYITLARI"),
+    ProphetProfile("Hâlid bin Sinân el-Absî", "Peygamber olduğu yönünde rivayet bulunan tarihî şahsiyet", "Hâlid bin Sinân el-Absî hakkında İslamî kaynaklarda peygamber olduğuna dair rivayetler aktarılmıştır. Bu rivayetlerin sıhhati ve peygamberlik iddiası kesin kabul edilmez.", "Rivayetlerde kavmini uyarmasıyla anılır.", "Kur’an’da adı geçmez; peygamberliği hakkında aktarılan rivayetler kesin delil sayılmaz.", "Rivayet ile kesin inanç bilgisini birbirinden ayırmak gerekir.", "DİĞER TARİHÎ VE RİVAYET KAYITLARI"),
+    ProphetProfile("Şît", "Âdem’in oğlu olarak anlatılan şahsiyet; peygamberliği rivayetlere dayanır", "Şît, İslamî tarih ve kıssa geleneğinde Âdem’in oğlu olarak anılır. Kendisine suhuf verildiği ve peygamber olduğu yönündeki anlatılar vardır; ancak Kur’an’da adı geçmez ve bu ayrıntılar kesin Kur’an bilgisi değildir.", "Rivayetlerde salihlik ve babasından sonra insanlara rehberlik etmesiyle anılır.", "Kur’an’da adı geçmez; Şît hakkındaki bilgiler tarih ve rivayet kaynaklarına dayanır.", "Kur’an’da açıkça bildirilmeyen ayrıntılar ihtiyatla ve kaynak notuyla aktarılmalıdır.", "DİĞER TARİHÎ VE RİVAYET KAYITLARI")
+)
+
 private val prophetProfiles = listOf(
     ProphetProfile("Âdem", "İlk insan; yaratılış, imtihan ve tövbe", "Allah Âdem’i yarattı, ona isimleri öğretti ve meleklerin ona saygı göstermesini bildirdi. Âdem ile eşi yasaklanan ağaca yaklaşınca hatalarını kabul edip Allah’tan bağışlanma dilediler. Kur’an, tövbelerinin kabul edildiğini bildirir.", "Allah’ın öğrettiği bilgi, sorumluluk bilinci ve hatadan sonra samimi tövbe.", "Bakara 2:30–39; Âl-i İmrân 3:33; A’râf 7:19–27; Tâhâ 20:115–123.", "İnsan hata edebilir; önemli olan hatayı savunmak yerine Allah’a yönelip tövbe etmektir."),
     ProphetProfile("İdris", "Doğruluk ve yüksek makamla anılan peygamber", "Kur’an, İdris’i doğruluğuyla anılan bir peygamber olarak tanıtır ve onun yüksek bir makama yükseltildiğini bildirir. Hayatının ayrıntıları Kur’an’da açıklanmaz; bu nedenle yaygın kıssalardaki tarih ve ayrıntılar kesin bilgi olarak sunulmaz.", "Sıddîk oluşu ve sabır.", "Meryem 19:56–57; Enbiyâ 21:85–86.", "Doğruluk ve sabır, insanın değerini yükselten temel erdemlerdir."),
@@ -145,6 +152,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
     var editing by remember { mutableStateOf<ProphetProfile?>(null) }
     var pendingDelete by remember { mutableStateOf<ProphetProfile?>(null) }
     var showDeleted by remember { mutableStateOf(false) }
+    var showAddDialog by remember { mutableStateOf(false) }
 
     fun saveAll() {
         prefs.edit().putString("profiles", encodeProphetProfiles(profiles))
@@ -162,6 +170,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
             TextButton(onClick = { showDeleted = !showDeleted }) {
                 Text(if (showDeleted) "Profiller" else "Silinenler (" + deletedProfiles.size + ")")
             }
+            if (!showDeleted) TextButton(onClick = { showAddDialog = true }) { Text("+ Ekle") }
         }
         OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             label = { Text("Peygamber veya şahsiyet ara") }, singleLine = true)
@@ -214,6 +223,61 @@ fun ProphetsScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showAddDialog) {
+        var name by remember { mutableStateOf("") }
+        var summary by remember { mutableStateOf("") }
+        var story by remember { mutableStateOf("") }
+        var virtue by remember { mutableStateOf("") }
+        var references by remember { mutableStateOf("") }
+        var lesson by remember { mutableStateOf("") }
+        var category by remember { mutableStateOf("DİĞER TARİHÎ VE RİVAYET KAYITLARI") }
+        var categoryMenuExpanded by remember { mutableStateOf(false) }
+        val categories = listOf(
+            "KUR’AN’DA ADI GEÇEN 25 PEYGAMBER",
+            "PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER",
+            "DİĞER TARİHÎ VE RİVAYET KAYITLARI"
+        )
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Yeni profil ekle") },
+            text = {
+                Column(Modifier.heightIn(max = 500.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Profilin yer alacağı başlık", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Box {
+                        OutlinedButton(onClick = { categoryMenuExpanded = true }) { Text(category) }
+                        DropdownMenu(expanded = categoryMenuExpanded, onDismissRequest = { categoryMenuExpanded = false }) {
+                            categories.forEach { option ->
+                                DropdownMenuItem(text = { Text(option) }, onClick = {
+                                    category = option
+                                    categoryMenuExpanded = false
+                                })
+                            }
+                        }
+                    }
+                    OutlinedTextField(name, { name = it }, label = { Text("İsim") }, singleLine = true)
+                    OutlinedTextField(summary, { summary = it }, label = { Text("Kısa açıklama") })
+                    OutlinedTextField(story, { story = it }, label = { Text("Hayatı ve anlatılanlar") })
+                    OutlinedTextField(virtue, { virtue = it }, label = { Text("Öne çıkan özellik") })
+                    OutlinedTextField(references, { references = it }, label = { Text("Ayetler ve kaynak notu") })
+                    OutlinedTextField(lesson, { lesson = it }, label = { Text("Çıkarılacak ders") })
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    val newProfile = ProphetProfile(name.trim(), summary, story, virtue, references, lesson, category)
+                    profiles.add(newProfile)
+                    saveAll()
+                    showDeleted = false
+                    query = ""
+                    expanded = newProfile.name
+                    showAddDialog = false
+                }) { Text("Profili ekle") }
+            },
+            dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Vazgeç") } }
+        )
     }
 
     editing?.let { profile ->
