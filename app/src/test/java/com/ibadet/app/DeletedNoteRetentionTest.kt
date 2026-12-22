@@ -19,6 +19,15 @@ class DeletedNoteRetentionTest {
     }
 
     @Test
+    fun historyUndoRefusesToOverwriteAChangedTrackingRecord() {
+        assertEquals(false, historyUndoRestoredState(true, "Tamamlandı"))
+        assertEquals(true, historyUndoRestoredState(false, "İşaret kaldırıldı"))
+        assertEquals(null, historyUndoRestoredState(false, "Tamamlandı"))
+        assertEquals(null, historyUndoRestoredState(true, "İşaret kaldırıldı"))
+        assertEquals(null, historyUndoRestoredState(true, "Bilinmeyen işlem"))
+    }
+
+    @Test
     fun expiredMalformedAndFutureDatedNotesAreDiscarded() {
         val now = 1_800_000_000_000L
         val valid = encodeDeletedNote(now - DELETED_NOTE_RETENTION_MS + 1L, "1|Geçerli")
