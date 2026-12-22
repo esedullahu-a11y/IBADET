@@ -381,10 +381,19 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
+    fun clearStoredLocation() {
+        location = null
+        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
+            .edit().remove("lat").remove("lon").apply()
+        PrayerAlarmScheduler.schedule(context)
+        PrayerWidgetProvider.refreshAll(context)
+    }
+
     fun loadLocation() {
         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) {
+            clearStoredLocation()
             locationStatus = "Konum izni verilmedi."
             return
         }
@@ -417,7 +426,12 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 manager.requestSingleUpdate(provider, object : LocationListener {
                     override fun onLocationChanged(result: Location) {
                         location = result
-                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
+                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
+                            .putFloat("lat", result.latitude.toFloat())
+                            .putFloat("lon", result.longitude.toFloat())
+                            .apply()
+                        PrayerWidgetProvider.refreshAll(context)
+                        PrayerAlarmScheduler.schedule(context)
                         locationStatus = "Konum hazır"
                     }
                     @Deprecated("Deprecated by Android")
@@ -437,7 +451,10 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
         if (result.values.any { it }) loadLocation()
-        else locationStatus = "Konum izni verilmedi."
+        else {
+            clearStoredLocation()
+            locationStatus = "Konum izni verilmedi."
+        }
     }
 
     LaunchedEffect(Unit) {
