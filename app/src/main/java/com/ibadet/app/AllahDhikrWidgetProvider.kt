@@ -78,6 +78,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val tiny = minWidth < 85 || minHeight < 80
             val padding = if (tiny) 4 else if (compact) 7 else 12
             views.setViewPadding(R.id.allah_widget_root, (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt())
+            views.setViewPadding(R.id.allah_widget_name, 0, if (tiny) 0 else (5 * density).toInt(), 0, 0)
+            views.setViewPadding(R.id.allah_widget_count, 0, (2 * density).toInt(), 0, (2 * density).toInt())
             views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, (if (compact) 9f else 13f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 13f else if (compact) 17f else 22f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 11f else if (compact) 14f else 19f) * scale * imageScale)
