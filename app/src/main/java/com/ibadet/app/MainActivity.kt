@@ -394,41 +394,37 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 }
 
                 prayerState?.let { state ->
-                    val teheccudStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
-                    val schedule = listOf(
-                        "İMSAK" to PrayerTimeEngine.formatClock(state.fajrMillis),
-                        "SABAH" to PrayerTimeEngine.formatClock(state.fajrMillis),
-                        "GÜNEŞ" to PrayerTimeEngine.formatClock(state.sunriseMillis),
-                        "İŞRAK" to "Güneş sonrası",
-                        "ÖĞLEN" to PrayerTimeEngine.formatClock(state.dhuhrMillis),
-                        "İKİNDİ" to PrayerTimeEngine.formatClock(state.asrMillis),
-                        "AKŞAM" to PrayerTimeEngine.formatClock(state.maghribMillis),
-                        "EVVABİN" to "Akşam sonrası",
-                        "YATSI" to PrayerTimeEngine.formatClock(state.ishaMillis),
-                        "VİTR" to "Yatsı sonrası",
-                        "TEHECCÜD" to PrayerTimeEngine.formatClock(teheccudStart)
-                    )
+                    val schedule = PrayerTimeEngine.dailyDisplayItems(state, nowMillis)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("GÜNLÜK VAKİT CETVELİ", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        schedule.chunked(2).forEach { pair ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                pair.forEach { (name, time) ->
+                        Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        schedule.chunked(3).forEach { rowItems ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                rowItems.forEach { item ->
+                                    val accent = if (item.isKerahat) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
                                     Card(
-                                        modifier = Modifier.weight(1f),
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                        shape = RoundedCornerShape(12.dp)
+                                        modifier = Modifier.weight(1f).heightIn(min = 76.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else MaterialTheme.colorScheme.surface
+                                        ),
+                                        shape = RoundedCornerShape(11.dp)
                                     ) {
-                                        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp)) {
-                                            Text(name, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                            Text(time, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Column(
+                                            Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(item.name, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
+                                            Text(item.timeText, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+                                            if (item.detailText.isNotBlank()) {
+                                                Text(item.detailText, color = accent, fontSize = 7.sp, lineHeight = 9.sp)
+                                            }
                                         }
                                     }
                                 }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                         Text(
-                            "İmsak ve Sabah başlangıcı bu hesaplamada aynı vakti gösterir. İşrak bildirimi Güneş'ten yaklaşık 20 dk, Evvabin ve Vitir bildirimleri ilgili namazdan 10 dk sonra kurulur. Bunlar sabit farz vakitleri değildir; Teheccüd gecenin son üçte birine göre hesaplanır.",
+                            "Kerahat dönemleri isteğin doğrultusunda 1 saatlik aralıklarla gösterilir. Kırmızı kartlarda başlangıca kalan süre, dönem içindeyken bitişe kalan süre saniye saniye güncellenir. Kabir Nur için önceki talimatın gereği saat gösterilmez.",
                             color = Muted, fontSize = 9.sp, lineHeight = 13.sp
                         )
                     }
