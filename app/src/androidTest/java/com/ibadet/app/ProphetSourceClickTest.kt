@@ -96,7 +96,7 @@ class ProphetSourceClickTest {
                 .performScrollTo()
                 .performClick()
 
-            intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(source.url)), org.hamcrest.Matchers.times(1))
+            intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(source.url)))
             Intents.release()
             Intents.init()
             intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_OK, null))
