@@ -21,16 +21,16 @@ class PrayerWidgetSizeTest {
             prayerWidgetLayoutModeForSize(70, 70) // 1x1
         )
         assertEquals(
-            PrayerWidgetProvider.WidgetLayoutMode.MEDIUM,
-            PrayerWidgetProvider.layoutModeForSize(140, 140) // 2x2
+            PrayerWidgetLayoutMode.MEDIUM,
+            prayerWidgetLayoutModeForSize(140, 140) // 2x2
         )
         assertEquals(
-            PrayerWidgetProvider.WidgetLayoutMode.MEDIUM,
-            PrayerWidgetProvider.layoutModeForSize(210, 140) // 3x2
+            PrayerWidgetLayoutMode.MEDIUM,
+            prayerWidgetLayoutModeForSize(210, 140) // 3x2
         )
         assertEquals(
-            PrayerWidgetProvider.WidgetLayoutMode.SCHEDULE,
-            PrayerWidgetProvider.layoutModeForSize(280, 280) // 4x4
+            PrayerWidgetLayoutMode.SCHEDULE,
+            prayerWidgetLayoutModeForSize(280, 280) // 4x4
         )
     }
 
