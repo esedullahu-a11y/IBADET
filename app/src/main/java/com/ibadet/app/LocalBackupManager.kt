@@ -42,6 +42,7 @@ object LocalBackupManager {
             .map { it.name.removeSuffix(".xml") }
             .toList()
         return (preferenceNames + storedNames)
+            .filter { it.startsWith("ibadet_") || it == "prophets_manager" }
             .filterNot { it in excludedPreferenceNames }
             .distinct()
             .sorted()
