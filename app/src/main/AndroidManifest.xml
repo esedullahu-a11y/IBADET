@@ -51,6 +51,10 @@
                 android:resource="@xml/widget_allah_info" />
         </receiver>
         <activity
+            android:name=".ProgressWidgetConfigureActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
