@@ -98,7 +98,7 @@ private fun decodeProphetProfiles(raw: String?): List<ProphetProfile>? {
 
 private fun prophetSourceLinks(profile: ProphetProfile): List<Pair<String, String>> {
     val quran = mapOf(
-        "Âdem" to (2 to 30), "İdris" to (19 to 56), "Nuh" to (11 to 25),
+        "Âdem" to (2 to 31), "İdris" to (19 to 56), "Nuh" to (11 to 25),
         "Hûd" to (7 to 65), "Sâlih" to (7 to 73), "İbrahim" to (2 to 124),
         "Lût" to (7 to 80), "İsmail" to (19 to 54), "İshak" to (11 to 71),
         "Yakub" to (12 to 6), "Yusuf" to (12 to 4), "Eyyûb" to (21 to 83),
