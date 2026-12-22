@@ -24,6 +24,12 @@ class QuranAudioSourcesTest {
         assertTrue(quranReciters.any { it.name == "Ibrahim Akhdar" && it.folder == "Ibrahim_Akhdar_32kbps" })
     }
 
+    @Test
+    fun incompleteMustafaIsmailCatalogIsClearlyLabeledAndUsesAlafasyFallback() {
+        val mustafa = quranReciters.single { it.folder == "Mustafa_Ismail_48kbps" }
+        assertTrue(mustafa.name.contains("kısmi kayıt"))
+        assertEquals(DEFAULT_QURAN_AUDIO_FOLDER, quranAudioFallbackFolder(mustafa.folder, true))
+    }
 
     @Test
     fun fallbackIsUsedOnlyForNonDefaultFailedRecitersAndOnlyOnce() {
