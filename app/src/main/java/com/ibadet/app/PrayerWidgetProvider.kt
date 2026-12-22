@@ -104,7 +104,11 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.widget_elapsed, state.currentName + "\n" + PrayerTimeEngine.formatDuration(state.elapsedMillis))
                     views.setTextViewText(R.id.widget_remaining, state.currentName + "\n" + PrayerTimeEngine.formatDuration(state.remainingMillis))
                     views.setTextViewText(R.id.widget_next, state.nextName.uppercase() + "\n" + PrayerTimeEngine.formatClock(state.nextMillis))
-                    views.setTextViewText(R.id.widget_status, "Türkiye • Hanefî • Çevrimdışı")
+                    val madhabLabel = if (
+                        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+                            .getString("madhab", "HANAFI") == "SHAFI"
+                    ) "Şâfiî" else "Hanefî"
+                    views.setTextViewText(R.id.widget_status, "Türkiye • $madhabLabel • Çevrimdışı")
                 } else {
                     setNoLocation(views)
                 }
