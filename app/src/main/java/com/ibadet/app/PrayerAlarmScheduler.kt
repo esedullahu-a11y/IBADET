@@ -29,7 +29,8 @@ object PrayerAlarmScheduler {
         val zone = ZoneId.systemDefault()
         val today = java.time.Instant.now().atZone(zone).toLocalDate()
         val coordinates = Coordinates(latitude, longitude)
-        val parameters = CalculationMethod.TURKEY.parameters.copy(madhab = Madhab.HANAFI)
+        val madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("madhab", "HANAFI") == "SHAFI") Madhab.SHAFI else Madhab.HANAFI
+        val parameters = CalculationMethod.TURKEY.parameters.copy(madhab = madhab)
 
         for (offset in 0..1) {
             val date = today.plusDays(offset.toLong())
