@@ -119,6 +119,14 @@ class WidgetSyncIntegrationTest {
             "Tamamlanan: 1",
             AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah")
         )
+
+        context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE).edit()
+            .putStringSet("entries", setOf("1|İlk kayıt", "2|İkinci kayıt"))
+            .commit()
+        assertEquals(
+            "Kayıt: 2",
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Geçmişlerim", "")
+        )
     }
 
     private class RecordingContext(base: Context) : ContextWrapper(base) {
