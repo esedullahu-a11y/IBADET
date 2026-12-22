@@ -100,8 +100,8 @@ private fun prophetSourceLinks(profile: ProphetProfile): List<Pair<String, Strin
     val quran = mapOf(
         "Âdem" to (2 to 30), "İdris" to (19 to 56), "Nuh" to (11 to 25),
         "Hûd" to (7 to 65), "Sâlih" to (7 to 73), "İbrahim" to (2 to 124),
-        "Lût" to (7 to 80), "İsmail" to (19 to 54), "İshak" to (11 to 69),
-        "Yakub" to (12 to 4), "Yusuf" to (12 to 4), "Eyyûb" to (21 to 83),
+        "Lût" to (7 to 80), "İsmail" to (19 to 54), "İshak" to (11 to 71),
+        "Yakub" to (12 to 6), "Yusuf" to (12 to 4), "Eyyûb" to (21 to 83),
         "Şuayb" to (7 to 85), "Musa" to (20 to 9), "Harun" to (20 to 29),
         "Zülkifl" to (21 to 85), "Davud" to (2 to 251), "Süleyman" to (27 to 15),
         "İlyas" to (37 to 123), "Elyesa" to (6 to 86), "Yunus" to (21 to 87),
@@ -111,7 +111,12 @@ private fun prophetSourceLinks(profile: ProphetProfile): List<Pair<String, Strin
     )
     val links = mutableListOf<Pair<String, String>>()
     quran[profile.name]?.let { (sure, ayet) ->
-        links += "Diyanet Kur’an Yolu – ilgili ayet" to
+        val label = when (profile.name) {
+            "Hızır", "Yûşa‘ bin Nûn" -> "Diyanet – Kehf 18:60 (Kur’an’da isim verilmeyen kıssa)"
+            "Muhammed" -> "Diyanet – Alak 96:1 (ilk vahiy)"
+            else -> "Diyanet Kur’an Yolu – ilgili ayet"
+        }
+        links += label to
             "https://kuran.diyanet.gov.tr/kuran?ayet=$ayet&mode=tefsir&sure=$sure"
     }
     val tdv = mapOf(
@@ -122,13 +127,6 @@ private fun prophetSourceLinks(profile: ProphetProfile): List<Pair<String, Strin
     tdv[profile.name]?.let { slug ->
         links += "TDV İslâm Ansiklopedisi – " + profile.name to
             "https://islamansiklopedisi.org.tr/" + slug
-    }
-    if (profile.name == "Muhammed") {
-        links += "Diyanet – Kur’an kıssaları ve tebliğ" to
-            "https://yayin.diyanet.gov.tr/File/Download?id=5303&path=5303_1.pdf"
-    }
-    if (profile.name == "Yûşa‘ bin Nûn") {
-        links += "TDV İslâm Ansiklopedisi – Hızır" to "https://islamansiklopedisi.org.tr/hizir"
     }
     return links
 }
