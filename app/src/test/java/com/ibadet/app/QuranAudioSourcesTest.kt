@@ -7,7 +7,7 @@ import org.junit.Test
 class QuranAudioSourcesTest {
     @Test
     fun reciterCatalogUsesUniqueEveryAyahFoldersAndValidVerseUrls() {
-        assertEquals(20, quranReciters.size)
+        assertEquals(30, quranReciters.size)
         assertEquals(quranReciters.size, quranReciters.map { it.folder }.toSet().size)
         assertTrue(quranReciters.all { it.name.isNotBlank() && it.folder.isNotBlank() })
 
