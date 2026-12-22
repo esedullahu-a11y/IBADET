@@ -40,13 +40,13 @@ import java.util.Locale
 private val featureMuted = Color(0xFF71847E)
 internal const val DELETED_NOTE_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L
 
-internal fun encodeDeletedNote(timestamp: Long, entry: String): String = "$timestamp\\n$entry"
+internal fun encodeDeletedNote(timestamp: Long, entry: String): String = "$timestamp\n$entry"
 
-internal fun deletedNoteEntry(record: String): String = record.substringAfter('\\n', "")
+internal fun deletedNoteEntry(record: String): String = record.substringAfter('\n', "")
 
 internal fun pruneDeletedNoteRecords(records: Set<String>, now: Long): Set<String> =
     records.filterTo(mutableSetOf()) { record ->
-        val timestamp = record.substringBefore('\\n').toLongOrNull()
+        val timestamp = record.substringBefore('\n').toLongOrNull()
         timestamp != null &&
             timestamp >= now - DELETED_NOTE_RETENTION_MS &&
             timestamp <= now &&
@@ -87,7 +87,7 @@ fun FeatureSectionScreen(
     val defaultDhikrNames = listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
     var dhikrNames by remember {
         mutableStateOf(
-            prefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
+            prefs.getString("dhikr_names", null)?.split("\n")?.filter { it.isNotBlank() }
                 ?.plus("Allah")?.distinct() ?: defaultDhikrNames
         )
     }
@@ -313,7 +313,7 @@ fun FeatureSectionScreen(
                                 dhikrNames = dhikrNames + name
                                 dhikrCounts = dhikrCounts + (name to ALLAH_DHIKR_BASELINE)
                                 prefs.edit()
-                                    .putString("dhikr_names", dhikrNames.joinToString("\\n"))
+                                    .putString("dhikr_names", dhikrNames.joinToString("\n"))
                                     .putInt("dhikr_" + name, ALLAH_DHIKR_BASELINE)
                                     .apply()
                                 newDhikrName = ""
@@ -426,7 +426,7 @@ fun FeatureSectionScreen(
                     }
                 }
                 val deletedNoteRecords = deletedNotes.sortedByDescending {
-                    it.substringBefore('\\n').toLongOrNull() ?: 0L
+                    it.substringBefore('\n').toLongOrNull() ?: 0L
                 }
                 items(deletedNoteRecords, key = { "deleted-$it" }) { record ->
                     val deletedEntry = deletedNoteEntry(record)
