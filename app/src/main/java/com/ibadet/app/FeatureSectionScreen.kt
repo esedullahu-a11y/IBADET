@@ -110,6 +110,13 @@ fun FeatureSectionScreen(
     var expandedName by remember { mutableStateOf<String?>(null) }
     var editingNoteId by remember { mutableStateOf<String?>(null) }
     var noteSearch by remember { mutableStateOf("") }
+    var deletedNote by remember {
+        mutableStateOf(
+            prefs.getString("deleted_note", null)?.takeIf {
+                System.currentTimeMillis() - prefs.getLong("deleted_note_at", 0L) <= 7L * 24L * 60L * 60L * 1000L
+            }
+        )
+    }
     val historyPrefs = remember(context) {
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
     }
@@ -336,6 +343,22 @@ fun FeatureSectionScreen(
                     if (editingNoteId != null) {
                         TextButton(onClick = { input = ""; editingNoteId = null }) { Text("Düzenlemeyi iptal et") }
                     }
+                    if (deletedNote != null) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Son silinen not 7 gün boyunca geri alınabilir.", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 11.sp)
+                                TextButton(onClick = {
+                                    val restore = deletedNote
+                                    if (restore != null) saveItems(savedItems + restore)
+                                    deletedNote = null
+                                    prefs.edit().remove("deleted_note").remove("deleted_note_at").apply()
+                                }) { Text("Geri al") }
+                            }
+                        }
+                    }
                 }
                 val visibleNotes = savedItems.toList()
                     .filter { it.substringAfter("|", it).contains(noteSearch.trim(), ignoreCase = true) }
@@ -359,6 +382,11 @@ fun FeatureSectionScreen(
                                 editingNoteId = entry.substringBefore("|")
                             }) { Text("Düzenle") }
                             TextButton(onClick = {
+                                deletedNote = entry
+                                prefs.edit()
+                                    .putString("deleted_note", entry)
+                                    .putLong("deleted_note_at", System.currentTimeMillis())
+                                    .apply()
                                 saveItems(savedItems - entry)
                                 if (editingNoteId == entry.substringBefore("|")) {
                                     editingNoteId = null
