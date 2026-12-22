@@ -16,12 +16,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.xmlpull.v1.XmlPullParser
 import java.io.InputStream
+
+private val quranMuted = Color(0xFF71847E)
 
 private data class QuranSuraInfo(
     val index: Int,
@@ -145,7 +148,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 modifier = Modifier.clickable { if (selectedIndex > 0) selectedIndex = 0 else onBack() }.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
                 Text("KUR’AN-I KERİM", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Çevrimdışı Uthmani mushaf", color = featureMuted, fontSize = 11.sp)
+                Text("Çevrimdışı Uthmani mushaf", color = quranMuted, fontSize = 11.sp)
             }
             TextButton(onClick = { openLast() }) { Text("Kaldığım yer") }
         }
