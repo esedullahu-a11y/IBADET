@@ -41,6 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -87,24 +90,42 @@ class MainActivity : ComponentActivity() {
             var themeId by remember {
                 mutableStateOf(preferences.getString("theme_id", "emerald") ?: "emerald")
             }
+            var textScale by remember { mutableFloatStateOf(preferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)) }
+            var imageScale by remember { mutableFloatStateOf(preferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)) }
+            val baseDensity = LocalDensity.current
+            val scaledDensity = Density(baseDensity.density * imageScale, baseDensity.fontScale * textScale)
             val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first()
-            MaterialTheme(colorScheme = lightColorScheme(
-                primary = palette.primary,
-                secondary = palette.secondary,
-                background = palette.background,
-                surface = palette.surface,
-                onSurface = palette.onSurface
-            )) {
-                Surface(Modifier.fillMaxSize(), color = palette.background) {
-                    IbadetApp(
-                        applicationContext,
-                        themeId,
-                        onThemeChange = {
-                            themeId = it
-                            preferences.edit().putString("theme_id", it).apply()
-                            PrayerWidgetProvider.refreshAll(applicationContext)
-                        }
-                    )
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                MaterialTheme(colorScheme = lightColorScheme(
+                    primary = palette.primary,
+                    secondary = palette.secondary,
+                    background = palette.background,
+                    surface = palette.surface,
+                    onSurface = palette.onSurface
+                )) {
+                    Surface(Modifier.fillMaxSize(), color = palette.background) {
+                        IbadetApp(
+                            applicationContext,
+                            themeId,
+                            textScale = textScale,
+                            imageScale = imageScale,
+                            onTextScaleChange = {
+                                textScale = it.coerceIn(0.8f, 1.5f)
+                                preferences.edit().putFloat("text_scale", textScale).apply()
+                                PrayerWidgetProvider.refreshAll(applicationContext)
+                            },
+                            onImageScaleChange = {
+                                imageScale = it.coerceIn(0.85f, 1.3f)
+                                preferences.edit().putFloat("image_scale", imageScale).apply()
+                                PrayerWidgetProvider.refreshAll(applicationContext)
+                            },
+                            onThemeChange = {
+                                themeId = it
+                                preferences.edit().putString("theme_id", it).apply()
+                                PrayerWidgetProvider.refreshAll(applicationContext)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -112,7 +133,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String) -> Unit) {
+private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit) {
     var selectedSection by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
@@ -136,6 +157,7 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
         selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { selectedSection = null }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
+        selectedSection == "Allah" -> AllahNamesScreen(context) { selectedSection = null }
         selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim", onBack = { selectedSection = null })
         selectedSection == "Geçmişlerim" -> FeatureSectionScreen(
             context = context,
@@ -149,6 +171,10 @@ private fun IbadetApp(context: Context, themeId: String, onThemeChange: (String)
             context = context,
             themeId = themeId,
             onThemeChange = onThemeChange,
+            textScale = textScale,
+            imageScale = imageScale,
+            onTextScaleChange = onTextScaleChange,
+            onImageScaleChange = onImageScaleChange,
             onBack = { selectedSection = null }
         )
         selectedSection in trackingSections.map { it.first } -> TrackingScreen(
@@ -434,6 +460,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         }
         item { SectionCard("Kur’an-ı Kerim", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
         item { SectionCard("Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
+        item { SectionCard("Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
         item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
         item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
         item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
