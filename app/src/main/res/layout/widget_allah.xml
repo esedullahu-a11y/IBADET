@@ -7,15 +7,42 @@
     android:gravity="center"
     android:padding="12dp"
     android:background="#F5F9F7">
-    <TextView
-        android:id="@+id/allah_widget_title"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="horizontal"
         android:gravity="center"
-        android:text="ﷲ  •  İBADET ZİKİR WIDGET'I"
-        android:textColor="#087F68"
-        android:textStyle="bold"
-        android:textSize="13sp" />
+        android:paddingBottom="3dp">
+        <ImageView
+            android:id="@+id/allah_widget_heading_image"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            android:contentDescription="Bölüm görseli" />
+        <TextView
+            android:id="@+id/allah_widget_heading_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="#087F68"
+            android:textStyle="bold"
+            android:textSize="10sp"
+            android:visibility="gone"
+            android:maxLines="2"
+            android:paddingEnd="5dp" />
+        <TextView
+            android:id="@+id/allah_widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Zikirlerim"
+            android:textColor="#087F68"
+            android:textStyle="bold"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
     <TextView
         android:id="@+id/allah_widget_name"
         android:layout_width="match_parent"
