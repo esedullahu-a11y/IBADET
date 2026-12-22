@@ -37,7 +37,12 @@ import java.util.Locale
 private val featureMuted = Color(0xFF71847E)
 
 @Composable
-fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
+fun FeatureSectionScreen(
+    context: Context,
+    title: String,
+    onBack: () -> Unit,
+    onDataChanged: () -> Unit = {}
+) {
     val prefs = remember(title) {
         context.getSharedPreferences("ibadet_feature_" + title, Context.MODE_PRIVATE)
     }
@@ -83,9 +88,32 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
         }
     }
     var expandedName by remember { mutableStateOf<String?>(null) }
-    val historyEntries = remember(title) {
+    val historyPrefs = remember(context) {
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
-            .getStringSet("entries", emptySet())?.toList()?.sortedDescending() ?: emptyList()
+    }
+    var historyEntries by remember(title) {
+        mutableStateOf(historyPrefs.getStringSet("entries", emptySet())?.toList()?.sortedByDescending {
+            it.substringBefore("|").toLongOrNull() ?: 0L
+        } ?: emptyList())
+    }
+
+    fun undoHistory(entry: String) {
+        val detail = entry.substringAfter("|", "")
+        val parts = detail.split(" • ")
+        val number = parts.getOrNull(1)?.toIntOrNull()
+        val action = parts.getOrNull(2)
+        if (parts.size >= 3 && number != null && action != null) {
+            val trackingPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            val completed = trackingPrefs.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val key = "${parts[0]}:$number"
+            if (action == "Tamamlandı") completed.remove(key)
+            else if (action == "İşaret kaldırıldı") completed.add(key)
+            trackingPrefs.edit().putStringSet("completed", completed.toSet()).apply()
+            onDataChanged()
+        }
+        val next = historyEntries.filterNot { it == entry }
+        historyEntries = next
+        historyPrefs.edit().putStringSet("entries", next.toSet()).apply()
     }
     val todayLabel = remember(title) {
         SimpleDateFormat("EEEE, d MMMM yyyy", Locale("tr", "TR")).format(Date())
@@ -238,27 +266,40 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(), label = { Text("Yeni not") },
                         minLines = 3
                     )
+                    var editingNoteId by remember { mutableStateOf<String?>(null) }
                     Button(
                         onClick = {
                             val value = input.trim()
                             if (value.isNotEmpty()) {
-                                saveItems(savedItems + (System.currentTimeMillis().toString() + "|" + value))
+                                val oldId = editingNoteId
+                                val withoutOld = if (oldId == null) savedItems else savedItems.filterNot { it.substringBefore("|") == oldId }.toSet()
+                                saveItems(withoutOld + (System.currentTimeMillis().toString() + "|" + value))
                                 input = ""
+                                editingNoteId = null
                             }
                         },
                         enabled = input.isNotBlank(), modifier = Modifier.fillMaxWidth()
-                    ) { Text("Notu kaydet") }
+                    ) { Text(if (editingNoteId == null) "Notu kaydet" else "Değişiklikleri kaydet") }
+                    if (editingNoteId != null) {
+                        TextButton(onClick = { input = ""; editingNoteId = null }) { Text("Düzenlemeyi iptal et") }
+                    }
                 }
-                items(savedItems.toList().sortedDescending(), key = { it }) { entry ->
+                items(savedItems.toList().sortedByDescending { it.substringBefore("|").toLongOrNull() ?: 0L }, key = { it }) { entry ->
                     val note = entry.substringAfter("|", entry)
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(note, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
                             TextButton(onClick = {
                                 input = note
-                                saveItems(savedItems - entry)
+                                editingNoteId = entry.substringBefore("|")
                             }) { Text("Düzenle") }
-                            TextButton(onClick = { saveItems(savedItems - entry) }) { Text("Sil") }
+                            TextButton(onClick = {
+                                saveItems(savedItems - entry)
+                                if (editingNoteId == entry.substringBefore("|")) {
+                                    editingNoteId = null
+                                    input = ""
+                                }
+                            }) { Text("Sil") }
                         }
                     }
                 }
@@ -277,6 +318,9 @@ fun FeatureSectionScreen(context: Context, title: String, onBack: () -> Unit) {
                                 }.getOrDefault(""),
                                 color = featureMuted, fontSize = 11.sp
                             )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = { undoHistory(entry) }) { Text("İşlemi geri al") }
+                            }
                         }
                     }
                 }
