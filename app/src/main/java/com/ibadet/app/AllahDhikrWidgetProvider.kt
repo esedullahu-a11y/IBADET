@@ -149,7 +149,6 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
                     "Kaldığın yer: ${location.replace(":", " ")}"
                 }
                 "Peygamberlerimiz" -> "Peygamberlerin hayatı ve kıssaları"
-                "Allah" -> "Esmaü'l-Hüsna"
                 "Canlı Yayın" -> "Mekke • Medine"
                 "Takvimim" -> {
                     val today = java.time.LocalDate.now()
