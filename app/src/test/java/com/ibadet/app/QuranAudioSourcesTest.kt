@@ -21,6 +21,7 @@ class QuranAudioSourcesTest {
         )
         assertTrue(quranReciters.any { it.folder == "Fares_Abbad_64kbps" })
         assertTrue(quranReciters.any { it.folder == "Hudhaify_128kbps" })
+        assertTrue(quranReciters.any { it.name == "Ibrahim Akhdar" && it.folder == "Ibrahim_Akhdar_32kbps" })
     }
 
 
