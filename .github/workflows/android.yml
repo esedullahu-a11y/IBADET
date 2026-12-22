@@ -51,7 +51,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           script: gradle :app:connectedDebugAndroidTest
 
-      - name: APK dosyasını sakla
+      - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: ibadet-debug-apk
