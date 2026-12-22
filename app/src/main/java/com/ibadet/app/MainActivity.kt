@@ -364,8 +364,9 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 prayerState?.let { state ->
                     val teheccudStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
                     val schedule = listOf(
-                        "GÜNEŞ" to PrayerTimeEngine.formatClock(state.sunriseMillis),
+                        "İMSAK" to PrayerTimeEngine.formatClock(state.fajrMillis),
                         "SABAH" to PrayerTimeEngine.formatClock(state.fajrMillis),
+                        "GÜNEŞ" to PrayerTimeEngine.formatClock(state.sunriseMillis),
                         "İŞRAK" to "Güneş sonrası",
                         "ÖĞLEN" to PrayerTimeEngine.formatClock(state.dhuhrMillis),
                         "İKİNDİ" to PrayerTimeEngine.formatClock(state.asrMillis),
