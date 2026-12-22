@@ -80,10 +80,10 @@ fun FeatureSectionScreen(
         mutableStateOf(dhikrNames.associateWith { prefs.getInt("dhikr_" + it, ALLAH_DHIKR_BASELINE) })
     }
     LaunchedEffect(title) {
-        if (title == "Zikirlerim" && !prefs.getBoolean("dhikr_baseline_initialized", false)) {
+        if (title == "Zikirlerim" && prefs.getInt("dhikr_baseline_version", 0) < 2) {
             val editor = prefs.edit()
             dhikrNames.forEach { editor.putInt("dhikr_" + it, ALLAH_DHIKR_BASELINE) }
-            editor.putBoolean("dhikr_baseline_initialized", true).apply()
+            editor.putInt("dhikr_baseline_version", 2).apply()
             dhikrCounts = dhikrNames.associateWith { ALLAH_DHIKR_BASELINE }
         }
     }
