@@ -1280,23 +1280,35 @@ private fun SimpleSectionScreen(title: String, onBack: () -> Unit) {
 private fun WidgetHistoryEntry(
     action: PendingWidgetAction,
     onUndo: (PendingWidgetAction) -> Unit,
-    onReopen: (PendingWidgetAction) -> Unit
+    onReopen: (PendingWidgetAction) -> Unit,
+    showFullDetails: Boolean = false
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("${action.section} • ${action.item}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(action.section, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("Sayaç / kayıt: ${action.item.ifBlank { "Belirtilmemiş" }}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
             val operationLabel = when {
-                action.operation.endsWith("_PLUS") -> "+1 artır"
-                action.operation.endsWith("_MINUS") -> "−1 azalt"
+                action.operation.endsWith("_PLUS") -> "+1 artırma"
+                action.operation.endsWith("_MINUS") -> "−1 azaltma"
                 else -> action.operation
             }
             val decisionLabel = when (action.decision) {
                 "ONAYLANDI" -> "Kabul edildi"
                 "REDDEDILDI" -> "Kabul edilmedi"
                 "GERI_ALINDI" -> "Geri alındı"
+                "BEKLIYOR" -> "Onay bekliyor"
                 else -> action.decision
             }
-            Text("$operationLabel • $decisionLabel" + if (action.decisionAt > 0L) " • " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.decisionAt)) else "", color = Muted, fontSize = 10.sp)
+            Text("İşlem: $operationLabel • $decisionLabel", color = Muted, fontSize = 10.sp)
+            val dateFormat = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR"))
+            if (showFullDetails) {
+                Text("İstek zamanı: ${dateFormat.format(java.util.Date(action.createdAt))}", color = Muted, fontSize = 10.sp)
+                if (action.decisionAt > 0L) {
+                    Text("Karar zamanı: ${dateFormat.format(java.util.Date(action.decisionAt))}", color = Muted, fontSize = 10.sp)
+                }
+            } else {
+                Text(if (action.decisionAt > 0L) dateFormat.format(java.util.Date(action.decisionAt)) else dateFormat.format(java.util.Date(action.createdAt)), color = Muted, fontSize = 10.sp)
+            }
         }
         if (action.decision == "ONAYLANDI" && action.applied) {
             TextButton(onClick = { onUndo(action) }) { Text("Geri al") }
@@ -1352,24 +1364,33 @@ private fun WidgetApprovalScreen(
             Tab(
                 selected = selectedHistoryTab == 0,
                 onClick = { selectedHistoryTab = 0 },
-                text = { Text("KABUL EDİLENLER", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                text = { Text("KABUL EDİLENLER", fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1) }
             )
             Tab(
                 selected = selectedHistoryTab == 1,
                 onClick = { selectedHistoryTab = 1 },
-                text = { Text("KABUL EDİLMEYENLER", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                text = { Text("KABUL EDİLMEYENLER", fontWeight = FontWeight.Bold, fontSize = 9.sp, maxLines = 1) }
+            )
+            Tab(
+                selected = selectedHistoryTab == 2,
+                onClick = { selectedHistoryTab = 2 },
+                text = { Text("İŞLEM DETAYLARI", fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1) }
             )
         }
-        val visibleHistory = if (selectedHistoryTab == 0) {
-            history.filter { it.decision == "ONAYLANDI" || it.decision == "GERI_ALINDI" }.take(30)
-        } else {
-            history.filter { it.decision == "REDDEDILDI" }.take(30)
+        val visibleHistory = when (selectedHistoryTab) {
+            0 -> history.filter { it.decision == "ONAYLANDI" || it.decision == "GERI_ALINDI" }.take(30)
+            1 -> history.filter { it.decision == "REDDEDILDI" }.take(30)
+            else -> history.take(100)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(0.8f)) {
             if (visibleHistory.isEmpty()) {
                 item {
                     Text(
-                        if (selectedHistoryTab == 0) "Henüz kabul edilen işlem yok." else "Henüz kabul edilmeyen işlem yok.",
+                        when (selectedHistoryTab) {
+                            0 -> "Henüz kabul edilen işlem yok."
+                            1 -> "Henüz kabul edilmeyen işlem yok."
+                            else -> "Henüz işlem kaydı yok."
+                        },
                         color = Muted,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(vertical = 8.dp)
@@ -1377,7 +1398,7 @@ private fun WidgetApprovalScreen(
                 }
             }
             items(visibleHistory, key = { it.id }) { action ->
-                WidgetHistoryEntry(action, onUndo, onReopen)
+                WidgetHistoryEntry(action, onUndo, onReopen, showFullDetails = selectedHistoryTab == 2)
             }
         }
     }
