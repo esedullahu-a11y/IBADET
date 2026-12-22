@@ -28,6 +28,7 @@ import java.util.Locale
 import java.text.NumberFormat
 
 internal const val ALLAH_DHIKR_BASELINE = 4_335_660
+private fun formatAllahCount(value: Int): String = NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(value)
 private data class AllahName(val name: String, val arabic: String, val meaning: String, val source: String, val aliases: List<String> = listOf(name.substringAfterLast("-").trim()))
 
 private val traditionalAllahNames = listOf(
