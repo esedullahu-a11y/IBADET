@@ -30,7 +30,7 @@
             android:background="#FFFFFF"
             android:padding="10dp"
             android:layout_margin="3dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ŞU ANKİ VAKİT" android:textColor="#71847E" android:textSize="9sp" android:textStyle="bold"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ŞU ANKİ VAKİT" android:textColor="#71847E" android:textSize="8sp" android:maxLines="2" android:textStyle="bold"/>
             <TextView android:id="@+id/widget_current" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Konum gerekli" android:textColor="#087F68" android:textSize="16sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
         </LinearLayout>
 
@@ -42,7 +42,7 @@
             android:background="#FFFFFF"
             android:padding="10dp"
             android:layout_margin="3dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="GEÇEN SÜRE" android:textColor="#71847E" android:textSize="9sp" android:textStyle="bold"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ŞU ANKİ VAKTİN GEÇEN SÜRESİ" android:textColor="#71847E" android:textSize="9sp" android:textStyle="bold"/>
             <TextView android:id="@+id/widget_elapsed" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textColor="#087F68" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
         </LinearLayout>
     </LinearLayout>
@@ -61,7 +61,7 @@
             android:background="#FFFFFF"
             android:padding="10dp"
             android:layout_margin="3dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="KALAN SÜRE" android:textColor="#71847E" android:textSize="9sp" android:textStyle="bold"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ŞU ANKİ VAKTİN KALAN SÜRESİ" android:textColor="#71847E" android:textSize="9sp" android:textStyle="bold"/>
             <TextView android:id="@+id/widget_remaining" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textColor="#087F68" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
         </LinearLayout>
 
@@ -73,7 +73,7 @@
             android:background="#FFFFFF"
             android:padding="10dp"
             android:layout_margin="3dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SONRAKİ VAKİT" android:textColor="#71847E" android:textSize="9sp" android:textStyle="bold"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SONRAKİ VAKTİN ZAMANI" android:textColor="#71847E" android:textSize="9sp" android:textStyle="bold"/>
             <TextView android:id="@+id/widget_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textColor="#087F68" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="8dp"/>
         </LinearLayout>
     </LinearLayout>
