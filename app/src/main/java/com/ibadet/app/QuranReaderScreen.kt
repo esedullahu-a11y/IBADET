@@ -237,7 +237,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 isAudioPaused = false
                 val fallbackFolder = quranAudioFallbackFolder(sourceFolder, allowFallback)
                 if (fallbackFolder != null) {
-                    audioStatus = "Seçilen kârî kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
+                    audioStatus = "Seçilen hafızın ses kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
                     playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
                 } else {
                     audioStatus = "Ses açılamadı. İnternet bağlantısını veya ses kaynağını kontrol et."
@@ -253,7 +253,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             isAudioPaused = false
             val fallbackFolder = quranAudioFallbackFolder(sourceFolder, allowFallback)
             if (fallbackFolder != null) {
-                audioStatus = "Seçilen kârî kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
+                audioStatus = "Seçilen hafızın ses kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
                 playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
             } else {
                 audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
@@ -291,7 +291,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
                 modifier = Modifier.clickable { if (selectedIndex > 0) selectedIndex = 0 else onBack() }.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
-                Text("KUR’AN-I KERİM", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("KUR'AN'I KERİM", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("Çevrimdışı Uthmani mushaf", color = quranMuted, fontSize = 11.sp)
             }
             TextButton(onClick = { openLast() }) { Text("Kaldığım yer") }
@@ -300,10 +300,10 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("KARİ", color = quranMuted, fontSize = 11.sp, modifier = Modifier.padding(end = 8.dp))
+            Text("HAFIZLAR", color = quranMuted, fontSize = 11.sp, modifier = Modifier.padding(end = 8.dp))
             Box {
                 OutlinedButton(onClick = { reciterMenuExpanded = true }) {
-                    Text(reciters.firstOrNull { it.folder == reciterFolder }?.name ?: "Kârî seç")
+                    Text(reciters.firstOrNull { it.folder == reciterFolder }?.name ?: "Hafız seç")
                 }
                 DropdownMenu(expanded = reciterMenuExpanded, onDismissRequest = { reciterMenuExpanded = false }) {
                     reciters.forEach { (name, folder) ->
