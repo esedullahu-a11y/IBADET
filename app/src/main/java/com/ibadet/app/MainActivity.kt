@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit, initialSection: String? = null) {
-    var selectedSection by remember { mutableStateOf(initialSection) }
+    var selectedSection by remember { mutableStateOf(initialSection ?: WidgetActionStore.pending(context).firstOrNull()?.section) }
     var page by remember { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     var completed by remember { mutableStateOf(preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()) }
@@ -229,14 +229,12 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         if (action.operation.startsWith("ZIKIR_")) {
             val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
             val key = "dhikr_" + action.item
-            val current = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
-            val restored = if (action.operation == "ZIKIR_PLUS") (current - 1).coerceAtLeast(0) else current + 1
+            val restored = values.first.toIntOrNull() ?: return
             zikirPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("COUNTER_")) {
             val counterPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
             val key = "counter_" + action.item
-            val current = counterPrefs.getInt(key, 0)
-            val restored = if (action.operation == "COUNTER_PLUS") (current - 1).coerceAtLeast(0) else current + 1
+            val restored = values.first.toIntOrNull() ?: return
             counterPrefs.edit().putInt(key, restored).apply()
         } else if (action.operation.startsWith("TRACK_")) {
             val recordKey = WidgetActionStore.recordKey(context, action.id)
@@ -1205,7 +1203,7 @@ private fun WidgetApprovalScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${action.section} • ${action.item}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(action.decision, color = Muted, fontSize = 10.sp)
+                        Text(action.decision + if (action.decisionAt > 0L) " • " + java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.decisionAt)) else "", color = Muted, fontSize = 10.sp)
                     }
                     if (action.decision == "ONAYLANDI" && action.operation.startsWith("ZIKIR_") ||
                         action.decision == "ONAYLANDI" && action.operation.startsWith("TRACK_") ||
