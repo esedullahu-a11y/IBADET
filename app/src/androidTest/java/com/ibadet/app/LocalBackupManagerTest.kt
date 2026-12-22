@@ -22,6 +22,7 @@ class LocalBackupManagerTest {
         assertTrue(preferences.has("ibadet_progress_widget"))
         assertTrue(preferences.has("ibadet_preferences"))
         assertTrue(preferences.has("ibadet_tracking"))
+        assertTrue(preferences.has("prophets_manager"))
     }
 
     @Test
