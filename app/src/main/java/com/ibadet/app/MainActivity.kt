@@ -163,6 +163,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { selectedSection = null }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
         selectedSection == "Allah" -> AllahNamesScreen(context) { selectedSection = null }
+        selectedSection == "Canlı Yayın" -> LiveBroadcastScreen { selectedSection = null }
         selectedSection == "Zikirlerim" -> FeatureSectionScreen(context, "Zikirlerim", onBack = { selectedSection = null })
         selectedSection == "Geçmişlerim" -> FeatureSectionScreen(
             context = context,
@@ -462,6 +463,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         item { SectionCard("Kur’an-ı Kerim", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
         item { SectionCard("Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
         item { SectionCard("Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
+        item { SectionCard("Canlı Yayın", "Mekke ve Medine canlı yayınları") { onOpen("Canlı Yayın") } }
         item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
         item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
         item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
@@ -487,6 +489,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
         "Kur’an-ı Kerim" -> "ق"
         "Peygamberlerimiz" -> "✧"
         "Allah" -> "ﷲ"
+        "Canlı Yayın" -> "▶"
         "Notlarım" -> "✎"
         "Geçmişlerim" -> "↶"
         "Ramazanlarım" -> "☪"
