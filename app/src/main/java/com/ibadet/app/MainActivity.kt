@@ -412,6 +412,20 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
 
 @Composable
 private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, onBack: () -> Unit) {
+    val notificationPrefs = remember {
+        context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
+    }
+    val prayerNames = PrayerAlarmScheduler.prayerNames()
+    var enabledPrayers by remember {
+        mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
+    }
+    var notificationPermissionGranted by remember {
+        mutableStateOf(Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> notificationPermissionGranted = granted }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -456,10 +470,50 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }
         }
         item {
+            Spacer(Modifier.height(10.dp))
+            Text("NAMAZ VAKTİ BİLDİRİMLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Her vakit için bildirimi ayrı açıp kapatabilirsin. Konum bilgisi alındığında alarmlar cihazda kurulur.", color = Muted, fontSize = 12.sp)
+            if (!notificationPermissionGranted) {
+                Button(
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Bildirim iznini ver") }
+            }
+        }
+        items(prayerNames.size) { index ->
+            val prayer = prayerNames[index]
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("$prayer bildirimi", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                Switch(
+                    checked = enabledPrayers[prayer] == true,
+                    onCheckedChange = { checked ->
+                        enabledPrayers = enabledPrayers + (prayer to checked)
+                        notificationPrefs.edit().putBoolean("enabled_" + prayer, checked).apply()
+                        PrayerAlarmScheduler.schedule(context)
+                    }
+                )
+            }
+        }
+        item {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Kesin alarm iznini kontrol et") }
+            }
             Text(
-                "Tema seçimin bu telefonda saklanır. Bildirimler, namaz vakitleri, widget ve diğer gelişmiş ayarlar sonraki geliştirme aşamalarında eklenecektir.",
+                "Bildirim sesi ve titreşim, Android'in İBADET bildirim kanalı ayarlarından yönetilir. Kesin alarm izni verilmezse Android bildirim zamanını geciktirebilir.",
                 color = Muted,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
