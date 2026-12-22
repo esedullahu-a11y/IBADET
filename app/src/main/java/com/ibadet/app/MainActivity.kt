@@ -143,6 +143,13 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     var page by remember { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     var completed by remember { mutableStateOf(preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()) }
+    var pendingWidgetActions by remember { mutableStateOf(WidgetActionStore.pending(context)) }
+    var widgetActionHistory by remember { mutableStateOf(WidgetActionStore.history(context)) }
+
+    fun refreshWidgetActionLists() {
+        pendingWidgetActions = WidgetActionStore.pending(context)
+        widgetActionHistory = WidgetActionStore.history(context)
+    }
 
     fun isDone(section: String, number: Int) = "$section:$number" in completed
     fun toggle(section: String, number: Int) {
@@ -158,7 +165,40 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
     }
 
-    when {
+    if (pendingWidgetActions.isNotEmpty()) {
+        WidgetApprovalScreen(
+            pending = pendingWidgetActions,
+            history = widgetActionHistory,
+            onApprove = { action ->
+                if (action.operation == "ZIKIR_PLUS" || action.operation == "ZIKIR_MINUS") {
+                    val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+                    val key = "dhikr_" + action.item
+                    val before = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
+                    val after = if (action.operation == "ZIKIR_PLUS") before + 1 else (before - 1).coerceAtLeast(0)
+                    zikirPrefs.edit().putInt(key, after).apply()
+                    WidgetActionStore.markApplied(context, action.id, before.toString(), after.toString())
+                    AllahDhikrWidgetProvider.refreshAll(context)
+                } else {
+                    WidgetActionStore.decide(context, action.id, "ONAYLANDI")
+                }
+                refreshWidgetActionLists()
+            },
+            onReject = { action ->
+                WidgetActionStore.decide(context, action.id, "REDDEDILDI")
+                refreshWidgetActionLists()
+            },
+            onUndo = { action ->
+                val values = WidgetActionStore.rollback(context, action.id)
+                if (values != null && action.operation.startsWith("ZIKIR_")) {
+                    val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+                    zikirPrefs.edit().putInt("dhikr_" + action.item, values.first.toIntOrNull() ?: 0).apply()
+                    WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
+                    AllahDhikrWidgetProvider.refreshAll(context)
+                }
+                refreshWidgetActionLists()
+            }
+        )
+    } else when {
         selectedSection == null -> HomeScreen(context) { selectedSection = it; page = 0 }
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { selectedSection = null }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { selectedSection = null }
@@ -1020,5 +1060,59 @@ private fun SimpleSectionScreen(title: String, onBack: () -> Unit) {
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text("Bu bölümün içerikleri ve araçları geliştirme sırasına alındı.", color = Muted, fontSize = 14.sp)
+    }
+}
+
+
+@Composable
+private fun WidgetApprovalScreen(
+    pending: List<PendingWidgetAction>,
+    history: List<PendingWidgetAction>,
+    onApprove: (PendingWidgetAction) -> Unit,
+    onReject: (PendingWidgetAction) -> Unit,
+    onUndo: (PendingWidgetAction) -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("WIDGET İŞLEM ONAYI", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Widget üzerinden gelen işlemler ana kayda uygulanmadan önce onayını bekliyor.", color = Muted, fontSize = 13.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
+            items(pending.size) { index ->
+                val action = pending[index]
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(action.section, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text(
+                            (if (action.operation == "ZIKIR_PLUS") "+1 artır" else if (action.operation == "ZIKIR_MINUS") "−1 azalt" else action.operation) +
+                                (if (action.item.isNotBlank()) " • ${action.item}" else ""),
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
+                        Text(java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale("tr", "TR")).format(java.util.Date(action.createdAt)), color = Muted, fontSize = 10.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { onApprove(action) }, modifier = Modifier.weight(1f)) { Text("Onayla") }
+                            OutlinedButton(onClick = { onReject(action) }, modifier = Modifier.weight(1f)) { Text("Reddet") }
+                        }
+                    }
+                }
+            }
+        }
+        Text("İŞLEM GEÇMİŞİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(0.8f)) {
+            items(history.filter { it.decision != "BEKLIYOR" }.take(20).size) { index ->
+                val action = history.filter { it.decision != "BEKLIYOR" }.take(20)[index]
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${action.section} • ${action.item}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(action.decision, color = Muted, fontSize = 10.sp)
+                    }
+                    if (action.decision == "ONAYLANDI" && action.operation.startsWith("ZIKIR_")) {
+                        TextButton(onClick = { onUndo(action) }) { Text("Geri al") }
+                    }
+                }
+            }
+        }
     }
 }
