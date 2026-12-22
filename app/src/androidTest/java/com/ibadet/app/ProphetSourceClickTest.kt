@@ -117,9 +117,9 @@ class ProphetSourceClickTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("SEÇİLİ İSİM").fetchSemanticsNode()
-        compose.onNodeWithText("4,335,660 tekrar").assertExists()
+        compose.onNodeWithText("4.335.660 tekrar").assertExists()
         compose.onNodeWithText("+ 1").performClick()
-        compose.onNodeWithText("4,335,661 tekrar").assertExists()
+        compose.onNodeWithText("4.335.661 tekrar").assertExists()
         compose.onNodeWithText("− 1").performClick()
         compose.onNodeWithText("4,335,660 tekrar").assertExists()
     }
