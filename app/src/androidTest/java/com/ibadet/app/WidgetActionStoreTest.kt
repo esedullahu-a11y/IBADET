@@ -148,6 +148,30 @@ class WidgetActionStoreTest {
     }
 
     @Test
+    fun pendingApprovedAndRejectedRecordsSurviveFreshContextReload() {
+        val pendingId = WidgetActionStore.enqueue(context, "Hatimlerim", "TRACK_PLUS", "Hatim 1")
+        val approvedId = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
+        WidgetActionStore.markApplied(context, approvedId, "20", "21", "dhikr_Allah")
+        val rejectedId = WidgetActionStore.enqueue(context, "Namazlarım", "TRACK_PLUS", "Sabah")
+        WidgetActionStore.decide(context, rejectedId, "REDDEDILDI")
+
+        // A new Context instance simulates reopening the app and re-reading disk-backed preferences.
+        val reopenedContext = context.createPackageContext(context.packageName, 0)
+
+        val pendingAfterReload = WidgetActionStore.pending(reopenedContext)
+        val historyAfterReload = WidgetActionStore.history(reopenedContext)
+        assertTrue(pendingAfterReload.any { it.id == pendingId && it.decision == "BEKLIYOR" })
+        assertFalse(pendingAfterReload.any { it.id == approvedId || it.id == rejectedId })
+        assertEquals("ONAYLANDI", historyAfterReload.single { it.id == approvedId }.decision)
+        assertTrue(historyAfterReload.single { it.id == approvedId }.applied)
+        assertEquals("20" to "21", WidgetActionStore.rollback(reopenedContext, approvedId))
+        assertEquals("REDDEDILDI", historyAfterReload.single { it.id == rejectedId }.decision)
+        assertTrue(WidgetActionStore.auditLog(reopenedContext).any { it.actionId == approvedId && it.decision == "ONAYLANDI" })
+        assertTrue(WidgetActionStore.auditLog(reopenedContext).any { it.actionId == rejectedId && it.decision == "REDDEDILDI" })
+        assertTrue(WidgetActionStore.auditLog(reopenedContext).any { it.actionId == pendingId && it.decision == "BEKLIYOR" })
+    }
+
+    @Test
     fun actionCanBeReopenedAfterUndo() {
         val id = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", "Allah")
         WidgetActionStore.markApplied(context, id, "10", "11", "dhikr_Allah")
