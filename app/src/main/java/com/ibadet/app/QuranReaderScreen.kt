@@ -43,36 +43,38 @@ private fun readQuranData(context: Context): QuranOfflineData {
     val pages = mutableListOf<QuranMarker>()
     val juzs = mutableListOf<QuranMarker>()
     val parser = Xml.newPullParser()
-    context.assets.open("quran-data.xml").use { parser.setInput(it, "UTF-8") }
-    var event = parser.eventType
-    while (event != XmlPullParser.END_DOCUMENT) {
-        if (event == XmlPullParser.START_TAG) {
-            when (parser.name) {
-                "sura" -> {
-                    suras.add(
-                        QuranSuraInfo(
-                            index = parser.getAttributeValue(null, "index").toInt(),
-                            ayas = parser.getAttributeValue(null, "ayas").toInt(),
-                            start = parser.getAttributeValue(null, "start").toInt(),
-                            arabicName = parser.getAttributeValue(null, "name") ?: "",
-                            latinName = parser.getAttributeValue(null, "tname") ?: "",
-                            revelation = parser.getAttributeValue(null, "type") ?: ""
+    context.assets.open("quran-data.xml").use { input ->
+        parser.setInput(input, "UTF-8")
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG) {
+                when (parser.name) {
+                    "sura" -> {
+                        suras.add(
+                            QuranSuraInfo(
+                                index = parser.getAttributeValue(null, "index").toInt(),
+                                ayas = parser.getAttributeValue(null, "ayas").toInt(),
+                                start = parser.getAttributeValue(null, "start").toInt(),
+                                arabicName = parser.getAttributeValue(null, "name") ?: "",
+                                latinName = parser.getAttributeValue(null, "tname") ?: "",
+                                revelation = parser.getAttributeValue(null, "type") ?: ""
+                            )
                         )
-                    )
-                }
-                "page" -> {
-                    val sura = parser.getAttributeValue(null, "sura").toInt()
-                    val aya = parser.getAttributeValue(null, "aya").toInt()
-                    pages.add(QuranMarker(parser.getAttributeValue(null, "index").toInt(), suras.first { it.index == sura }.start + aya - 1))
-                }
-                "juz" -> {
-                    val sura = parser.getAttributeValue(null, "sura").toInt()
-                    val aya = parser.getAttributeValue(null, "aya").toInt()
-                    juzs.add(QuranMarker(parser.getAttributeValue(null, "index").toInt(), suras.first { it.index == sura }.start + aya - 1))
+                    }
+                    "page" -> {
+                        val sura = parser.getAttributeValue(null, "sura").toInt()
+                        val aya = parser.getAttributeValue(null, "aya").toInt()
+                        pages.add(QuranMarker(parser.getAttributeValue(null, "index").toInt(), suras.first { it.index == sura }.start + aya - 1))
+                    }
+                    "juz" -> {
+                        val sura = parser.getAttributeValue(null, "sura").toInt()
+                        val aya = parser.getAttributeValue(null, "aya").toInt()
+                        juzs.add(QuranMarker(parser.getAttributeValue(null, "index").toInt(), suras.first { it.index == sura }.start + aya - 1))
+                    }
                 }
             }
+            event = parser.next()
         }
-        event = parser.next()
     }
     require(verses.size == 6236 && suras.size == 114 && pages.size == 604 && juzs.size == 30)
     return QuranOfflineData(verses, suras, pages, juzs)
@@ -100,7 +102,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
-                modifier = Modifier.clickable(onClick = { if (selectedIndex > 0) selectedIndex = 0 else onBack() }.let { it }).padding(end = 12.dp))
+                modifier = Modifier.clickable { if (selectedIndex > 0) selectedIndex = 0 else onBack() }.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
                 Text("KUR’AN-I KERİM", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("Çevrimdışı Uthmani mushaf", color = featureMuted, fontSize = 11.sp)
@@ -242,7 +244,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(onClick = { if (selectedIndex > 1) selectedIndex-- }) { Text("Önceki") }
+                OutlinedButton(onClick = { if (selectedIndex > 1) { selectedIndex--; prefs.edit().putString("last_location", "$mode:$selectedIndex").apply() } }) { Text("Önceki") }
                 Text("$selectedIndex", color = featureMuted)
                 Button(onClick = {
                     val max = when (mode) { "Sureler" -> 114; "Sayfalar" -> 604; else -> 30 }
