@@ -161,6 +161,9 @@ private val additionalHadithNames = listOf(
     AllahName("Rab","الرَّبّ","Yaratan, sahip olan ve terbiye edip yöneten.","Kur’an'da çok sayıda ayet ve hadis", listOf("Rab","Rabbim"))
 )
 
+internal fun widgetAllahNameOptions(): List<String> =
+    (traditionalAllahNames + additionalQuranNames + additionalHadithNames).map { it.name }.distinct()
+
 @Composable
 fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE) }
@@ -182,7 +185,7 @@ fun AllahNamesScreen(context: Context, onBack: () -> Unit) {
         val next = value.coerceAtLeast(0)
         counts = counts + (entry.name to next)
         prefs.edit().putInt("dhikr_" + entry.name, next).apply()
-        if (entry.name == "Allah") AllahDhikrWidgetProvider.refreshAll(context)
+        AllahDhikrWidgetProvider.refreshAll(context)
     }
     fun normalize(value: String): String = value.lowercase(Locale("tr","TR"))
         .replace("ı","i").replace("â","a").replace("î","i").replace("û","u").replace("ü","u").replace("ö","o").replace("ş","s").replace("ç","c").replace("ğ","g")
