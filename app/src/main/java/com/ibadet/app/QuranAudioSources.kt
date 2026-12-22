@@ -25,7 +25,7 @@ internal val quranReciters = listOf(
     QuranReciterOption("Mahmoud Ali Al-Banna", "mahmoud_ali_al_banna_32kbps"),
     QuranReciterOption("Mohammad al Tablaway", "Mohammad_al_Tablaway_128kbps"),
     QuranReciterOption("Muhammad AbdulKareem", "Muhammad_AbdulKareem_128kbps"),
-    QuranReciterOption("Ibrahim Akhdar", "Ibrahim_Akhdar_64kbps"),
+    QuranReciterOption("Ibrahim Akhdar", "Ibrahim_Akhdar_32kbps"),
     QuranReciterOption("Muhammad Ayyoub", "Muhammad_Ayyoub_128kbps"),
     QuranReciterOption("Muhammad Jibreel", "Muhammad_Jibreel_128kbps"),
     QuranReciterOption("Mustafa Ismail", "Mustafa_Ismail_48kbps"),
