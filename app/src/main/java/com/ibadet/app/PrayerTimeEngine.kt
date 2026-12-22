@@ -13,6 +13,13 @@ import java.util.Locale
 
 data class PrayerMoment(val name: String, val epochMillis: Long)
 
+data class PrayerDisplayItem(
+    val name: String,
+    val timeText: String,
+    val detailText: String = "",
+    val isKerahat: Boolean = false
+)
+
 data class PrayerDashboardState(
     val currentName: String,
     val currentStartMillis: Long,
@@ -93,6 +100,50 @@ object PrayerTimeEngine {
             maghribMillis = todayTimes[4],
             ishaMillis = todayTimes[5],
             tomorrowFajrMillis = tomorrowFajr
+        )
+    }
+
+    fun dailyDisplayItems(state: PrayerDashboardState, nowMillis: Long = System.currentTimeMillis()): List<PrayerDisplayItem> {
+        val ishraq = state.sunriseMillis + 20L * 60_000L
+        val sunriseKerahatEnd = state.sunriseMillis + 60L * 60_000L
+        val noonKerahatStart = state.dhuhrMillis - 60L * 60_000L
+        val sunsetKerahatStart = state.maghribMillis - 60L * 60_000L
+        val evvabin = state.maghribMillis + 10L * 60_000L
+        val vitr = state.ishaMillis + 10L * 60_000L
+        val nightThirdStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
+
+        fun kerahat(name: String, start: Long, end: Long): PrayerDisplayItem {
+            val detail = when {
+                nowMillis < start -> "Başlamasına: " + formatDuration(start - nowMillis)
+                nowMillis < end -> "Bitişine: " + formatDuration(end - nowMillis)
+                else -> "Bugünkü süre tamamlandı"
+            }
+            return PrayerDisplayItem(
+                name = name,
+                timeText = formatClock(start) + " – " + formatClock(end),
+                detailText = detail,
+                isKerahat = true
+            )
+        }
+
+        return listOf(
+            PrayerDisplayItem("İMSAK", formatClock(state.fajrMillis)),
+            PrayerDisplayItem("SABAH", formatClock(state.fajrMillis)),
+            kerahat("GÜNEŞ KERAHATİ", state.sunriseMillis, sunriseKerahatEnd),
+            PrayerDisplayItem("İŞRAK", formatClock(ishraq), "Güneşten 20 dakika sonra"),
+            kerahat("ÖĞLEN ÖNCESİ KERAHATİ", noonKerahatStart, state.dhuhrMillis),
+            PrayerDisplayItem("ÖĞLEN", formatClock(state.dhuhrMillis)),
+            PrayerDisplayItem("İKİNDİ", formatClock(state.asrMillis)),
+            kerahat("AKŞAM ÖNCESİ KERAHATİ", sunsetKerahatStart, state.maghribMillis),
+            PrayerDisplayItem("AKŞAM", formatClock(state.maghribMillis)),
+            PrayerDisplayItem("EVVABİN", formatClock(evvabin), "Akşamdan 10 dakika sonra"),
+            PrayerDisplayItem("YATSI", formatClock(state.ishaMillis)),
+            PrayerDisplayItem("VİTİR", formatClock(vitr), "Yatsıdan 10 dakika sonra"),
+            PrayerDisplayItem("KABİR NUR", "—", "Saat bilgisi eklenmez"),
+            PrayerDisplayItem("TEHECCÜD", formatClock(nightThirdStart), "Gecenin son üçte biri başlangıcı"),
+            PrayerDisplayItem("SEHER", formatClock(nightThirdStart) + " – " + formatClock(state.tomorrowFajrMillis), "İmsak vaktine kadar"),
+            PrayerDisplayItem("SAHUR", "İmsak: " + formatClock(state.fajrMillis), "Sahur imsak vaktinde sona erer"),
+            PrayerDisplayItem("İFTAR", formatClock(state.maghribMillis))
         )
     }
 
