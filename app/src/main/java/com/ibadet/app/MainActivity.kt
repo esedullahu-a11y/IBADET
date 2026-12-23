@@ -603,7 +603,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                             Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 8.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(item.name, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
+                                            Text(PrayerScheduleOrder.displayName(context, item.name), color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
                                             Text(item.timeText, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
                                             if (item.detailText.isNotBlank()) {
                                                 Text(item.detailText, color = accent, fontSize = 7.sp, lineHeight = 9.sp)
@@ -823,6 +823,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     }
     val prayerNames = PrayerScheduleOrder.load(context)
     var displayOrder by remember { mutableStateOf(PrayerScheduleOrder.load(context)) }
+    var displayNames by remember { mutableStateOf(PrayerScheduleOrder.defaultOrder.associateWith { PrayerScheduleOrder.displayName(context, it) }) }
     var enabledPrayers by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
     }
@@ -1056,6 +1057,24 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
                     ) { Text("↓") }
                 }
+            }
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            Text("VAKİT İSİMLERİNİ DÜZENLE", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Buradaki değişiklikler yalnızca uygulama ve widget üzerindeki görünen isimleri değiştirir. Hesaplanan vakit saatleri, konum, sıralama ve bildirim zamanları değişmez. Varsayılan isme dönmek için alanı boş bırak.", color = Muted, fontSize = 11.sp, lineHeight = 15.sp)
+            PrayerScheduleOrder.defaultOrder.forEach { canonicalName ->
+                OutlinedTextField(
+                    value = displayNames[canonicalName] ?: canonicalName,
+                    onValueChange = { value ->
+                        val safeValue = value.take(24)
+                        displayNames = displayNames + (canonicalName to safeValue)
+                        PrayerScheduleOrder.saveDisplayName(context, canonicalName, safeValue)
+                    },
+                    label = { Text(canonicalName) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
         item {
