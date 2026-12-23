@@ -17,6 +17,7 @@ object LocalBackupManager {
         "ibadet_notification_preferences",
         "ibadet_live",
         "ibadet_history",
+        "ibadet_counter_history",
         "ibadet_tracking",
         "ibadet_quran",
         "ibadet_quran_meal",
