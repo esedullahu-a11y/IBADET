@@ -13,6 +13,7 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.time.ZoneId
+import java.util.Locale
 
 internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) {
     "mint" -> intArrayOf(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF71847E.toInt(), 0xFF24443E.toInt())
@@ -24,6 +25,9 @@ internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) 
 }
 
 internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
+
+internal fun prayerWidgetDisplayName(context: Context, label: String): String =
+    PrayerScheduleOrder.displayName(context, label.uppercase(Locale("tr", "TR")))
 
 internal val prayerWidgetSlotKeys = listOf(
     "seher", "imsak", "sabah", "gunes_vakti", "israk", "oglen_kerahat", "oglen",
@@ -197,15 +201,15 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val items = PrayerScheduleOrder.load(context).mapNotNull { itemByName[it] }
                 views.setTextViewText(
                     R.id.widget_status,
-                    "ŞU AN: ${PrayerScheduleOrder.displayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${PrayerScheduleOrder.displayName(context, state.nextName).uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                    "ŞU AN: ${prayerWidgetDisplayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${prayerWidgetDisplayName(context, state.nextName).uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 views.setTextViewText(
                     R.id.widget_small_current,
-                    "${PrayerScheduleOrder.displayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
+                    "${prayerWidgetDisplayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
                 )
                 views.setTextViewText(
                     R.id.widget_small_next,
-                    "SONRAKİ: ${PrayerScheduleOrder.displayName(context, state.nextName).uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                    "SONRAKİ: ${prayerWidgetDisplayName(context, state.nextName).uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 val now = System.currentTimeMillis()
                 scheduleNextKerahatBoundary(
@@ -225,7 +229,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     val timeId = context.resources.getIdentifier("widget_medium_${key}_time", "id", context.packageName)
                     val phaseId = context.resources.getIdentifier("widget_medium_${key}_phase", "id", context.packageName)
                     val timerId = context.resources.getIdentifier("widget_medium_${key}_timer", "id", context.packageName)
-                    if (nameId != 0) views.setTextViewText(nameId, PrayerScheduleOrder.displayName(context, item.name))
+                    if (nameId != 0) views.setTextViewText(nameId, prayerWidgetDisplayName(context, item.name))
                     if (timeId != 0) views.setTextViewText(timeId, item.timeText)
                     val start = item.startMillis ?: now
                     val end = item.endMillis ?: now
@@ -252,7 +256,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     }
                     val textColor = if (item.isKerahat) 0xFFC62828.toInt() else palette[4]
                     if (nameId != 0) {
-                        views.setTextViewText(nameId, PrayerScheduleOrder.displayName(context, item.name))
+                        views.setTextViewText(nameId, prayerWidgetDisplayName(context, item.name))
                         views.setTextColor(nameId, textColor)
                     }
                     if (timeId != 0) {
