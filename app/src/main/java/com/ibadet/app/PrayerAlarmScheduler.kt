@@ -16,10 +16,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object PrayerAlarmScheduler {
-    fun prayerNames(): List<String> = PrayerScheduleOrder.defaultOrder
+    fun prayerNames(): List<String> = PrayerScheduleOrder.notificationOrder
 
     internal fun timedPrayerNames(): List<String> =
-        PrayerScheduleOrder.defaultOrder.filterNot { it == "KABİR NUR" }
+        PrayerScheduleOrder.notificationOrder.filterNot { it == "KABİR NUR" }
 
     internal fun prayerEventsForTimes(
         fajr: Long,
