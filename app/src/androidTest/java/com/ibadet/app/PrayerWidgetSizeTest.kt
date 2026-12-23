@@ -83,6 +83,19 @@ class PrayerWidgetSizeTest {
     }
 
     @Test
+    fun scheduleWidgetPlacesSeherBeforeSunriseAndLabelsSunriseCardAsKerahatVakti() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = LayoutInflater.from(context).inflate(R.layout.widget_prayer, null, false)
+        val schedule = root.findViewById<android.widget.LinearLayout>(R.id.widget_schedule_container)
+        val seher = root.findViewById<android.view.View>(R.id.widget_tile_seher)
+        val sunrise = root.findViewById<android.view.View>(R.id.widget_tile_gunes_vakti)
+        val sunriseDetail = root.findViewById<TextView>(R.id.widget_item_gunes_vakti_detail)
+
+        assertTrue(schedule.indexOfChild(seher) < schedule.indexOfChild(sunrise))
+        assertEquals("Kerahat vakti", sunriseDetail.text.toString())
+    }
+
+    @Test
     fun widgetKerahatCountdownUsesTheSameStartActiveAndEndedPhases() {
         val start = 1_000_000L
         val end = start + 60L * 60_000L
@@ -109,7 +122,9 @@ class PrayerWidgetSizeTest {
         val items = PrayerTimeEngine.dailyDisplayItems(state, now)
 
         assertEquals(18, items.size)
+        assertEquals("SEHER", items.first().name)
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis), items.first { it.name == "GÜNEŞ" }.timeText)
+        assertEquals("Kerahat vakti", items.first { it.name == "GÜNEŞ" }.detailText)
         assertEquals(
             listOf("GÜNEŞ KERAHATİ", "ÖĞLEN ÖNCESİ KERAHATİ", "AKŞAM ÖNCESİ KERAHATİ"),
             items.filter { it.isKerahat }.map { it.name }
