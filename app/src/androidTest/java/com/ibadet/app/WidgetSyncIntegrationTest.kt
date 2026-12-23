@@ -97,10 +97,10 @@ class WidgetSyncIntegrationTest {
         val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
         zikirPrefs.edit().putInt("dhikr_Allah", 42).commit()
         val zikirSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah")
-        assertTrue(zikirSummary.contains("Okunan: 42"))
-        assertTrue(zikirSummary.contains("Hedef: 0"))
-        assertTrue(zikirSummary.contains("Kalan: 0"))
-        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Allah", "Allah").contains("Okunan: 42"))
+        assertTrue(zikirSummary.contains("Tamamlanan sayı: 42"))
+        assertTrue(zikirSummary.contains("Hedeflenen sayı: 0"))
+        assertTrue(zikirSummary.contains("Tamamlanmayan sayı: 0"))
+        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Allah", "Allah").contains("Tamamlanan sayı: 42"))
 
         val prayerPrefs = context.getSharedPreferences(
             "ibadet_feature_Farz Namazlarımın Tesbihatları",
@@ -109,18 +109,18 @@ class WidgetSyncIntegrationTest {
         prayerPrefs.edit().putInt("counter_Sabah", 9).commit()
         assertEquals(
             true,
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Okunan: 9")
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Tamamlanan sayı: 9")
         )
 
         context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE).edit()
             .putStringSet("completed", setOf("Namazlarım:1", "Namazlarım:2", "Namazlarım • Sabah:1"))
             .commit()
         assertEquals(
-            "Tamamlanan: 3",
+            "Tamamlanan sayı: 3",
             AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Genel").substringBefore("\n")
         )
         assertEquals(
-            "Tamamlanan: 1",
+            "Tamamlanan sayı: 1",
             AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah").substringBefore("\n")
         )
 
@@ -167,7 +167,7 @@ class WidgetSyncIntegrationTest {
         assertEquals(20, zikirPrefs.getInt("dhikr_Allah", -1))
         assertTrue(applyApprovedWidgetCounterAction(context, zikirAction))
         assertEquals(21, zikirPrefs.getInt("dhikr_Allah", -1))
-        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah").contains("Okunan: 21"))
+        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah").contains("Tamamlanan sayı: 21"))
 
         val tesbihatWidgetId = 814
         widgetPrefs.edit()
@@ -187,7 +187,7 @@ class WidgetSyncIntegrationTest {
         assertEquals(7, tesbihatPrefs.getInt("counter_Sabah", -1))
         assertEquals(
             true,
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Okunan: 7")
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Tamamlanan sayı: 7")
         )
         assertEquals("ONAYLANDI", WidgetActionStore.action(context, zikirAction.id)?.decision)
         assertEquals("ONAYLANDI", WidgetActionStore.action(context, tesbihatAction.id)?.decision)
