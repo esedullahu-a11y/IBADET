@@ -130,12 +130,12 @@ class UniversalWidgetSizeTest {
         zikirPrefs.edit().putInt("dhikr_Allahu Ekber", 1234).commit()
 
         val displayed = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allahu Ekber")
-        assertTrue(displayed.contains("Okunan: 1.234"))
-        assertTrue(displayed.contains("Hedef: 0"))
+        assertTrue(displayed.contains("Tamamlanan sayı: 1.234"))
+        assertTrue(displayed.contains("Hedeflenen sayı: 0"))
 
         val tesbihatPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", android.content.Context.MODE_PRIVATE)
         tesbihatPrefs.edit().putInt("counter_Sabah", 27).commit()
-        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Okunan: 27"))
+        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Tamamlanan sayı: 27"))
 
         zikirPrefs.edit().remove("dhikr_Allahu Ekber").commit()
         tesbihatPrefs.edit().remove("counter_Sabah").commit()
@@ -162,7 +162,7 @@ class UniversalWidgetSizeTest {
         assertFalse(WidgetActionStore.pending(context).any { it.id == id })
         assertEquals(
             true,
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", item).contains("Okunan: 41")
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", item).contains("Tamamlanan sayı: 41")
         )
         assertFalse(applyApprovedWidgetCounterAction(context, WidgetActionStore.action(context, id)!!))
         assertEquals(41, prefs.getInt("dhikr_" + item, -1))
@@ -190,7 +190,7 @@ class UniversalWidgetSizeTest {
             true,
             AllahDhikrWidgetProvider.widgetSummaryFor(
                 context, "Farz Namazlarımın Tesbihatları", item
-            ).contains("Okunan: 9")
+            ).contains("Tamamlanan sayı: 9")
         )
 
         prefs.edit().remove("counter_" + item).commit()
