@@ -413,6 +413,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
 
 @Composable
 private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
+    val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
     var location by remember { mutableStateOf<Location?>(null) }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -689,26 +690,43 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         }
         items(trackingSections.size) { index ->
             val section = trackingSections[index]
-            SectionCard(section.first, section.second) { onOpen(section.first) }
+            ConfigurableSectionCard(context, section.first, section.first, section.second) { onOpen(section.first) }
         }
-        item { SectionCard("KUR'AN'I KERİM", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
-        item { SectionCard("Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
-        item { SectionCard("Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
-        item { SectionCard("Canlı Yayın", "Mekke ve Medine canlı yayınları") { onOpen("Canlı Yayın") } }
-        item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
-        item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
-        item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
-        item { SectionCard("Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
-        item { SectionCard("Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
-        item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
-        item { SectionCard("Başlık Görünümleri", "Bölüm simgelerini görsel veya yazı olarak kişiselleştir") { onOpen("Başlık Görünümleri") } }
-        item { SectionCard("Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
+        item { ConfigurableSectionCard(context, "Kur’an-ı Kerim", "KUR'AN'I KERİM", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
+        item { ConfigurableSectionCard(context, "Peygamberlerimiz", "Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
+        item { ConfigurableSectionCard(context, "Allah", "Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
+        item { ConfigurableSectionCard(context, "Canlı Yayın", "Canlı Yayın", "Mekke ve Medine canlı yayınları") { onOpen("Canlı Yayın") } }
+        item { ConfigurableSectionCard(context, "Notlarım", "Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
+        item { ConfigurableSectionCard(context, "Geçmişlerim", "Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
+        item { ConfigurableSectionCard(context, "Ramazanlarım", "Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
+        item { ConfigurableSectionCard(context, "Farz Namazlarımın Tesbihatları", "Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
+        item { ConfigurableSectionCard(context, "Takvimim", "Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
+        item { ConfigurableSectionCard(context, "Ayarlarım", "Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
+        item { ConfigurableSectionCard(context, "Başlık Görünümleri", "Başlık Görünümleri", "Bölüm simgelerini görsel veya yazı olarak kişiselleştir") { onOpen("Başlık Görünümleri") } }
+        item { ConfigurableSectionCard(context, "Widget İşlem Geçmişi", "Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
         item {
             Text(
                 "Vakitler konumuna göre hesaplanır. Konum izni verilmeden gerçek vakit gösterilmez.",
                 color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun ConfigurableSectionCard(
+    context: Context,
+    sectionId: String,
+    defaultTitle: String,
+    defaultSubtitle: String,
+    onClick: () -> Unit
+) {
+    val prefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
+    val visible = prefs.getBoolean("visible_$sectionId", true)
+    if (visible) {
+        val title = prefs.getString("title_$sectionId", defaultTitle) ?: defaultTitle
+        val subtitle = prefs.getString("content_$sectionId", "")?.takeIf { it.isNotBlank() } ?: defaultSubtitle
+        SectionCard(title, subtitle, onClick)
     }
 }
 
@@ -863,6 +881,29 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         mutableStateOf(MushafEdition.fromStorage(appPreferences.getString("mushaf_edition", "TURKEY")))
     }
     var mushafMenuExpanded by remember { mutableStateOf(false) }
+    val sectionCustomizationPrefs = remember {
+        context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE)
+    }
+    val managedSections = listOf(
+        "Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Kur’an-ı Kerim",
+        "Peygamberlerimiz", "Allah", "Canlı Yayın", "Notlarım", "Geçmişlerim",
+        "Ramazanlarım", "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım",
+        "Başlık Görünümleri", "Widget İşlem Geçmişi"
+    )
+    var managedSection by remember { mutableStateOf(managedSections.first()) }
+    var managedTabName by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getString("title_$managedSection", managedSection) ?: managedSection)
+    }
+    var managedTabContent by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getString("content_$managedSection", "") ?: "")
+    }
+    var managedTabVisible by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getBoolean("visible_$managedSection", true))
+    }
+    var managedSummaryVisible by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getBoolean("summary_$managedSection", true))
+    }
+    var managedMenuExpanded by remember { mutableStateOf(false) }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -956,6 +997,51 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                     }
                 }
             }
+        }
+        item {
+            Text("SEKME, İÇERİK VE KART YÖNETİMİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Ana ekrandaki bölümlerin adını, açıklamasını ve görünürlüğünü; takip ekranlarının özet kartını buradan düzenleyebilirsin.", color = Muted, fontSize = 12.sp)
+            Box {
+                OutlinedButton(onClick = { managedMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text(managedSection) }
+                DropdownMenu(expanded = managedMenuExpanded, onDismissRequest = { managedMenuExpanded = false }) {
+                    managedSections.forEach { section ->
+                        DropdownMenuItem(text = { Text(section) }, onClick = {
+                            managedSection = section
+                            managedMenuExpanded = false
+                        })
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = managedTabName,
+                onValueChange = { managedTabName = it.take(60) },
+                label = { Text("Sekme adı") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = managedTabContent,
+                onValueChange = { managedTabContent = it.take(180) },
+                label = { Text("Sekme açıklaması / içeriği") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Ana ekranda sekme kartı gösterilsin", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Switch(checked = managedTabVisible, onCheckedChange = { managedTabVisible = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Takip ekranında özet kartı gösterilsin", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Switch(checked = managedSummaryVisible, onCheckedChange = { managedSummaryVisible = it })
+            }
+            Button(onClick = {
+                sectionCustomizationPrefs.edit()
+                    .putString("title_$managedSection", managedTabName.trim().ifBlank { managedSection })
+                    .putString("content_$managedSection", managedTabContent.trim())
+                    .putBoolean("visible_$managedSection", managedTabVisible)
+                    .putBoolean("summary_$managedSection", managedSummaryVisible)
+                    .apply()
+                Toast.makeText(context, "$managedSection görünüm ayarları kaydedildi.", Toast.LENGTH_SHORT).show()
+            }, modifier = Modifier.fillMaxWidth()) { Text("Sekme ve kart ayarlarını kaydet") }
         }
         item {
             Text("TAKİP HEDEFLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1286,6 +1372,8 @@ private fun TrackingScreen(
     onBack: () -> Unit
 ) {
     val namazCategories = widgetPrayerCategories
+    val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
+    val showSummaryCard = sectionCustomizationPrefs.getBoolean("summary_$title", true)
     var selectedNamazCategory by remember(title, initialItem) {
         mutableStateOf(if (title == "Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel")
     }
@@ -1335,14 +1423,20 @@ private fun TrackingScreen(
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-            Text(title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(
+                sectionCustomizationPrefs.getString("title_$title", title) ?: title,
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
             IconButton(onClick = { showTargetSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
         }
         Spacer(Modifier.height(12.dp))
         val hasSectionTarget = sectionTarget > 0
         val completedForSection = completedCount
         val remainingForSection = if (hasSectionTarget) (sectionTarget - completedForSection).coerceAtLeast(0) else null
-        Card(
+        if (showSummaryCard) Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {

@@ -401,7 +401,17 @@ fun FeatureSectionScreen(
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                 Text("Tamamlanan sayı: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
                                 Text("Hedeflenen sayı: $target • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
-                                Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = {
+                                        CounterHistoryStore.recordVisitChange(context, title, dhikr, -1)
+                                        sessionRevision++
+                                    }) { Text("−") }
+                                    TextButton(onClick = {
+                                        CounterHistoryStore.recordVisitChange(context, title, dhikr, 1)
+                                        sessionRevision++
+                                    }) { Text("+") }
+                                }
                             }
                             OutlinedButton(onClick = {
                                 val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
@@ -654,7 +664,18 @@ fun FeatureSectionScreen(
                                 val target = prayerTargets[prayer] ?: 0
                                 Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text("Tamamlanan sayı: $count • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 12.sp)
-                                Text("Hedeflenen sayı: $target • Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
+                                Text("Hedeflenen sayı: $target", color = featureMuted, fontSize = 11.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = {
+                                        CounterHistoryStore.recordVisitChange(context, title, prayer, -1)
+                                        sessionRevision++
+                                    }) { Text("−") }
+                                    TextButton(onClick = {
+                                        CounterHistoryStore.recordVisitChange(context, title, prayer, 1)
+                                        sessionRevision++
+                                    }) { Text("+") }
+                                }
                                 
                             }
                             OutlinedButton(onClick = {

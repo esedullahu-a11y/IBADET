@@ -24,17 +24,21 @@ class CounterHistoryStoreTest {
     fun visitsKeepPreviousAndCurrentCountsAcrossPageAndAppReentry() {
         CounterHistoryStore.beginVisit(context, "Zikirlerim", "Allah")
         CounterHistoryStore.recordChange(context, "Zikirlerim", "Allah", 0, 10)
+        assertEquals(0, CounterHistoryStore.visit(context, "Zikirlerim", "Allah").currentVisitCount)
+        CounterHistoryStore.recordVisitChange(context, "Zikirlerim", "Allah", 10)
         val firstVisit = CounterHistoryStore.visit(context, "Zikirlerim", "Allah")
         assertEquals(0, firstVisit.previousVisitCount)
         assertEquals(10, firstVisit.currentVisitCount)
 
-        // Re-entering the same page archives the last visit and starts a fresh one.
+        // Re-entering the same page archives only the visit count.
         CounterHistoryStore.beginVisit(context, "Zikirlerim", "Allah")
         val secondVisitStart = CounterHistoryStore.visit(context, "Zikirlerim", "Allah")
         assertEquals(10, secondVisitStart.previousVisitCount)
         assertEquals(0, secondVisitStart.currentVisitCount)
 
         CounterHistoryStore.recordChange(context, "Zikirlerim", "Allah", 10, 15)
+        assertEquals(0, CounterHistoryStore.visit(context, "Zikirlerim", "Allah").currentVisitCount)
+        CounterHistoryStore.recordVisitChange(context, "Zikirlerim", "Allah", 5)
         val secondVisit = CounterHistoryStore.visit(context, "Zikirlerim", "Allah")
         assertEquals(10, secondVisit.previousVisitCount)
         assertEquals(5, secondVisit.currentVisitCount)
