@@ -72,6 +72,8 @@ fun FeatureSectionScreen(
         context.getSharedPreferences("ibadet_feature_" + title, Context.MODE_PRIVATE)
     }
     var input by remember { mutableStateOf("") }
+    var sessionRevision by remember { mutableIntStateOf(0) }
+    var historyDateInput by remember { mutableStateOf(SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date())) }
     var eventDateInput by remember { mutableStateOf(SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date())) }
     var savedItems by remember {
         mutableStateOf(prefs.getStringSet("items", emptySet())?.toSet() ?: emptySet())
@@ -197,6 +199,15 @@ fun FeatureSectionScreen(
     }
     val todayLabel = remember(title) {
         SimpleDateFormat("EEEE, d MMMM yyyy", Locale("tr", "TR")).format(Date())
+    }
+    val historyCounterEntries = remember(historyDateInput, sessionRevision) {
+        val parsed = runCatching { SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).apply { isLenient = false }.parse(historyDateInput)?.time }.getOrNull()
+        if (parsed == null) emptyList() else {
+            val calendar = java.util.Calendar.getInstance().apply { timeInMillis = parsed; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
+            val from = calendar.timeInMillis
+            calendar.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            CounterHistoryStore.history(context, from = from, until = calendar.timeInMillis)
+        }
     }
     val hijriLabel = remember(title) {
         runCatching {
@@ -349,18 +360,28 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                 Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp)
+                                val activeSession = CounterHistoryStore.session(context, title, dhikr)
+                                if (activeSession != null) {
+                                    Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
+                                    Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
+                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, dhikr); sessionRevision++ }) { Text("Oturumu bitir") }
+                                } else {
+                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, dhikr, count); sessionRevision++ }) { Text("Oturumu başlat / sürdür") }
+                                }
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
                                 CounterHistoryStore.recordChange(context, title, dhikr, count, next)
+                                sessionRevision++
                             }) { Text("−") }
                             Button(onClick = {
                                 val next = count + 1
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
                                 CounterHistoryStore.recordChange(context, title, dhikr, count, next)
+                                sessionRevision++
                             }) { Text("+") }
                             TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
                         }
@@ -462,8 +483,22 @@ fun FeatureSectionScreen(
                 }
             }
             "Geçmişlerim" -> {
-                item { Text("Takip kutularında yaptığın son işlemler burada görünür.", color = featureMuted, fontSize = 12.sp) }
-                if (historyEntries.isEmpty()) item { Text("Henüz kayıtlı işlem yok.", color = featureMuted) }
+                item {
+                    Text("İstediğin günü seçerek sayaç hareketlerini görüntüleyebilirsin.", color = featureMuted, fontSize = 12.sp)
+                    OutlinedTextField(value = historyDateInput, onValueChange = { historyDateInput = it.take(10) },
+                        label = { Text("Tarih (GG.AA.YYYY)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text("Seçilen gün: " + historyCounterEntries.size + " sayaç hareketi", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                }
+                items(historyCounterEntries, key = { "counter-" + it.timestamp + "-" + it.section + "-" + it.item + "-" + it.source }) { entry ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(entry.section + " • " + entry.item, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                            Text(entry.before.toString() + " → " + entry.after + "  (" + (if (entry.delta >= 0) "+" else "") + entry.delta + ")", color = MaterialTheme.colorScheme.primary)
+                            Text(SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("tr", "TR")).format(Date(entry.timestamp)) + " • " + entry.source, color = featureMuted, fontSize = 11.sp)
+                        }
+                    }
+                }
+                if (historyEntries.isEmpty()) item { Text("Eski takip geçmişinde başka kayıt yok.", color = featureMuted) }
                 items(historyEntries, key = { it }) { entry ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
@@ -540,18 +575,28 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text("$count zikir", color = featureMuted, fontSize = 12.sp)
+                                val activeSession = CounterHistoryStore.session(context, title, prayer)
+                                if (activeSession != null) {
+                                    Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
+                                    Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
+                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, prayer); sessionRevision++ }) { Text("Oturumu bitir") }
+                                } else {
+                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, prayer, count); sessionRevision++ }) { Text("Oturumu başlat / sürdür") }
+                                }
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
                                 counters = counters + (prayer to next)
                                 prefs.edit().putInt("counter_" + prayer, next).apply()
                                 CounterHistoryStore.recordChange(context, title, prayer, count, next)
+                                sessionRevision++
                             }) { Text("−") }
                             Button(onClick = {
                                 val next = count + 1
                                 counters = counters + (prayer to next)
                                 prefs.edit().putInt("counter_" + prayer, next).apply()
                                 CounterHistoryStore.recordChange(context, title, prayer, count, next)
+                                sessionRevision++
                             }) { Text("+") }
                             TextButton(onClick = { confirmPrayerReset = prayer }) { Text("Sıfırla") }
                         }
