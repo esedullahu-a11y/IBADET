@@ -48,6 +48,9 @@ class WidgetTrackingSyncTest {
         assertEquals("ONAYLANDI", WidgetActionStore.action(context, id)?.decision)
         assertEquals(1, CounterHistoryStore.session(context, "Ramazanlarım", "Genel")?.plusTotal)
         assertTrue(CounterHistoryStore.history(context, "Ramazanlarım", "Genel").isNotEmpty())
+        val widgetSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Ramazanlarım", "Genel")
+        assertTrue(widgetSummary.contains("Kayıt: 1"))
+        assertTrue(widgetSummary.contains("Oturum: 0 → 1"))
 
         val minusId = WidgetActionStore.enqueue(context, "Ramazanlarım", "RAMADAN_MINUS", "Genel")
         assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, minusId)!!))
@@ -55,6 +58,16 @@ class WidgetTrackingSyncTest {
         val session = CounterHistoryStore.session(context, "Ramazanlarım", "Genel")
         assertEquals(1, session?.plusTotal)
         assertEquals(1, session?.minusTotal)
+    }
+
+    @Test
+    fun prayerCategoryWidgetAndAppShareTheSameSession() {
+        val id = WidgetActionStore.enqueue(context, "Namazlarım", "TRACK_PLUS", "Sabah")
+        assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+        val session = CounterHistoryStore.session(context, "Namazlarım • Sabah", "Genel")
+        assertEquals(1, session?.currentValue)
+        val summary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah")
+        assertTrue(summary.contains("Oturum: 0 → 1"))
     }
 
     @Test
