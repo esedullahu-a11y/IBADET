@@ -172,6 +172,10 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
         mutableStateOf(allNames.firstOrNull { it.name == initialItem } ?: traditionalAllahNames.first())
     }
     var counts by remember { mutableStateOf(allNames.associate { it.name to prefs.getInt("dhikr_" + it.name, ALLAH_DHIKR_BASELINE) }) }
+    var targets by remember { mutableStateOf(allNames.associate { it.name to prefs.getInt("target_dhikr_" + it.name, 0) }) }
+    LaunchedEffect(allNames) {
+        allNames.forEach { CounterHistoryStore.beginVisit(context, "Zikirlerim", it.name) }
+    }
     var sessionRevision by remember { mutableIntStateOf(0) }
     val selectedCount = counts[selected.name] ?: ALLAH_DHIKR_BASELINE
     val activeSession = remember(selected.name, sessionRevision) { CounterHistoryStore.session(context, "Zikirlerim", selected.name) }
@@ -284,7 +288,22 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                     Text(selected.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Text(selected.meaning, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
                     Text("Kaynak: ${selected.source}", color = Color(0xFF71847E), fontSize = 10.sp)
+                    val visit = CounterHistoryStore.visit(context, "Zikirlerim", selected.name)
+                    val target = targets[selected.name] ?: 0
                     Text("${formatAllahCount(selectedCount)} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("Hedef: ${formatAllahCount(target)} • Kalan: ${formatAllahCount((target - selectedCount).coerceAtLeast(0))}", color = Color(0xFF71847E), fontSize = 11.sp)
+                    Text("Önceki geliş: ${visit.previousVisitCount} • Bu geliş: ${visit.currentVisitCount}", color = Color(0xFF71847E), fontSize = 11.sp)
+                    OutlinedTextField(
+                        value = target.toString(),
+                        onValueChange = { raw ->
+                            val next = raw.filter { it.isDigit() }.toIntOrNull() ?: 0
+                            targets = targets + (selected.name to next)
+                            prefs.edit().putInt("target_dhikr_" + selected.name, next).apply()
+                        },
+                        label = { Text("Hedeflenen toplam") },
+                        singleLine = true,
+                        modifier = Modifier.width(170.dp)
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) - 1) }) { Text("− 1") }
                         Button(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) + 1) }) { Text("+ 1") }
