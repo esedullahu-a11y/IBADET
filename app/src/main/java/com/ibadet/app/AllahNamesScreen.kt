@@ -213,25 +213,42 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() { voiceListening = false }
+                override fun onEndOfSpeech() { /* Restart after each recognition result. */ }
                 override fun onError(error: Int) {
-                    voiceListening = false
-                    voiceStatus = "Ses algılanamadı. Tekrar deneyebilir veya elle sayabilirsin."
-                    active.destroy()
-                    recognizer = null
+                    if (voiceListening && recognizer === active && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        active.cancel()
+                        active.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                        })
+                    } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        voiceListening = false
+                        voiceStatus = "Mikrofon izni gerekli."
+                    }
                 }
                 override fun onResults(results: Bundle?) {
                     val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     val heard = normalize(phrase)
-                    if (entry.aliases.any { heard.contains(normalize(it)) }) {
-                        saveCount(entry, (counts[entry.name] ?: ALLAH_DHIKR_BASELINE) + 1)
-                        voiceStatus = "Tanınan: ${entry.name} • 1 artırıldı."
-                    } else {
-                        voiceStatus = if (phrase.isBlank()) "İsim tanınamadı; tekrar dene." else "Tanınan söz: $phrase • ${entry.name} ile eşleşmedi."
+                    val alias = entry.aliases.firstOrNull { heard.contains(normalize(it)) }
+                        ?: entry.name.removePrefix("El-").removePrefix("Er-").removePrefix("Es-").removePrefix("Et-")
+                            .let { candidate -> candidate.takeIf { heard.contains(normalize(it)) } }
+                    if (alias != null) {
+                        val normalizedAlias = normalize(alias)
+                        val occurrences = Regex("(?<![a-z0-9])" + Regex.escape(normalizedAlias) + "(?![a-z0-9])")
+                            .findAll(heard).count().coerceAtLeast(1)
+                        saveCount(entry, (counts[entry.name] ?: 0) + occurrences)
+                        voiceStatus = "Tanınan: ${entry.name} • $occurrences tekrar sayıldı. Dinliyorum…"
+                    } else if (phrase.isNotBlank()) {
+                        voiceStatus = "Tanınan söz: $phrase • Dinlemeye devam ediyorum…"
                     }
-                    voiceListening = false
-                    active.destroy()
-                    recognizer = null
+                    if (voiceListening && recognizer === active) active.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                    })
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -268,21 +285,6 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                     Text(selected.meaning, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
                     Text("Kaynak: ${selected.source}", color = Color(0xFF71847E), fontSize = 10.sp)
                     Text("${formatAllahCount(selectedCount)} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    if (activeSession != null) {
-                        Text("Oturum başlangıcı: ${activeSession.startValue} • Şu an: ${activeSession.currentValue}", color = Color(0xFF71847E), fontSize = 11.sp)
-                        Text("Toplam + ${activeSession.plusTotal} • Toplam − ${activeSession.minusTotal}", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
-                        TextButton(onClick = {
-                            CounterHistoryStore.finishSession(context, "Zikirlerim", selected.name)
-                            sessionRevision++
-                            AllahDhikrWidgetProvider.refreshAll(context)
-                        }) { Text("Oturumu bitir") }
-                    } else {
-                        TextButton(onClick = {
-                            CounterHistoryStore.startSession(context, "Zikirlerim", selected.name, selectedCount)
-                            sessionRevision++
-                            AllahDhikrWidgetProvider.refreshAll(context)
-                        }) { Text("Oturumu başlat / sürdür") }
-                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) - 1) }) { Text("− 1") }
                         Button(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) + 1) }) { Text("+ 1") }
