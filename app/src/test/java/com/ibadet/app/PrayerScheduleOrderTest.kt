@@ -25,6 +25,16 @@ class PrayerScheduleOrderTest {
     }
 
     @Test
+    fun legacySeventeenEntryOrderAddsSunriseAtTheBeginningWithoutReorderingExistingEntries() {
+        val legacy = PrayerScheduleOrder.defaultOrder.filterNot { it == "GÜNEŞ" }
+        val normalized = PrayerScheduleOrder.normalize(legacy)
+
+        assertEquals("GÜNEŞ", normalized.first())
+        assertEquals(legacy, normalized.drop(1))
+        assertEquals(18, normalized.distinct().size)
+    }
+
+    @Test
     fun normalizeRestoresMissingItemsAndRemovesDuplicates() {
         val normalized = PrayerScheduleOrder.normalize(listOf("İMSAK", "SABAH", "SABAH", "BOGUS"))
         assertEquals(18, normalized.size)
