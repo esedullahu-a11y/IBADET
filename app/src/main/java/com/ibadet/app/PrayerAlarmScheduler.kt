@@ -21,6 +21,33 @@ object PrayerAlarmScheduler {
     internal fun timedPrayerNames(): List<String> =
         PrayerScheduleOrder.defaultOrder.filterNot { it == "KABİR NUR" }
 
+    internal fun prayerEventsForTimes(
+        fajr: Long,
+        sunrise: Long,
+        dhuhr: Long,
+        asr: Long,
+        maghrib: Long,
+        isha: Long,
+        tomorrowFajr: Long
+    ): List<Pair<String, Long>> {
+        val nightThirdStart = maghrib + ((tomorrowFajr - maghrib) * 2L / 3L)
+        val kerahatPeriods = PrayerTimeEngine.kerahatPeriods(sunrise, dhuhr, maghrib)
+        return listOf(
+            "GÜNEŞ" to sunrise,
+            "İMSAK" to fajr,
+            "SABAH" to fajr
+        ) + PrayerTimeEngine.kerahatNotificationEvents(kerahatPeriods) + listOf(
+            "İKİNDİ" to asr,
+            "EVVABİN" to (maghrib + 10L * 60_000L),
+            "YATSI" to isha,
+            "VİTİR" to (isha + 10L * 60_000L),
+            "TEHECCÜD" to nightThirdStart,
+            "SEHER" to nightThirdStart,
+            "SAHUR" to fajr,
+            "İFTAR" to maghrib
+        )
+    }
+
     private fun cancelScheduledAlarms(context: Context, alarmManager: AlarmManager, dates: List<LocalDate>) {
         timedPrayerNames().forEach { name ->
             dates.forEach { date ->
@@ -80,25 +107,9 @@ object PrayerAlarmScheduler {
             val maghrib = times.maghrib.toEpochMilliseconds()
             val isha = times.isha.toEpochMilliseconds()
             val tomorrowFajr = tomorrowTimes.fajr.toEpochMilliseconds()
-            val nightThirdStart = maghrib + ((tomorrowFajr - maghrib) * 2L / 3L)
-
             // KABİR NUR sabit bir astronomik vakit değildir; uyumadan önce kılınır.
             // Bu nedenle listede gösterilir ancak otomatik saatli alarm kurulmaz.
-            val kerahatPeriods = PrayerTimeEngine.kerahatPeriods(sunrise, dhuhr, maghrib)
-            val events = listOf(
-                "GÜNEŞ" to sunrise,
-                "İMSAK" to fajr,
-                "SABAH" to fajr
-            ) + PrayerTimeEngine.kerahatNotificationEvents(kerahatPeriods) + listOf(
-                "İKİNDİ" to asr,
-                "EVVABİN" to (maghrib + 10L * 60_000L),
-                "YATSI" to isha,
-                "VİTİR" to (isha + 10L * 60_000L),
-                "TEHECCÜD" to nightThirdStart,
-                "SEHER" to nightThirdStart,
-                "SAHUR" to fajr,
-                "İFTAR" to maghrib
-            )
+            val events = prayerEventsForTimes(fajr, sunrise, dhuhr, asr, maghrib, isha, tomorrowFajr)
             events.forEach { (name, time) ->
                 val leadMinutes = prefs.getInt("lead_minutes", 0)
                 val triggerTime = time - leadMinutes * 60_000L
