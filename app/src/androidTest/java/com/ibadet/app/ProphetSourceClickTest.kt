@@ -129,11 +129,27 @@ class ProphetSourceClickTest {
     @Test
     fun zikirlerimEntriesStartAtRequestedCount() {
         compose.waitForIdle()
-        // This test asserts the built-in defaults, independent of a previous user-customized list.
-        compose.activity.getSharedPreferences("ibadet_feature_Zikirlerim", android.content.Context.MODE_PRIVATE)
-            .edit()
-            .putString("dhikr_names", listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat").joinToString("\n"))
-            .commit()
+        // Seed deterministic test data before the feature screen is created.
+        val zikirPrefs = compose.activity.getSharedPreferences(
+            "ibadet_feature_Zikirlerim",
+            android.content.Context.MODE_PRIVATE
+        )
+        assertTrue(
+            "Zikir test verileri kaydedilemedi",
+            zikirPrefs.edit()
+                .clear()
+                .putString(
+                    "dhikr_names",
+                    listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
+                        .joinToString("\n")
+                )
+                .putInt("dhikr_baseline_version", 2)
+                .commit()
+        )
+        // Recreate MainActivity so the screen reads the seeded preferences from a fresh state.
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+
         compose.onNodeWithTag("home-sections-list")
             .performScrollToNode(hasTestTag("section-Zikirlerim"))
         compose.onNodeWithTag("section-Zikirlerim").performClick()
