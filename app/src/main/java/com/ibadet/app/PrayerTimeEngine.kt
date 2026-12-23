@@ -75,6 +75,18 @@ object PrayerTimeEngine {
             .filter { it > nowMillis }
             .minOrNull()
 
+    fun kerahatNotificationEvents(periods: List<KerahatPeriod>): List<Pair<String, Long>> {
+        require(periods.size == 3) { "Exactly three kerahat periods are required." }
+        return listOf(
+            periods[0].name to periods[0].startMillis,
+            "İŞRAK" to periods[0].endMillis,
+            periods[1].name to periods[1].startMillis,
+            "ÖĞLEN" to periods[1].endMillis,
+            periods[2].name to periods[2].startMillis,
+            "AKŞAM" to periods[2].endMillis
+        )
+    }
+
     fun kerahatPeriods(sunriseMillis: Long, dhuhrMillis: Long, maghribMillis: Long): List<KerahatPeriod> =
         listOf(
             KerahatPeriod("GÜNEŞ KERAHATİ", sunriseMillis, sunriseMillis + KERAHAT_DURATION_MILLIS),
