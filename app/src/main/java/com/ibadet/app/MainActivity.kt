@@ -859,6 +859,10 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     }
     var madhab by remember { mutableStateOf(appPreferences.getString("madhab", "HANAFI") ?: "HANAFI") }
     var gridColumns by remember { mutableIntStateOf(appPreferences.getInt("grid_columns", 5).coerceIn(3, 5)) }
+    var mushafEdition by remember {
+        mutableStateOf(MushafEdition.fromStorage(appPreferences.getString("mushaf_edition", "TURKEY")))
+    }
+    var mushafMenuExpanded by remember { mutableStateOf(false) }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
@@ -933,6 +937,24 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
                 Text("Ayarlarım", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            Text("HATİM TAKİP MUSHAFI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Cüz sayfaları seçtiğin Mushaf düzenine göre hesaplanır. Mekke seçeneği, doğrulanan Mushaf Makkah sayfa eşleştirmesini kullanır.", color = Muted, fontSize = 12.sp)
+            Box {
+                OutlinedButton(onClick = { mushafMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(mushafEdition.displayName)
+                }
+                DropdownMenu(expanded = mushafMenuExpanded, onDismissRequest = { mushafMenuExpanded = false }) {
+                    MushafEdition.entries.forEach { edition ->
+                        DropdownMenuItem(text = { Text(edition.displayName) }, onClick = {
+                            mushafEdition = edition
+                            appPreferences.edit().putString("mushaf_edition", edition.storageKey).apply()
+                            mushafMenuExpanded = false
+                        })
+                    }
+                }
             }
         }
         item {
@@ -1278,6 +1300,25 @@ private fun TrackingScreen(
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
     }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
+    val mushafPreferences = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
+    val selectedMushaf = MushafEdition.fromStorage(mushafPreferences.getString("mushaf_edition", "TURKEY"))
+    var selectedJuz by remember(title) { mutableIntStateOf(0) }
+    var hatimCycle by remember { mutableIntStateOf(trackingPrefs.getInt("hatim_current_cycle", 1).coerceAtLeast(1)) }
+    var hatimPageMarks by remember(hatimCycle) {
+        mutableStateOf(trackingPrefs.getStringSet("hatim_pages_cycle_$hatimCycle", emptySet())?.toSet() ?: emptySet())
+    }
+    var completedHatimCycles by remember {
+        mutableStateOf(trackingPrefs.getStringSet("hatim_completed_cycles", emptySet())?.toSet() ?: emptySet())
+    }
+    val completedPagesByJuz = (1..MushafProgress.TOTAL_JUZ).associateWith { juz ->
+        hatimPageMarks.filter { it.startsWith("$juz:") }.mapNotNull { it.substringAfter(":").toIntOrNull() }.toSet()
+    }
+    val completedJuzCount = MushafProgress.completedJuzCount(selectedMushaf, completedPagesByJuz)
+    val activeJuz = selectedJuz.takeIf { it in 1..30 }
+        ?: (1..30).firstOrNull { juz -> hatimPageMarks.any { it.startsWith("$juz:") } }
+        ?: 0
+    val activeJuzReadPages = completedPagesByJuz[activeJuz].orEmpty().size
+    val activeJuzPageTotal = if (activeJuz in 1..30) MushafProgress.pageCount(activeJuz, selectedMushaf) else 0
     val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
     var showTargetSettings by remember { mutableStateOf(false) }
     var targetValue by remember(title) { mutableStateOf(trackingPrefs.getInt("target_" + title, 0).takeIf { it > 0 }?.toString() ?: "") }
@@ -1287,8 +1328,10 @@ private fun TrackingScreen(
     val first = page * 30 + 1
     val totalTarget = 100
     val pageTotal = (totalTarget - first + 1).coerceIn(0, 30)
-    val numbers = (first until (first + pageTotal)).toList()
-    val safeCompleted = if (title == "Hatimlerim") completedCount.coerceAtMost(totalTarget) else completedCount
+    val numbers = if (title == "Hatimlerim") {
+        if (selectedJuz == 0) (1..MushafProgress.TOTAL_JUZ).toList()
+        else MushafProgress.pagesForJuz(selectedJuz, selectedMushaf).toList()
+    } else (first until (first + pageTotal)).toList()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
@@ -1304,21 +1347,36 @@ private fun TrackingScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Hedef", color = Muted, fontSize = 13.sp)
-                    Text(if (hasSectionTarget) sectionTarget.toString() else "Belirlenmedi", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Tamamlanan", color = Muted, fontSize = 13.sp)
-                    Text(completedForSection.toString(), color = Emerald, fontWeight = FontWeight.SemiBold)
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Tamamlanmayan", color = Muted, fontSize = 13.sp)
-                    Text(remainingForSection?.toString() ?: "—", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Okunan", color = Muted, fontSize = 13.sp)
-                    Text(completedCount.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                if (title == "Hatimlerim") {
+                    val hatimTarget = trackingPrefs.getInt("target_Hatimlerim", 0)
+                    val completedHatims = completedHatimCycles.size
+                    fun metric(label: String, value: String) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(label, color = Muted, fontSize = 12.sp)
+                            Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        }
+                    }
+                    metric("Hedeflenen hatim sayısı", if (hatimTarget > 0) hatimTarget.toString() else "Belirlenmedi")
+                    metric("Tamamlanan hatim sayısı", completedHatims.toString())
+                    metric("Tamamlanmayan hatim sayısı", if (hatimTarget > 0) (hatimTarget - completedHatims).coerceAtLeast(0).toString() else "—")
+                    metric("Okuduğum cüzün sayısı", completedJuzCount.toString())
+                    metric("Okuduğum cüzün sayfa sayısı", "$activeJuzReadPages / $activeJuzPageTotal")
+                    metric("Başladığım cüzün sayısı", if (activeJuz > 0) activeJuz.toString() else "—")
+                    metric("Başladığım cüzün sayfa sayısı", "$activeJuzReadPages / $activeJuzPageTotal")
+                } else {
+                    val totalLabel = if (title == "Namazlarım") "Toplam namaz sayısı" else "Hedef"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(totalLabel, color = Muted, fontSize = 13.sp)
+                        Text(if (hasSectionTarget) sectionTarget.toString() else "Belirlenmedi", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (title == "Zikirlerim") "Tamamlanan zikir sayısı" else if (title == "Namazlarım") "Tamamlanan namaz sayısı" else "Tamamlanan", color = Muted, fontSize = 13.sp)
+                        Text(completedForSection.toString(), color = Emerald, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (title == "Zikirlerim") "Tamamlanmayan zikir sayısı" else if (title == "Namazlarım") "Tamamlanmayan namaz sayısı" else "Tamamlanmayan", color = Muted, fontSize = 13.sp)
+                        Text(remainingForSection?.toString() ?: "—", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
@@ -1326,7 +1384,7 @@ private fun TrackingScreen(
         if (title == "Namazlarım") {
             Box {
                 OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Namaz kategorisi: $selectedNamazCategory")
+                    Text("NAMAZ KATEGORİSİ: ${selectedNamazCategory.uppercase(Locale("tr", "TR"))}")
                 }
                 DropdownMenu(
                     expanded = namazMenuExpanded,
@@ -1335,7 +1393,7 @@ private fun TrackingScreen(
                 ) {
                     namazCategories.forEach { category ->
                         DropdownMenuItem(
-                            text = { Text(category) },
+                            text = { Text(category.uppercase(Locale("tr", "TR"))) },
                             onClick = {
                                 selectedNamazCategory = category
                                 namazMenuExpanded = false
@@ -1364,26 +1422,80 @@ private fun TrackingScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(numbers) { number ->
-                val done = isDone(trackingKey, number)
+                val done = if (title == "Hatimlerim") {
+                    if (selectedJuz == 0) MushafProgress.isJuzComplete(number, selectedMushaf, completedPagesByJuz[number].orEmpty())
+                    else "$selectedJuz:$number" in hatimPageMarks
+                } else isDone(trackingKey, number)
                 Box(
                     Modifier.size(cellSize)
                         .background(if (done) Emerald else MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp))
                         .border(1.dp, if (done) Emerald else Color(0xFFE1E8E5), RoundedCornerShape(9.dp))
-                        .clickable { onToggle(trackingKey, number) },
+                        .clickable {
+                            if (title == "Hatimlerim") {
+                                if (selectedJuz == 0) {
+                                    selectedJuz = number
+                                } else {
+                                    val key = "$selectedJuz:$number"
+                                    val updated = hatimPageMarks.toMutableSet()
+                                    if (key in updated) updated.remove(key) else updated.add(key)
+                                    hatimPageMarks = updated
+                                    trackingPrefs.edit().putStringSet("hatim_pages_cycle_$hatimCycle", updated.toSet()).apply()
+                                }
+                            } else onToggle(trackingKey, number)
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(number.toString(), color = if (done) Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = if (gridSize == "compact") 12.sp else 14.sp)
+                        Text(
+                            if (title == "Hatimlerim" && selectedJuz == 0) "$number. CÜZ" else number.toString(),
+                            color = if (done) Color.White else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = if (gridSize == "compact") 12.sp else 14.sp
+                        )
                         if (done) Text("✓", color = Color.White, fontSize = 11.sp, lineHeight = 11.sp)
+                        if (title == "Hatimlerim" && selectedJuz == 0) {
+                            Text(
+                                MushafProgress.pageCount(number, selectedMushaf).toString() + " sayfa",
+                                color = if (done) Color.White else Muted,
+                                fontSize = 9.sp
+                            )
+                        }
                     }
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 30") }
-            Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            Button(onClick = { onPageChange(page + 1) }, enabled = page < 3, modifier = Modifier.weight(1f)) { Text("Sonraki 30") }
+        if (title == "Hatimlerim") {
+            if (selectedJuz > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { selectedJuz = 0 }, modifier = Modifier.weight(1f)) { Text("Cüz listesine dön") }
+                    Text("$activeJuzReadPages / $activeJuzPageTotal sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                }
+            } else {
+                Text("Hatim dönemi: $hatimCycle • $completedJuzCount / 30 cüz tamamlandı", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            }
+            if (completedJuzCount == 30) {
+                Button(
+                    onClick = {
+                        val archived = completedHatimCycles + hatimCycle.toString()
+                        completedHatimCycles = archived
+                        trackingPrefs.edit()
+                            .putStringSet("hatim_completed_cycles", archived)
+                            .putInt("hatim_current_cycle", hatimCycle + 1)
+                            .apply()
+                        hatimCycle += 1
+                        hatimPageMarks = emptySet()
+                        selectedJuz = 0
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Hatmi tamamla ve yeni hatme başla") }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 30") }
+                Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                Button(onClick = { onPageChange(page + 1) }, enabled = page < 3, modifier = Modifier.weight(1f)) { Text("Sonraki 30") }
+            }
         }
     }
     if (showTargetSettings) {
