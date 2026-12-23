@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "scripts/quran_audio_audit.py"
+      - "app/src/androidTest/java/com/ibadet/app/QuranAudioPlaybackTest.kt"
       - "app/src/main/java/com/ibadet/app/QuranAudioSources.kt"
       - "app/src/main/assets/quran-data.xml"
       - ".github/workflows/quran-audio-audit.yml"
@@ -37,6 +38,8 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: quran-audio-full-catalog-audit
-          path: quran-audio-audit.csv
+          path: |
+            quran-audio-audit.csv
+            mustafa-alafasy-fallback-audit.csv
           if-no-files-found: warn
           retention-days: 30
