@@ -46,7 +46,7 @@ class PrayerTimeEngineTest {
                 "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
                 "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
                 "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD",
-                "SEHER", "SAHUR", "İFTAR"
+                "SAHUR", "İFTAR"
             ),
             entries.map { it.name }
         )
