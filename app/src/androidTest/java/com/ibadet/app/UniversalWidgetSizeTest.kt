@@ -121,7 +121,12 @@ class UniversalWidgetSizeTest {
         val displayed = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allahu Ekber")
         assertEquals(java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR")).format(1234), displayed)
 
+        val tesbihatPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", android.content.Context.MODE_PRIVATE)
+        tesbihatPrefs.edit().putInt("counter_Sabah", 27).commit()
+        assertEquals("Tamamlanan: 27", AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah"))
+
         zikirPrefs.edit().remove("dhikr_Allahu Ekber").commit()
+        tesbihatPrefs.edit().remove("counter_Sabah").commit()
     }
 
 }
