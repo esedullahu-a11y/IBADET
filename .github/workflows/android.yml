@@ -59,7 +59,7 @@ jobs:
             gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeDeviceReboot
             adb reboot
             adb wait-for-device
-            while [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" != "1" ]; do sleep 2; done
+            while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
             gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterDeviceReboot
             test ! -f /tmp/ibadet-connected-tests-failed
 
