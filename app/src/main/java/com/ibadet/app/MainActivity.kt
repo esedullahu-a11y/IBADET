@@ -1525,7 +1525,7 @@ private fun TrackingScreen(
                     metric("Okuduğum cüzün sayısı", completedJuzCount.toString())
                     metric("Okuduğum cüzün sayfa sayısı", "$activeJuzReadPages / $activeJuzPageTotal")
                     metric("Başladığım cüzün sayısı", if (activeJuz > 0) activeJuz.toString() else "—")
-                    metric("Başladığım cüzün sayfa sayısı", "$activeJuzReadPages / $activeJuzPageTotal")
+                    metric("Başladığım cüzün sayfa sayısı", activeJuzPageTotal.toString())
                 } else {
                     val totalLabel = if (title == "Namazlarım") "Toplam namaz sayısı" else "Hedef"
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
