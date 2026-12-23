@@ -137,4 +137,56 @@ class WidgetSyncIntegrationTest {
             startedIntent = Intent(intent)
         }
     }
+    @Test
+    fun widgetTapApprovalWritesAppCounterAndRefreshesWidgetForBothCounterTypes() {
+        val provider = AllahDhikrWidgetProvider()
+        val recordingContext = RecordingContext(context)
+        val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
+        val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+        val tesbihatPrefs = context.getSharedPreferences(
+            "ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE
+        )
+
+        val zikirWidgetId = 813
+        widgetPrefs.edit()
+            .putString("widget_${zikirWidgetId}_section", "Zikirlerim")
+            .putString("widget_${zikirWidgetId}_item", "Allah")
+            .commit()
+        zikirPrefs.edit().putInt("dhikr_Allah", 20).commit()
+        provider.onReceive(
+            recordingContext,
+            Intent(context, AllahDhikrWidgetProvider::class.java)
+                .setAction("com.ibadet.app.action.ALLAH_DHIKR_PLUS")
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, zikirWidgetId)
+        )
+        val zikirAction = WidgetActionStore.pending(context).single()
+        assertEquals(20, zikirPrefs.getInt("dhikr_Allah", -1))
+        assertTrue(applyApprovedWidgetCounterAction(context, zikirAction))
+        assertEquals(21, zikirPrefs.getInt("dhikr_Allah", -1))
+        assertEquals("21", AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah"))
+
+        val tesbihatWidgetId = 814
+        widgetPrefs.edit()
+            .putString("widget_${tesbihatWidgetId}_section", "Farz Namazlarımın Tesbihatları")
+            .putString("widget_${tesbihatWidgetId}_item", "Sabah")
+            .commit()
+        tesbihatPrefs.edit().putInt("counter_Sabah", 6).commit()
+        provider.onReceive(
+            recordingContext,
+            Intent(context, AllahDhikrWidgetProvider::class.java)
+                .setAction("com.ibadet.app.action.ALLAH_DHIKR_PLUS")
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, tesbihatWidgetId)
+        )
+        val tesbihatAction = WidgetActionStore.pending(context).single()
+        assertEquals(6, tesbihatPrefs.getInt("counter_Sabah", -1))
+        assertTrue(applyApprovedWidgetCounterAction(context, tesbihatAction))
+        assertEquals(7, tesbihatPrefs.getInt("counter_Sabah", -1))
+        assertEquals(
+            "Tamamlanan: 7",
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah")
+        )
+        assertEquals("ONAYLANDI", WidgetActionStore.action(context, zikirAction.id)?.decision)
+        assertEquals("ONAYLANDI", WidgetActionStore.action(context, tesbihatAction.id)?.decision)
+    }
+
 }
