@@ -15,7 +15,7 @@ import java.time.ZonedDateTime
 @RunWith(AndroidJUnit4::class)
 class PrayerWidgetSizeTest {
     @Test
-    fun allFourLauncherSizesSelectTheExpectedWidgetLayout() {
+    fun launcherSizesFromOneByOneThroughFiveByFiveSelectResponsiveLayouts() {
         assertEquals(
             PrayerWidgetLayoutMode.COMPACT,
             prayerWidgetLayoutModeForSize(70, 70) // 1x1
@@ -29,8 +29,16 @@ class PrayerWidgetSizeTest {
             prayerWidgetLayoutModeForSize(210, 140) // 3x2
         )
         assertEquals(
+            PrayerWidgetLayoutMode.MEDIUM,
+            prayerWidgetLayoutModeForSize(210, 210) // 3x3
+        )
+        assertEquals(
             PrayerWidgetLayoutMode.SCHEDULE,
             prayerWidgetLayoutModeForSize(280, 280) // 4x4
+        )
+        assertEquals(
+            PrayerWidgetLayoutMode.SCHEDULE,
+            prayerWidgetLayoutModeForSize(350, 350) // 5x5
         )
     }
 
