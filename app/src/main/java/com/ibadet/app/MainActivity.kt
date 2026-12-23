@@ -47,6 +47,9 @@ import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
+import android.view.View
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -137,6 +140,19 @@ class MainActivity : ComponentActivity() {
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(baseDensity.density * imageScale * 0.90f, baseDensity.fontScale * textScale)
             val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first()
+            SideEffect {
+                window.statusBarColor = palette.background.toArgb()
+                window.navigationBarColor = palette.background.toArgb()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isNavigationBarContrastEnforced = false
+                }
+                val useDarkSystemIcons = palette.background.luminance() > 0.5f
+                window.decorView.systemUiVisibility = if (useDarkSystemIcons) {
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                } else {
+                    0
+                }
+            }
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
                 MaterialTheme(colorScheme = lightColorScheme(
                     primary = palette.primary,
