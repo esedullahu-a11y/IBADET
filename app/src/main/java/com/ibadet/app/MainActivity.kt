@@ -203,7 +203,10 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         val action = if (key in updated) "Tamamlandı" else "İşaret kaldırıldı"
         history.add("${System.currentTimeMillis()}|$section • $number • $action")
         historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
-        CounterHistoryStore.recordChange(context, section, "Genel", beforeCount, afterCount, source = "APP")
+        CounterHistoryStore.recordChange(
+            context, section, "Genel", beforeCount, afterCount, source = "APP",
+            movement = if (key in updated) 1 else -1
+        )
         AllahDhikrWidgetProvider.refreshAll(context)
     }
 
@@ -248,7 +251,10 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
             val afterTrackCount = current.count { it.startsWith("$sectionKey:") }
             val beforeTrackCount = if (recordKey in current) afterTrackCount - 1 else afterTrackCount + 1
-            CounterHistoryStore.recordChange(context, sectionKey, "Genel", beforeTrackCount, afterTrackCount, source = "WIDGET")
+            CounterHistoryStore.recordChange(
+                context, sectionKey, "Genel", beforeTrackCount, afterTrackCount, source = "WIDGET",
+                movement = if (recordKey in current) 1 else -1
+            )
             AllahDhikrWidgetProvider.refreshAll(context)
         }
     }
@@ -265,6 +271,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val after = expectedAfter ?: return false
             val restored = widgetCounterValueAfterUndo(current, before, after, action.operation)
             zikirPrefs.edit().putInt(key, restored).apply()
+            CounterHistoryStore.recordChange(context, "Zikirlerim", action.item, current, restored, source = "UNDO")
         } else if (action.operation.startsWith("COUNTER_")) {
             val counterPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
             val key = "counter_" + action.item
@@ -274,10 +281,13 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val after = expectedAfter ?: return false
             val restored = widgetCounterValueAfterUndo(current, before, after, action.operation)
             counterPrefs.edit().putInt(key, restored).apply()
+            CounterHistoryStore.recordChange(context, "Farz Namazlarımın Tesbihatları", action.item, current, restored, source = "UNDO")
         } else if (action.operation.startsWith("TRACK_")) {
             val recordKey = WidgetActionStore.recordKey(context, action.id)
             if (recordKey.isBlank()) return false
             val updated = preferences.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val sectionKey = recordKey.substringBeforeLast(":")
+            val beforeTrackCount = updated.count { it.startsWith("$sectionKey:") }
             val beforePresent = values.first == "PRESENT"
             val afterPresent = values.second == "PRESENT"
             val currentPresent = recordKey in updated
@@ -289,6 +299,11 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             if (restoredPresence) updated.add(recordKey) else updated.remove(recordKey)
             preferences.edit().putStringSet("completed", updated.toSet()).apply()
             completed = updated
+            val afterTrackCount = updated.count { it.startsWith("$sectionKey:") }
+            CounterHistoryStore.recordChange(
+                context, sectionKey, "Genel", beforeTrackCount, afterTrackCount, source = "UNDO",
+                movement = if (restoredPresence) 1 else -1
+            )
         }
         WidgetActionStore.decide(context, action.id, "GERI_ALINDI")
         AllahDhikrWidgetProvider.refreshAll(context)
