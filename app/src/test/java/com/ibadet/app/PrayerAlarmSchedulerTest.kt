@@ -9,7 +9,7 @@ class PrayerAlarmSchedulerTest {
     @Test
     fun timedAlarmNamesExcludeBedtimeOnlyPrayer() {
         val names = PrayerAlarmScheduler.timedPrayerNames()
-        assertEquals(16, names.size)
+        assertEquals(17, names.size)
         assertEquals(names.size, names.toSet().size)
         assertTrue("KABİR NUR" !in names)
         assertEquals(PrayerAlarmScheduler.prayerNames().size - 1, names.size)
@@ -21,7 +21,8 @@ class PrayerAlarmSchedulerTest {
         val names = PrayerAlarmScheduler.prayerNames()
         val ids = names.map { PrayerAlarmScheduler.eventRequestCode(it, date) }
 
-        assertEquals(17, names.size)
+        assertEquals(18, names.size)
+        assertTrue(names.contains("GÜNEŞ"))
         assertTrue(names.contains("KABİR NUR"))
         assertEquals(names.size, ids.toSet().size)
         assertTrue(
