@@ -89,8 +89,10 @@ class UniversalWidgetSizeTest {
             assertEquals("TRACK_PLUS", widgetOperationFor(section, plus))
             assertEquals("TRACK_MINUS", widgetOperationFor(section, minus))
         }
+        assertEquals("RAMADAN_PLUS", widgetOperationFor("Ramazanlarım", plus))
+        assertEquals("RAMADAN_MINUS", widgetOperationFor("Ramazanlarım", minus))
         listOf("Vakitler", "Kur’an-ı Kerim", "Peygamberlerimiz", "Canlı Yayın",
-            "Notlarım", "Geçmişlerim", "Ramazanlarım", "Takvimim", "Ayarlarım",
+            "Notlarım", "Geçmişlerim", "Takvimim", "Ayarlarım",
             "Başlık Görünümleri", "Widget İşlem Geçmişi").forEach { section ->
             assertEquals(null, widgetOperationFor(section, plus))
             assertEquals(null, widgetOperationFor(section, minus))
