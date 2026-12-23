@@ -1,6 +1,9 @@
 package com.ibadet.app
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.appwidget.AppWidgetManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -71,6 +74,32 @@ class WidgetTrackingSyncTest {
         val summary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah")
         assertTrue(summary.contains("Tamamlanan: 1"))
         assertTrue(AllahDhikrWidgetProvider.widgetSessionSummaryFor(context, "Namazlarım", "Sabah")!!.contains("Oturum: 0 → 1"))
+    }
+
+    private class RecordingContext(base: Context) : ContextWrapper(base) {
+        var startedIntent: Intent? = null
+        override fun startActivity(intent: Intent) { startedIntent = Intent(intent) }
+    }
+
+    @Test
+    fun widgetSessionFinishUpdatesSharedSessionAndHistory() {
+        val widgetId = 919
+        val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
+        widgetPrefs.edit().putString("widget_${widgetId}_section", "Zikirlerim")
+            .putString("widget_${widgetId}_item", "Allah").commit()
+        CounterHistoryStore.startSession(context, "Zikirlerim", "Allah", 12)
+
+        val recordingContext = RecordingContext(context)
+        AllahDhikrWidgetProvider().onReceive(
+            recordingContext,
+            Intent(context, AllahDhikrWidgetProvider::class.java)
+                .setAction("com.ibadet.app.action.ALLAH_SESSION_FINISH")
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        )
+
+        assertEquals(null, CounterHistoryStore.session(context, "Zikirlerim", "Allah"))
+        assertTrue(CounterHistoryStore.history(context, "Zikirlerim", "Allah").any { it.source == "SESSION_FINISH" })
+        assertTrue(recordingContext.startedIntent != null)
     }
 
     @Test
