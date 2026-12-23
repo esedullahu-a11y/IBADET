@@ -145,6 +145,7 @@ fun FeatureSectionScreen(
     }
     var voiceStatus by remember { mutableStateOf("Sesli sayım için cihazda Türkçe çevrimdışı konuşma hizmeti gerekir.") }
     var voiceListening by remember { mutableStateOf(false) }
+    var activeVoiceDhikr by remember { mutableStateOf<String?>(null) }
     var hasMicPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
@@ -282,6 +283,86 @@ fun FeatureSectionScreen(
         AllahDhikrWidgetProvider.refreshAll(context)
     }
 
+    fun startVoiceForDhikr(dhikr: String) {
+        if (!hasMicPermission) {
+            activeVoiceDhikr = dhikr
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+            voiceStatus = "Bu cihazda çevrimdışı konuşma hizmeti bulunamadı. Türkçe çevrimdışı dil paketini yükle."
+            return
+        }
+        runCatching {
+            voiceRecognizer?.cancel()
+            voiceRecognizer?.destroy()
+            activeVoiceDhikr = dhikr
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            voiceRecognizer = recognizer
+            fun speechIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            }
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { voiceStatus = "$dhikr için dinliyorum…" }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onError(error: Int) {
+                    if (voiceListening && voiceRecognizer === recognizer &&
+                        error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS &&
+                        error != SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                        runCatching { recognizer.startListening(speechIntent()) }
+                            .onFailure { voiceListening = false; voiceStatus = "Sesli okuma durdu: \${it.message}" }
+                    } else {
+                        voiceListening = false
+                        if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) voiceStatus = "Mikrofon izni gerekli."
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    val normalized = phrase.lowercase(Locale("tr", "TR"))
+                        .replace("ı", "i").replace("â", "a").replace("û", "u")
+                        .replace(Regex("[^a-z0-9\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+                    val spoken = dhikr.lowercase(Locale("tr", "TR"))
+                        .replace("ı", "i").replace("â", "a").replace("û", "u")
+                        .replace(Regex("[^a-z0-9\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+                    val now = System.currentTimeMillis()
+                    val duplicate = normalized.isNotBlank() && normalized == lastVoicePhrase && now - lastVoicePhraseAt < 1400L
+                    if (normalized.isNotBlank() && !duplicate) {
+                        lastVoicePhrase = normalized
+                        lastVoicePhraseAt = now
+                        if (normalized.contains(spoken)) {
+                            val occurrences = Regex("(?<![a-z0-9])" + Regex.escape(spoken) + "(?![a-z0-9])")
+                                .findAll(normalized).count().coerceAtLeast(1)
+                            val before = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
+                            val next = before + occurrences
+                            dhikrCounts = dhikrCounts + (dhikr to next)
+                            prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                            CounterHistoryStore.recordChange(context, title, dhikr, before, next, source = "VOICE")
+                            sessionRevision++
+                            voiceStatus = "$dhikr: $occurrences tekrar sayıldı. Dinliyorum…"
+                        } else voiceStatus = "Bu kez $dhikr tanınmadı. Tekrar deneyebilirsin."
+                    }
+                    if (voiceListening && voiceRecognizer === recognizer) {
+                        runCatching { recognizer.startListening(speechIntent()) }
+                            .onFailure { voiceListening = false; voiceStatus = "Sesli okuma durdu: \${it.message}" }
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            voiceListening = true
+            recognizer.startListening(speechIntent())
+        }.onFailure {
+            voiceListening = false
+            voiceStatus = "Sesli okuma başlatılamadı: \${it.message}"
+        }
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().testTag("feature-section-list"),
@@ -332,126 +413,25 @@ fun FeatureSectionScreen(
                                 sessionRevision++
                             }) { Text("+") }
                             TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
+                            OutlinedButton(onClick = { startVoiceForDhikr(dhikr) }) { Text("Sesli okuma") }
                         }
                     }
                 }
                 item {
-                    Text("Zikir sayaçların ayrı ayrı saklanır. Her dokunuş bir artırır; eksi ile geri alabilirsin.", color = featureMuted, fontSize = 12.sp)
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                            Text("ÇEVRİMDIŞI SESLİ SAYIM", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Text(voiceStatus, color = featureMuted, fontSize = 11.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = {
-                                        if (!hasMicPermission) {
-                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                        } else if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
-                                            voiceStatus = "Bu cihazda çevrimdışı konuşma hizmeti bulunamadı. Türkçe çevrimdışı dil paketini yükle veya elle say."
-                                        } else {
-                                            runCatching {
-                                                voiceRecognizer?.destroy()
-                                                val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-                                                voiceRecognizer = recognizer
-                                                recognizer.setRecognitionListener(object : RecognitionListener {
-                                                    override fun onReadyForSpeech(params: Bundle?) { voiceStatus = "Dinliyorum… Bir zikir söyle." }
-                                                    override fun onBeginningOfSpeech() {}
-                                                    override fun onRmsChanged(rmsdB: Float) {}
-                                                    override fun onBufferReceived(buffer: ByteArray?) {}
-                                                    override fun onEndOfSpeech() { /* Recognition results restart listening below. */ }
-                                                    override fun onError(error: Int) {
-                                                        if (voiceListening && voiceRecognizer === recognizer &&
-                                                            error != SpeechRecognizer.ERROR_RECOGNIZER_BUSY &&
-                                                            error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                                                            voiceStatus = "Dinlemeye devam ediyorum…"
-                                                            recognizer.cancel()
-                                                            recognizer.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                                                                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                                                                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-                                                            })
-                                                        } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                                                            voiceListening = false
-                                                            voiceStatus = "Mikrofon izni gerekli."
-                                                        }
-                                                    }
-                                                    override fun onResults(results: Bundle?) {
-                                                        val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                                                        fun normalizeSpeech(value: String) = value.lowercase(Locale("tr", "TR"))
-                                                            .replace("ı", "i").replace("â", "a").replace("û", "u")
-                                                            .replace(Regex("[^a-z0-9\\s]"), " ").replace(Regex("\\s+"), " ").trim()
-                                                        val normalized = normalizeSpeech(phrase)
-                                                        val now = System.currentTimeMillis()
-                                                        val duplicateResult = normalized.isNotBlank() && normalized == lastVoicePhrase && now - lastVoicePhraseAt < 1400L
-                                                        if (normalized.isNotBlank() && !duplicateResult) {
-                                                            lastVoicePhrase = normalized
-                                                            lastVoicePhraseAt = now
-                                                        }
-                                                        val match = if (duplicateResult) null else dhikrNames.firstOrNull { name ->
-                                                            val spoken = normalizeSpeech(name)
-                                                            normalized == spoken || normalized.contains(spoken) ||
-                                                                (spoken.startsWith("el ") && normalized.contains(spoken.removePrefix("el ")))
-                                                        }
-                                                        if (match != null) {
-                                                            val spoken = normalizeSpeech(match)
-                                                            val occurrences = Regex("(?<![a-z0-9])" + Regex.escape(spoken) + "(?![a-z0-9])")
-                                                                .findAll(normalized).count().coerceAtLeast(1)
-                                                            val before = dhikrCounts[match] ?: prefs.getInt("dhikr_" + match, ALLAH_DHIKR_BASELINE)
-                                                            val next = before + occurrences
-                                                            dhikrCounts = dhikrCounts + (match to next)
-                                                            prefs.edit().putInt("dhikr_" + match, next).apply()
-                                                            CounterHistoryStore.recordChange(context, title, match, before, next, source = "VOICE")
-                                                            sessionRevision++
-                                                            voiceStatus = "Tanınan: $match • $occurrences tekrar sayıldı. Dinliyorum…"
-                                                        } else if (phrase.isNotBlank()) {
-                                                            voiceStatus = "Tanınan söz: $phrase • Dinlemeye devam ediyorum…"
-                                                        }
-                                                        if (voiceListening && voiceRecognizer === recognizer) {
-                                                            recognizer.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                                                                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                                                                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-                                                            })
-                                                        }
-                                                    }
-                                                    override fun onPartialResults(partialResults: Bundle?) {}
-                                                    override fun onEvent(eventType: Int, params: Bundle?) {}
-                                                })
-                                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                                                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                                                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                                                }
-                                                voiceListening = true
-                                                recognizer.startListening(intent)
-                                            }.onFailure {
-                                                voiceListening = false
-                                                voiceStatus = "Sesli sayım başlatılamadı: ${it.message}"
-                                            }
-                                        }
-                                    },
-                                    enabled = !voiceListening,
-                                    modifier = Modifier.weight(1f)
-                                ) { Text(if (hasMicPermission) "Sesli say" else "Mikrofon izni") }
-                                OutlinedButton(
-                                    onClick = {
-                                        voiceRecognizer?.cancel()
-                                        voiceRecognizer?.destroy()
-                                        voiceRecognizer = null
-                                        voiceListening = false
-                                        voiceStatus = "Sesli sayım durduruldu."
-                                    },
-                                    enabled = voiceListening
-                                ) { Text("Durdur") }
-                            }
-                        }
-                    }
-
+                    Text("Zikir sayaçların ayrı ayrı saklanır. Her zikir için Sesli okuma düğmesi bulunur.", color = featureMuted, fontSize = 12.sp)
+                    if (voiceStatus.isNotBlank()) Text(voiceStatus, color = featureMuted, fontSize = 11.sp)
+                    OutlinedButton(
+                        onClick = {
+                            voiceRecognizer?.cancel()
+                            voiceRecognizer?.destroy()
+                            voiceRecognizer = null
+                            voiceListening = false
+                            activeVoiceDhikr = null
+                            voiceStatus = "Sesli okuma durduruldu."
+                        },
+                        enabled = voiceListening
+                    ) { Text("Sesli okumayı durdur") }
                 }
-
             }
             "Notlarım" -> {
                 item {
