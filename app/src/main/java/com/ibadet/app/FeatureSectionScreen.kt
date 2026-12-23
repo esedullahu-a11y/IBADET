@@ -103,7 +103,8 @@ fun FeatureSectionScreen(
     }
     var newDhikrName by remember { mutableStateOf("") }
     var showSectionSettings by remember { mutableStateOf(false) }
-    var sectionTargetInput by remember { mutableStateOf(prefs.getInt("target_general", 0).toString()) }
+    val sharedTrackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
+    var sectionTargetInput by remember { mutableStateOf(sharedTrackingPrefs.getInt("target_" + title, prefs.getInt("target_general", 0)).toString()) }
     var confirmDhikrReset by remember { mutableStateOf<String?>(null) }
     var confirmPrayerReset by remember { mutableStateOf<String?>(null) }
     var dhikrCounts by remember {
@@ -895,7 +896,10 @@ fun FeatureSectionScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    prefs.edit().putInt("target_general", sectionTargetInput.toIntOrNull() ?: 0).apply()
+                    val target = sectionTargetInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                    prefs.edit().putInt("target_general", target).apply()
+                    sharedTrackingPrefs.edit().putInt("target_" + title, target).apply()
+                    if (title == "Oruçlarım") sharedTrackingPrefs.edit().putInt("fasting_target", target).apply()
                     showSectionSettings = false
                 }) { Text("Kaydet") }
             },
