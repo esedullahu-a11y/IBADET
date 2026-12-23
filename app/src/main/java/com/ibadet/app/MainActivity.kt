@@ -1280,15 +1280,14 @@ private fun TrackingScreen(
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     var sessionRevision by remember { mutableIntStateOf(0) }
     val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
-    val activeTrackingSession = CounterHistoryStore.session(context, trackingKey, "Genel")
     var showTargetSettings by remember { mutableStateOf(false) }
     var targetValue by remember(title) { mutableStateOf(trackingPrefs.getInt("target_" + title, 0).takeIf { it > 0 }?.toString() ?: "") }
     val sectionTarget = trackingPrefs.getInt("target_" + title, 0)
     var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
     var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
-    val first = page * 100 + 1
-    val totalTarget = if (title == "Hatimlerim") 604 else Int.MAX_VALUE
-    val pageTotal = if (title == "Hatimlerim") (totalTarget - first + 1).coerceIn(0, 100) else 100
+    val first = page * 30 + 1
+    val totalTarget = 100
+    val pageTotal = (totalTarget - first + 1).coerceIn(0, 30)
     val numbers = (first until (first + pageTotal)).toList()
     val safeCompleted = if (title == "Hatimlerim") completedCount.coerceAtMost(totalTarget) else completedCount
     Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -1313,18 +1312,6 @@ private fun TrackingScreen(
             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         )
         Spacer(Modifier.height(7.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                if (activeTrackingSession != null) {
-                    Text("Başlangıç: " + activeTrackingSession.startValue + " • Şu an: " + activeTrackingSession.currentValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                    TextButton(onClick = { CounterHistoryStore.finishSession(context, trackingKey, "Genel"); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                } else {
-                    Text("Oturum henüz başlatılmadı. Ara versen de oturum açık kaldığı sürece devam eder.", color = Muted, fontSize = 11.sp)
-                    TextButton(onClick = { CounterHistoryStore.startSession(context, trackingKey, "Genel", sectionDoneCount); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                }
-            }
-        }
         if (sessionRevision >= 0) Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
         if (title == "Namazlarım") {
             Box {
@@ -1384,9 +1371,9 @@ private fun TrackingScreen(
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 100") }
+            OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 30") }
             Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            Button(onClick = { onPageChange(page + 1) }, enabled = title != "Hatimlerim" || page < 6, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
+            Button(onClick = { onPageChange(page + 1) }, enabled = page < 3, modifier = Modifier.weight(1f)) { Text("Sonraki 30") }
         }
     }
     if (showTargetSettings) {
