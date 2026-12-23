@@ -1445,9 +1445,9 @@ private fun TrackingScreen(
     val gridSize = remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
     }
-    val cellSize = if (title == "Hatimlerim" && selectedJuz == 0) 76.dp else if (gridSize == "compact") 52.dp else 58.dp
+    val cellSize = if (title == "Hatimlerim" && selectedJuz == 0) 54.dp else if (gridSize == "compact") 52.dp else 58.dp
     val gridColumns = if (title == "Hatimlerim") {
-        if (selectedJuz == 0) 3 else 5
+        5
     } else remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
     }
@@ -1514,7 +1514,7 @@ private fun TrackingScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(if (title == "Hatimlerim" && selectedJuz == 0) 10.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (title == "Hatimlerim" && selectedJuz == 0) 5.dp else 8.dp)) {
                 if (title == "Hatimlerim") {
                     val hatimTarget = trackingPrefs.getInt("target_Hatimlerim", 0)
                     val completedHatims = completedHatimCycles.size
@@ -1566,10 +1566,12 @@ private fun TrackingScreen(
                     val completedJuzNumbers = (1..30).filter { MushafProgress.isJuzComplete(it, hatimEdition, completedPagesByJuz[it].orEmpty()) }.toSet()
                     val startedJuzNumbers = (1..30).filter { completedPagesByJuz[it].orEmpty().isNotEmpty() }.toSet()
                     val activeJuzPages = if (activeJuz in 1..30) MushafProgress.pagesForJuz(activeJuz, hatimEdition).toList() else emptyList()
-                    progressStrip("OKUDUĞUM CÜZLER • TAMAMLANANLAR", (1..30).toList(), completedJuzNumbers, columns = 10)
-                    progressStrip("OKUDUĞUM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), columns = 5)
-                    progressStrip("BAŞLADIĞIM CÜZLER", (1..30).toList(), startedJuzNumbers, activeJuz, columns = 10)
-                    progressStrip("BAŞLADIĞIM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), activeJuzLastPage, columns = 5)
+                    if (selectedJuz > 0) {
+                        progressStrip("OKUDUĞUM CÜZLER • TAMAMLANANLAR", (1..30).toList(), completedJuzNumbers, columns = 10)
+                        progressStrip("OKUDUĞUM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), columns = 5)
+                        progressStrip("BAŞLADIĞIM CÜZLER", (1..30).toList(), startedJuzNumbers, activeJuz, columns = 10)
+                        progressStrip("BAŞLADIĞIM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), activeJuzLastPage, columns = 5)
+                    }
                     if (activeJuz > 0) {
                         Text(
                             "Son işaretlenen: " + if (activeJuzLastPage in activeJuzPages) "$activeJuzLastPage / ${activeJuzPages.last()}" else "Henüz yok",
