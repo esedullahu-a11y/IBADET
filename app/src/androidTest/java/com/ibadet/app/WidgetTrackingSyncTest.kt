@@ -111,6 +111,6 @@ class WidgetTrackingSyncTest {
         assertEquals(4, session.currentValue)
         assertEquals(1, session.plusTotal)
         assertEquals(1, session.minusTotal)
-        assertEquals(2, CounterHistoryStore.history(context, "Namazlarım", "Genel").size)
+        assertEquals(2, CounterHistoryStore.history(context, "Namazlarım", "Genel").count { it.source != "SESSION_START" })
     }
 }
