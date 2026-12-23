@@ -183,6 +183,8 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
     var voiceListening by remember { mutableStateOf(false) }
     var hasMicPermission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var lastVoicePhrase by remember { mutableStateOf("") }
+    var lastVoicePhraseAt by remember { mutableLongStateOf(0L) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasMicPermission = granted
         voiceStatus = if (granted) "Mikrofon izni verildi. Sesli sayabilirsin." else "Mikrofon izni verilmedi; elle sayım açık."
@@ -235,7 +237,13 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                 override fun onResults(results: Bundle?) {
                     val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     val heard = normalize(phrase)
-                    val alias = entry.aliases.firstOrNull { heard.contains(normalize(it)) }
+                    val now = System.currentTimeMillis()
+                    val duplicateResult = heard.isNotBlank() && heard == lastVoicePhrase && now - lastVoicePhraseAt < 1400L
+                    if (heard.isNotBlank() && !duplicateResult) {
+                        lastVoicePhrase = heard
+                        lastVoicePhraseAt = now
+                    }
+                    val alias = if (duplicateResult) null else entry.aliases.firstOrNull { heard.contains(normalize(it)) }
                         ?: entry.name.removePrefix("El-").removePrefix("Er-").removePrefix("Es-").removePrefix("Et-")
                             .let { candidate -> candidate.takeIf { heard.contains(normalize(it)) } }
                     if (alias != null) {
@@ -290,9 +298,9 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                     Text("Kaynak: ${selected.source}", color = Color(0xFF71847E), fontSize = 10.sp)
                     val visit = CounterHistoryStore.visit(context, "Zikirlerim", selected.name)
                     val target = targets[selected.name] ?: 0
-                    Text("${formatAllahCount(selectedCount)} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("Hedef: ${formatAllahCount(target)} • Kalan: ${formatAllahCount((target - selectedCount).coerceAtLeast(0))}", color = Color(0xFF71847E), fontSize = 11.sp)
-                    Text("Önceki geliş: ${visit.previousVisitCount} • Bu geliş: ${visit.currentVisitCount}", color = Color(0xFF71847E), fontSize = 11.sp)
+                    Text("Tamamlanan sayı: ${formatAllahCount(selectedCount)}", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("Hedeflenen sayı: ${formatAllahCount(target)} • Tamamlanmayan sayı: ${formatAllahCount((target - selectedCount).coerceAtLeast(0))}", color = Color(0xFF71847E), fontSize = 11.sp)
+                    Text("Şu an okunan sayı: ${formatAllahCount(visit.currentVisitCount)}", color = Color(0xFF71847E), fontSize = 11.sp)
                     OutlinedTextField(
                         value = target.toString(),
                         onValueChange = { raw ->
