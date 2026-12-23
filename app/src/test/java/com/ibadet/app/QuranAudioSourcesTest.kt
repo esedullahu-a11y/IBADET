@@ -25,6 +25,16 @@ class QuranAudioSourcesTest {
     }
 
     @Test
+    fun mustafaIsmailIsImmediatelyFollowedBySaoodAshShuraym() {
+        val mustafaIndex = quranReciters.indexOfFirst { it.folder == "Mustafa_Ismail_48kbps" }
+        assertEquals(23, mustafaIndex)
+        assertEquals(
+            QuranReciterOption("Saood bin Ibraaheem Ash-Shuraym", "Saood_ash-Shuraym_128kbps"),
+            quranReciters[mustafaIndex + 1]
+        )
+    }
+
+    @Test
     fun incompleteMustafaIsmailCatalogIsClearlyLabeledAndUsesAlafasyFallback() {
         val mustafa = quranReciters.single { it.folder == "Mustafa_Ismail_48kbps" }
         assertTrue(mustafa.name.contains("kısmi kayıt"))
