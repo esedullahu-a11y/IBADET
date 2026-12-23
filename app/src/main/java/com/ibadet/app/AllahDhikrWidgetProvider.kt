@@ -254,28 +254,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             return CounterHistoryStore.session(context, sessionSection, sessionItem)
         }
 
-        internal fun widgetSessionSummaryFor(context: Context, section: String, item: String): String? {
-            val sessionSection = widgetSessionSection(section, item)
-            val sessionItem = widgetSessionItem(section, item)
-            val session = widgetSessionFor(context, section, item)
-            val calendar = java.util.Calendar.getInstance().apply {
-                set(java.util.Calendar.HOUR_OF_DAY, 0)
-                set(java.util.Calendar.MINUTE, 0)
-                set(java.util.Calendar.SECOND, 0)
-                set(java.util.Calendar.MILLISECOND, 0)
-            }
-            val dayStart = calendar.timeInMillis
-            calendar.add(java.util.Calendar.DAY_OF_YEAR, 1)
-            val (plus, minus) = CounterHistoryStore.dailyTotals(
-                context, sessionSection, sessionItem, dayStart, calendar.timeInMillis
-            )
-            val lines = mutableListOf<String>()
-            if (session != null) {
-                lines.add("Oturum: ${session.startValue} → ${session.currentValue} • +${session.plusTotal} / −${session.minusTotal} • Bitir")
-            }
-            if (plus > 0 || minus > 0) lines.add("Bugün: +$plus / −$minus")
-            return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
-        }
+        internal fun widgetSessionSummaryFor(context: Context, section: String, item: String): String? = null
 
         internal fun widgetSummaryFor(context: Context, section: String, item: String): String {
             val zikirCount = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
@@ -292,7 +271,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
                     val p = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
                     val target = p.getInt("target_dhikr_" + item, 0)
                     val visit = CounterHistoryStore.visit(context, "Zikirlerim", item)
-                    "Hedef: ${numberFormat.format(target)} • Okunan: ${numberFormat.format(zikirCount)} • Kalan: ${numberFormat.format((target - zikirCount).coerceAtLeast(0))}\nÖnceki: ${numberFormat.format(visit.previousVisitCount)} • Bu geliş: ${numberFormat.format(visit.currentVisitCount)}"
+                    "Hedeflenen sayı: ${numberFormat.format(target)}\nTamamlanan sayı: ${numberFormat.format(zikirCount)}\nTamamlanmayan sayı: ${numberFormat.format((target - zikirCount).coerceAtLeast(0))}\nŞu an okunan sayı: ${numberFormat.format(visit.currentVisitCount)}"
                 }
                 "Namazlarım", "Hatimlerim", "Oruçlarım" -> {
                     val prefix = if (section == "Namazlarım" && item != "Genel") "Namazlarım • $item:" else "$section:"
@@ -300,14 +279,14 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
                         completed.count { it.startsWith("Namazlarım:") || it.startsWith("Namazlarım •") }
                     } else completed.count { it.startsWith(prefix) }
                     val target = if (section == "Hatimlerim") " / 604" else ""
-                    "Tamamlanan: ${numberFormat.format(count)}$target"
+                    "Tamamlanan sayı: ${numberFormat.format(count)} • Hedeflenen sayı: ${if (section == "Hatimlerim") "604" else "—"} • Tamamlanmayan sayı: ${if (section == "Hatimlerim") numberFormat.format((604 - count).coerceAtLeast(0)) else "—"}"
                 }
                 "Farz Namazlarımın Tesbihatları" -> {
                     val p = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
                     val count = p.getInt("counter_" + item, 0)
                     val target = p.getInt("target_counter_" + item, 0)
                     val visit = CounterHistoryStore.visit(context, section, item)
-                    "Hedef: ${numberFormat.format(target)} • Okunan: ${numberFormat.format(count)} • Kalan: ${numberFormat.format((target - count).coerceAtLeast(0))}\nÖnceki: ${numberFormat.format(visit.previousVisitCount)} • Bu geliş: ${numberFormat.format(visit.currentVisitCount)}"
+                    "Hedeflenen sayı: ${numberFormat.format(target)}\nTamamlanan sayı: ${numberFormat.format(count)}\nTamamlanmayan sayı: ${numberFormat.format((target - count).coerceAtLeast(0))}\nŞu an okunan sayı: ${numberFormat.format(visit.currentVisitCount)}"
                 }
                 "Ramazanlarım" -> {
                     val p = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
