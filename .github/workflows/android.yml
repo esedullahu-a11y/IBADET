@@ -7,7 +7,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "release/pre-apk-feature-completion" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -67,7 +67,7 @@ jobs:
             test ! -f /tmp/ibadet-connected-tests-failed
 
       - name: APK dosyasını sakla (testleri geçen derlemeler)
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: ibadet-debug-apk
