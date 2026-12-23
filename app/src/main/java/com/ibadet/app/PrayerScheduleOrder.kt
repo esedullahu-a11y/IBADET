@@ -18,8 +18,17 @@ object PrayerScheduleOrder {
         "SEHER", "SAHUR", "İFTAR"
     )
 
-    fun normalize(order: List<String>): List<String> =
-        (order.filter { it in defaultOrder }.distinct() + defaultOrder.filter { it !in order })
+    fun normalize(order: List<String>): List<String> {
+        val normalized = order.filter { it in defaultOrder }.distinct().toMutableList()
+        defaultOrder.forEachIndexed { index, item ->
+            if (item !in normalized) {
+                val nextExisting = defaultOrder.drop(index + 1).firstOrNull { it in normalized }
+                val insertAt = nextExisting?.let(normalized::indexOf) ?: normalized.size
+                normalized.add(insertAt, item)
+            }
+        }
+        return normalized
+    }
 
     fun load(context: Context): List<String> {
         val stored = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
