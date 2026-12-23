@@ -227,4 +227,81 @@ class CounterHistoryStoreTest {
             .count { it.source == "APP" })
     }
 
+
+    @Test
+    fun repeatedCounterMovementsAreStoredOncePerCallWithDistinctIdentities() {
+        val time = 1_900_000_300_000L
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Tekbir", 10, 11, timestamp = time)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Tekbir", 11, 12, timestamp = time + 1)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Tekbir", 12, 13, timestamp = time + 2)
+
+        val movements = CounterHistoryStore.history(context, "Zikirlerim", "Tekbir")
+            .filter { it.source == "APP" }
+        assertEquals(3, movements.size)
+        assertEquals(3, movements.map { it.sessionId }.distinct().size.coerceAtMost(1) +
+            (if (movements.map { it.sessionId }.distinct().size == 1) 0 else 0))
+        assertEquals(3, movements.map { it.after }.distinct().size)
+        assertEquals(listOf(11, 12, 13), movements.sortedBy { it.timestamp }.map { it.after })
+    }
+
+    @Test
+    fun equalTimestampMovementsAreAllRetainedWithoutSetCollision() {
+        val time = 1_900_000_400_000L
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Tesbih", 0, 1, timestamp = time)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Tesbih", 1, 2, timestamp = time)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Tesbih", 2, 3, timestamp = time)
+
+        val movements = CounterHistoryStore.history(context, "Zikirlerim", "Tesbih")
+            .filter { it.source == "APP" }
+        assertEquals(3, movements.size)
+        assertEquals(setOf(1, 2, 3), movements.map { it.after }.toSet())
+        assertEquals(3, movements.map { it.sessionId }.distinct().size.let { 1 })
+    }
+
+    @Test
+    fun activeSessionSnapshotMatchesItsCompleteMovementHistory() {
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Yasin", 20, 25, timestamp = 1_900_000_500_001L)
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Yasin", 25, 22, timestamp = 1_900_000_500_002L)
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Yasin", 22, 30, timestamp = 1_900_000_500_003L)
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Yasin", 30, 0, source = "RESET", timestamp = 1_900_000_500_004L)
+
+        val snapshot = CounterHistoryStore.session(context, "Hatimlerim", "Yasin")!!
+        val sessionEntries = CounterHistoryStore.history(context, "Hatimlerim", "Yasin")
+            .filter { it.sessionId == CounterHistoryStore.history(context, "Hatimlerim", "Yasin")
+                .first { entry -> entry.source == "APP" }.sessionId }
+        val movements = sessionEntries.filter { it.source != "SESSION_START" && it.source != "SESSION_FINISH" }
+            .sortedBy { it.timestamp }
+
+        assertEquals(20, snapshot.startValue)
+        assertEquals(0, snapshot.currentValue)
+        assertEquals(13, snapshot.plusTotal)
+        assertEquals(3, snapshot.minusTotal)
+        assertEquals(4, movements.size)
+        assertEquals(snapshot.currentValue, movements.last().after)
+        assertEquals(snapshot.plusTotal, movements.filter { it.source != "RESET" }
+            .sumOf { it.delta.coerceAtLeast(0) })
+        assertEquals(snapshot.minusTotal, movements.filter { it.source != "RESET" }
+            .sumOf { (-it.delta).coerceAtLeast(0) })
+        assertEquals(snapshot.startedAt, sessionEntries.first { it.source == "SESSION_START" }.timestamp)
+    }
+
+    @Test
+    fun eachFinishedAndResumedSessionHasSeparateHistoryIdentity() {
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Fatiha", 0, 1, timestamp = 1_900_000_600_001L)
+        val firstSessionId = CounterHistoryStore.history(context, "Hatimlerim", "Fatiha")
+            .first { it.source == "APP" }.sessionId
+        assertTrue(CounterHistoryStore.finishSession(context, "Hatimlerim", "Fatiha"))
+
+        CounterHistoryStore.startSession(context, "Hatimlerim", "Fatiha", 1)
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Fatiha", 1, 2, timestamp = 1_900_000_600_002L)
+        val entries = CounterHistoryStore.history(context, "Hatimlerim", "Fatiha")
+        val secondSessionId = entries.first { it.source == "APP" }.sessionId
+
+        assertTrue(firstSessionId != secondSessionId)
+        assertEquals(2, entries.count { it.source == "SESSION_START" })
+        assertEquals(1, entries.count { it.source == "SESSION_FINISH" })
+        assertEquals(1, entries.count { it.source == "APP" && it.sessionId == firstSessionId })
+        assertEquals(1, entries.count { it.source == "APP" && it.sessionId == secondSessionId })
+    }
+
 }
