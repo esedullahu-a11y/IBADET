@@ -182,12 +182,18 @@ object PrayerTimeEngine {
             )
         }
 
+        val sunriseCountdown = kerahatCountdown(sunriseKerahat.startMillis, sunriseKerahat.endMillis, nowMillis)
+        val sunriseDetail = if (sunriseCountdown.isCounting) {
+            "Kerahat vakti • " + sunriseCountdown.phaseText + ": " + formatDuration(sunriseCountdown.remainingMillis)
+        } else {
+            "Kerahat vakti sona erdi."
+        }
+
         return listOf(
             PrayerDisplayItem("SEHER", formatClock(nightThirdStart) + " – " + formatClock(state.tomorrowFajrMillis), "Gecenin son üçte biri"),
-            PrayerDisplayItem("GÜNEŞ", formatClock(state.sunriseMillis), "Kerahat vakti"),
             PrayerDisplayItem("İMSAK", formatClock(state.fajrMillis)),
             PrayerDisplayItem("SABAH", formatClock(state.fajrMillis)),
-            kerahat(sunriseKerahat.name, sunriseKerahat.startMillis, sunriseKerahat.endMillis),
+            PrayerDisplayItem("GÜNEŞ", formatClock(state.sunriseMillis), sunriseDetail, true, sunriseKerahat.startMillis, sunriseKerahat.endMillis),
             PrayerDisplayItem("İŞRAK", formatClock(ishraq), "Güneş kerahatinin bitiminden sonra"),
             kerahat(noonKerahat.name, noonKerahat.startMillis, noonKerahat.endMillis),
             PrayerDisplayItem("ÖĞLEN", formatClock(state.dhuhrMillis)),
@@ -198,9 +204,7 @@ object PrayerTimeEngine {
             PrayerDisplayItem("YATSI", formatClock(state.ishaMillis)),
             PrayerDisplayItem("VİTİR", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Yatsıdan imsak vaktine kadar"),
             PrayerDisplayItem("KABİR NUR", "UYUMADAN ÖNCE", "Uyumadan önce kılınır; sabit vakti yoktur."),
-            PrayerDisplayItem("TEHECCÜD", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Son üçte bir başlangıcı: " + formatClock(nightThirdStart)),
-            PrayerDisplayItem("SAHUR", "Bitiş: " + formatClock(state.fajrMillis), "İmsak vaktinde sona erer"),
-            PrayerDisplayItem("İFTAR", formatClock(state.maghribMillis))
+            PrayerDisplayItem("TEHECCÜD", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Son üçte bir başlangıcı: " + formatClock(nightThirdStart))
         )
     }
 
