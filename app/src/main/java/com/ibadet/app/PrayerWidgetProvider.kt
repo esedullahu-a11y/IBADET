@@ -90,7 +90,11 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarm.canScheduleExactAlarms()) {
                 alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundary, pending)
             } else {
-                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundary, pending)
+                try {
+                    alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundary, pending)
+                } catch (_: SecurityException) {
+                    alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundary, pending)
+                }
             }
         }
 
