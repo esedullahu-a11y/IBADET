@@ -1444,6 +1444,7 @@ private fun TrackingScreen(
                 if (title == "Hatimlerim") {
                     val hatimTarget = trackingPrefs.getInt("target_Hatimlerim", 0)
                     val completedHatims = completedHatimCycles.size
+                    @Composable
                     fun metric(label: String, value: String) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(label, color = Muted, fontSize = 12.sp)
