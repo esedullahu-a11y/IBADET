@@ -70,7 +70,16 @@ object CounterHistoryStore {
         )
     }
 
-    /** Records a single source-of-truth change and updates the currently open session. */
+    private fun sessionEventEntry(
+        snapshot: CounterSessionSnapshot, source: String, sessionId: String,
+        timestamp: Long = System.currentTimeMillis()
+    ): String = listOf(
+        timestamp.toString(), enc(snapshot.section), enc(snapshot.item),
+        snapshot.currentValue.toString(), snapshot.currentValue.toString(), "0",
+        enc(source), sessionId, "v1", java.util.UUID.randomUUID().toString()
+    ).joinToString("|")
+
+    /** Records movement, session creation, and their history markers in one disk commit. */
     fun recordChange(
         context: Context, section: String, item: String, before: Int, after: Int,
         source: String = "APP", timestamp: Long = System.currentTimeMillis(),
@@ -94,7 +103,13 @@ object CounterHistoryStore {
                 after.toString(), delta.toString(), enc(source), sessionId, "v1", java.util.UUID.randomUUID().toString()).joinToString("|")
             val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
             all.add(entry)
-            val saved = p.edit()
+            if (!active) {
+                val newSnapshot = CounterSessionSnapshot(
+                    section, item, timestamp, start, after, nextPlus, nextMinus, true
+                )
+                all.add(sessionEventEntry(newSnapshot, "SESSION_START", sessionId, timestamp))
+            }
+            p.edit()
                 .putStringSet(ENTRIES, all)
                 .putBoolean(prefix + "_active", true)
                 .putString(prefix + "_id", sessionId)
@@ -104,29 +119,11 @@ object CounterHistoryStore {
                 .putInt(prefix + "_plus", nextPlus)
                 .putInt(prefix + "_minus", nextMinus)
                 .commit()
-            if (saved && !active) {
-                sessionSnapshot(prefs(context), section, item)?.let {
-                    appendSessionEvent(context, it, "SESSION_START")
-                }
-            }
         }
     }
 
     fun session(context: Context, section: String, item: String): CounterSessionSnapshot? =
         sessionSnapshot(prefs(context), section, item)
-
-    private fun appendSessionEvent(context: Context, snapshot: CounterSessionSnapshot, source: String) {
-        val p = prefs(context)
-        val sessionId = p.getString(SESSION_PREFIX + key(snapshot.section, snapshot.item) + "_id", "") ?: ""
-        val entry = listOf(
-            System.currentTimeMillis().toString(), enc(snapshot.section), enc(snapshot.item),
-            snapshot.currentValue.toString(), snapshot.currentValue.toString(), "0",
-            enc(source), sessionId, "v1", java.util.UUID.randomUUID().toString()
-        ).joinToString("|")
-        val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
-        all.add(entry)
-        p.edit().putStringSet(ENTRIES, all).commit()
-    }
 
     fun finishSession(context: Context, section: String, item: String): Boolean {
         synchronized(lock) {
@@ -134,9 +131,11 @@ object CounterHistoryStore {
             val prefix = SESSION_PREFIX + key(section, item)
             if (!p.getBoolean(prefix + "_active", false)) return false
             val snapshot = sessionSnapshot(p, section, item) ?: return false
-            p.edit().putBoolean(prefix + "_active", false).commit()
-            appendSessionEvent(context, snapshot, "SESSION_FINISH")
-            return true
+            val sessionId = p.getString(prefix + "_id", "") ?: ""
+            val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
+            all.add(sessionEventEntry(snapshot, "SESSION_FINISH", sessionId))
+            return p.edit().putBoolean(prefix + "_active", false)
+                .putStringSet(ENTRIES, all).commit()
         }
     }
 
@@ -147,13 +146,18 @@ object CounterHistoryStore {
             val prefix = SESSION_PREFIX + key(section, item)
             if (p.getBoolean(prefix + "_active", false)) return sessionSnapshot(p, section, item)!!
             val now = System.currentTimeMillis()
-            p.edit().putBoolean(prefix + "_active", true)
-                .putString(prefix + "_id", java.util.UUID.randomUUID().toString())
+            val sessionId = java.util.UUID.randomUUID().toString()
+            val snapshot = CounterSessionSnapshot(
+                section, item, now, currentValue, currentValue, 0, 0, true
+            )
+            val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
+            all.add(sessionEventEntry(snapshot, "SESSION_START", sessionId, now))
+            val saved = p.edit().putBoolean(prefix + "_active", true)
+                .putString(prefix + "_id", sessionId)
                 .putLong(prefix + "_started", now).putInt(prefix + "_start", currentValue)
                 .putInt(prefix + "_current", currentValue).putInt(prefix + "_plus", 0)
-                .putInt(prefix + "_minus", 0).commit()
-            val snapshot = sessionSnapshot(prefs(context), section, item)!!
-            appendSessionEvent(context, snapshot, "SESSION_START")
+                .putInt(prefix + "_minus", 0).putStringSet(ENTRIES, all).commit()
+            check(saved) { "Oturum diske kaydedilemedi." }
             return snapshot
         }
     }
