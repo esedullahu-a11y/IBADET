@@ -188,10 +188,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (timeId != 0) views.setTextViewText(timeId, item.timeText)
                     val start = item.startMillis ?: now
                     val end = item.endMillis ?: now
-                    val active = now >= start && now < end
-                    val remaining = if (now < start) start - now else if (active) end - now else 0L
-                    if (phaseId != 0) views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
-                    if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
+                    val countdown = PrayerTimeEngine.kerahatCountdown(start, end, now)
+                    if (phaseId != 0) views.setTextViewText(phaseId, countdown.phaseText)
+                    if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
                 }
                 prayerWidgetSlotKeys.forEachIndexed { index, key ->
                     val item = items.getOrNull(index)
@@ -227,10 +226,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (item.isKerahat && phaseId != 0 && timerId != 0) {
                         val start = item.startMillis ?: now
                         val end = item.endMillis ?: now
-                        val active = now >= start && now < end
-                        val remaining = if (now < start) start - now else if (active) end - now else 0L
-                        views.setTextViewText(phaseId, if (active) "Bitişine" else if (now < start) "Başlamasına" else "Tamamlandı")
-                        views.setChronometer(timerId, SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0L), "%s", now < end)
+                        val countdown = PrayerTimeEngine.kerahatCountdown(start, end, now)
+                        views.setTextViewText(phaseId, countdown.phaseText)
+                        views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
                         views.setTextColor(timerId, textColor)
                         views.setViewVisibility(phaseId, View.VISIBLE)
                         views.setViewVisibility(timerId, View.VISIBLE)
