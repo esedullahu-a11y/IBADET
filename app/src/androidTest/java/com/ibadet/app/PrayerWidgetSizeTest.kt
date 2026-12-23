@@ -285,8 +285,9 @@ class PrayerWidgetSizeTest {
         )
         assertTrue("Widget configuration activity must be enabled", configure.enabled)
         assertTrue("Widget configuration activity must be exported for the launcher", configure.exported)
+        assertEquals(context.packageName, universal.configure.packageName)
         assertEquals(
-            ProgressWidgetConfigureActivity::class.java.name,
+            ".ProgressWidgetConfigureActivity",
             universal.configure.className
         )
     }
