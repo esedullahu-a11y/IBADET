@@ -243,7 +243,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     val timeId = context.resources.getIdentifier("widget_medium_${key}_time", "id", context.packageName)
                     val phaseId = context.resources.getIdentifier("widget_medium_${key}_phase", "id", context.packageName)
                     val timerId = context.resources.getIdentifier("widget_medium_${key}_timer", "id", context.packageName)
+                    val detailId = context.resources.getIdentifier("widget_medium_${key}_detail", "id", context.packageName)
                     if (nameId != 0) views.setTextViewText(nameId, prayerWidgetDisplayName(context, item.name))
+                    if (detailId != 0) views.setTextViewText(detailId, item.detailText)
                     if (timeId != 0) views.setTextViewText(timeId, item.timeText)
                     val start = item.startMillis ?: now
                     val end = item.endMillis ?: now
