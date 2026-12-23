@@ -11,7 +11,7 @@ object PrayerScheduleOrder {
     const val KEY = "prayer_display_order"
 
     val defaultOrder = listOf(
-        "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
+        "GÜNEŞ", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
         "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
         "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD",
