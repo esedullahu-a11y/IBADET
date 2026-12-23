@@ -115,14 +115,14 @@ class WidgetSyncIntegrationTest {
         context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE).edit()
             .putStringSet("completed", setOf("Namazlarım:1", "Namazlarım:2", "Namazlarım • Sabah:1"))
             .commit()
-        assertEquals(
-            "Tamamlanan sayı: 3",
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Genel").substringBefore("\n")
-        )
-        assertEquals(
-            "Tamamlanan sayı: 1",
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah").substringBefore("\n")
-        )
+        val generalPrayerSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Genel")
+        assertTrue(generalPrayerSummary.startsWith("Tamamlanan sayı: 3"))
+        assertTrue(generalPrayerSummary.contains("Hedeflenen sayı:"))
+        assertTrue(generalPrayerSummary.contains("Tamamlanmayan sayı:"))
+        val morningPrayerSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah")
+        assertTrue(morningPrayerSummary.startsWith("Tamamlanan sayı: 1"))
+        assertTrue(morningPrayerSummary.contains("Hedeflenen sayı:"))
+        assertTrue(morningPrayerSummary.contains("Tamamlanmayan sayı:"))
 
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE).edit()
             .putStringSet("entries", setOf("1|İlk kayıt", "2|İkinci kayıt"))
