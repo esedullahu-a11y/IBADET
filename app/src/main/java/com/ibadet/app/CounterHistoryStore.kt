@@ -1,0 +1,148 @@
+package com.ibadet.app
+
+import android.content.Context
+import java.util.Base64
+
+/**
+ * Shared, append-only activity log and resumable sessions for every tracked item.
+ * Sessions survive date changes and app/widget restarts until explicitly finished.
+ */
+data class CounterSessionSnapshot(
+    val section: String,
+    val item: String,
+    val startedAt: Long,
+    val startValue: Int,
+    val currentValue: Int,
+    val plusTotal: Int,
+    val minusTotal: Int,
+    val active: Boolean
+)
+
+data class CounterHistoryEntry(
+    val timestamp: Long,
+    val section: String,
+    val item: String,
+    val before: Int,
+    val after: Int,
+    val delta: Int,
+    val source: String,
+    val sessionId: String
+)
+
+object CounterHistoryStore {
+    private const val PREFS = "ibadet_counter_history"
+    private const val ENTRIES = "entries"
+    private const val SESSION_PREFIX = "session_"
+    private val lock = Any()
+
+    private fun key(section: String, item: String) =
+        java.util.UUID.nameUUIDFromBytes("$section\u0000$item".toByteArray()).toString()
+
+    private fun enc(value: String) = Base64.getUrlEncoder().withoutPadding()
+        .encodeToString(value.toByteArray(Charsets.UTF_8))
+    private fun dec(value: String) = runCatching {
+        String(Base64.getUrlDecoder().decode(value), Charsets.UTF_8)
+    }.getOrDefault("")
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun decodeEntry(raw: String): CounterHistoryEntry? {
+        val p = raw.split("|")
+        if (p.size != 9) return null
+        return runCatching {
+            CounterHistoryEntry(p[0].toLong(), dec(p[1]), dec(p[2]), p[3].toInt(),
+                p[4].toInt(), p[5].toInt(), dec(p[6]), p[7])
+        }.getOrNull()
+    }
+
+    private fun sessionSnapshot(p: android.content.SharedPreferences, section: String, item: String): CounterSessionSnapshot? {
+        val id = key(section, item)
+        if (!p.getBoolean(SESSION_PREFIX + id + "_active", false)) return null
+        return CounterSessionSnapshot(
+            section, item,
+            p.getLong(SESSION_PREFIX + id + "_started", 0L),
+            p.getInt(SESSION_PREFIX + id + "_start", 0),
+            p.getInt(SESSION_PREFIX + id + "_current", 0),
+            p.getInt(SESSION_PREFIX + id + "_plus", 0),
+            p.getInt(SESSION_PREFIX + id + "_minus", 0),
+            true
+        )
+    }
+
+    /** Records a single source-of-truth change and updates the currently open session. */
+    fun recordChange(
+        context: Context, section: String, item: String, before: Int, after: Int,
+        source: String = "APP", timestamp: Long = System.currentTimeMillis()
+    ) {
+        if (before == after) return
+        synchronized(lock) {
+            val p = prefs(context)
+            val id = key(section, item)
+            val prefix = SESSION_PREFIX + id
+            val active = p.getBoolean(prefix + "_active", false)
+            val sessionId = if (active) p.getString(prefix + "_id", null) ?: java.util.UUID.randomUUID().toString()
+                else java.util.UUID.randomUUID().toString()
+            val start = if (active) p.getInt(prefix + "_start", before) else before
+            val plus = if (active) p.getInt(prefix + "_plus", 0) else 0
+            val minus = if (active) p.getInt(prefix + "_minus", 0) else 0
+            val delta = after - before
+            val nextPlus = plus + delta.coerceAtLeast(0)
+            val nextMinus = minus + (-delta).coerceAtLeast(0)
+            val entry = listOf(timestamp.toString(), enc(section), enc(item), before.toString(),
+                after.toString(), delta.toString(), enc(source), sessionId, "v1").joinToString("|")
+            val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
+            all.add(entry)
+            p.edit()
+                .putStringSet(ENTRIES, all)
+                .putBoolean(prefix + "_active", true)
+                .putString(prefix + "_id", sessionId)
+                .putLong(prefix + "_started", if (active) p.getLong(prefix + "_started", timestamp) else timestamp)
+                .putInt(prefix + "_start", start)
+                .putInt(prefix + "_current", after)
+                .putInt(prefix + "_plus", nextPlus)
+                .putInt(prefix + "_minus", nextMinus)
+                .commit()
+        }
+    }
+
+    fun session(context: Context, section: String, item: String): CounterSessionSnapshot? =
+        sessionSnapshot(prefs(context), section, item)
+
+    fun finishSession(context: Context, section: String, item: String): Boolean {
+        synchronized(lock) {
+            val p = prefs(context)
+            val prefix = SESSION_PREFIX + key(section, item)
+            if (!p.getBoolean(prefix + "_active", false)) return false
+            p.edit().putBoolean(prefix + "_active", false).commit()
+            return true
+        }
+    }
+
+    /** Resumes a finished item as a new session, using its current stored value. */
+    fun startSession(context: Context, section: String, item: String, currentValue: Int): CounterSessionSnapshot {
+        synchronized(lock) {
+            val p = prefs(context)
+            val prefix = SESSION_PREFIX + key(section, item)
+            if (p.getBoolean(prefix + "_active", false)) return sessionSnapshot(p, section, item)!!
+            val now = System.currentTimeMillis()
+            p.edit().putBoolean(prefix + "_active", true)
+                .putString(prefix + "_id", java.util.UUID.randomUUID().toString())
+                .putLong(prefix + "_started", now).putInt(prefix + "_start", currentValue)
+                .putInt(prefix + "_current", currentValue).putInt(prefix + "_plus", 0)
+                .putInt(prefix + "_minus", 0).commit()
+            return sessionSnapshot(prefs(context), section, item)!!
+        }
+    }
+
+    fun history(context: Context, section: String? = null, item: String? = null, from: Long = Long.MIN_VALUE, until: Long = Long.MAX_VALUE): List<CounterHistoryEntry> =
+        prefs(context).getStringSet(ENTRIES, emptySet()).orEmpty().mapNotNull(::decodeEntry)
+            .filter { (section == null || it.section == section) && (item == null || it.item == item) &&
+                it.timestamp >= from && it.timestamp < until }
+            .sortedByDescending { it.timestamp }
+
+    fun dailyTotals(context: Context, section: String, item: String, dayStart: Long, nextDayStart: Long): Pair<Int, Int> {
+        val entries = history(context, section, item, dayStart, nextDayStart)
+        return entries.sumOf { it.delta.coerceAtLeast(0) } to entries.sumOf { (-it.delta).coerceAtLeast(0) }
+    }
+}
