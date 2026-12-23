@@ -216,8 +216,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val kerahatItems = items.filter { it.isKerahat }
                 val mediumKerahatIds = mapOf(
                     "GÜNEŞ" to "gunes",
-                    "ÖĞLEN ÖNCESİ KERAHATİ" to "oglen",
-                    "AKŞAM ÖNCESİ KERAHATİ" to "aksam"
+                    "ÖĞLEN KERAHATİ" to "oglen",
+                    "AKŞAM KERAHATİ" to "aksam"
                 )
                 kerahatItems.forEach { item ->
                     val key = mediumKerahatIds[item.name] ?: return@forEach
