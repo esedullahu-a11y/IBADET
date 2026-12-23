@@ -110,12 +110,27 @@ object CounterHistoryStore {
     fun session(context: Context, section: String, item: String): CounterSessionSnapshot? =
         sessionSnapshot(prefs(context), section, item)
 
+    private fun appendSessionEvent(context: Context, snapshot: CounterSessionSnapshot, source: String) {
+        val p = prefs(context)
+        val sessionId = p.getString(SESSION_PREFIX + key(snapshot.section, snapshot.item) + "_id", "") ?: ""
+        val entry = listOf(
+            System.currentTimeMillis().toString(), enc(snapshot.section), enc(snapshot.item),
+            snapshot.currentValue.toString(), snapshot.currentValue.toString(), "0",
+            enc(source), sessionId, "v1", java.util.UUID.randomUUID().toString()
+        ).joinToString("|")
+        val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
+        all.add(entry)
+        p.edit().putStringSet(ENTRIES, all).commit()
+    }
+
     fun finishSession(context: Context, section: String, item: String): Boolean {
         synchronized(lock) {
             val p = prefs(context)
             val prefix = SESSION_PREFIX + key(section, item)
             if (!p.getBoolean(prefix + "_active", false)) return false
+            val snapshot = sessionSnapshot(p, section, item) ?: return false
             p.edit().putBoolean(prefix + "_active", false).commit()
+            appendSessionEvent(context, snapshot, "SESSION_FINISH")
             return true
         }
     }
@@ -132,7 +147,9 @@ object CounterHistoryStore {
                 .putLong(prefix + "_started", now).putInt(prefix + "_start", currentValue)
                 .putInt(prefix + "_current", currentValue).putInt(prefix + "_plus", 0)
                 .putInt(prefix + "_minus", 0).commit()
-            return sessionSnapshot(prefs(context), section, item)!!
+            val snapshot = sessionSnapshot(prefs(context), section, item)!!
+            appendSessionEvent(context, snapshot, "SESSION_START")
+            return snapshot
         }
     }
 
