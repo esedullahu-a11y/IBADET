@@ -150,7 +150,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, (if (compact) 9f else 13f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 13f else if (compact) 17f else 22f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 11f else if (compact) 14f else 19f) * scale * imageScale)
-            views.setTextViewTextSize(R.id.allah_widget_session, TypedValue.COMPLEX_UNIT_SP, (if (compact) 8f else 9f) * scale)
+            views.setTextViewTextSize(R.id.allah_widget_session, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 6f else if (compact) 8f else 9f) * scale)
             views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
             val supportsCounter = section in setOf("Zikirlerim", "Allah", "Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım", "Farz Namazlarımın Tesbihatları")
             views.setViewVisibility(R.id.allah_widget_controls, if (supportsCounter) android.view.View.VISIBLE else android.view.View.GONE)
@@ -159,10 +159,15 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val genericItems = setOf("Genel içerik", "Oruç günleri", "Ramazan günleri", "Kur’an sayfaları (1–604)")
             views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) section else item)
             views.setTextViewText(R.id.allah_widget_count, widgetSummaryFor(context, section, item))
+            val sessionSnapshot = widgetSessionFor(context, section, item)
             val sessionSummary = widgetSessionSummaryFor(context, section, item)
-            views.setTextViewText(R.id.allah_widget_session, sessionSummary.orEmpty())
+            val visibleSessionSummary = if (tiny) {
+                sessionSnapshot?.let { "Oturum +${it.plusTotal}/−${it.minusTotal}" }
+                    ?: sessionSummary?.substringAfterLast("\n")
+            } else sessionSummary
+            views.setTextViewText(R.id.allah_widget_session, visibleSessionSummary.orEmpty())
             views.setViewVisibility(R.id.allah_widget_session,
-                if (!tiny && !sessionSummary.isNullOrBlank()) android.view.View.VISIBLE else android.view.View.GONE)
+                if (!visibleSessionSummary.isNullOrBlank()) android.view.View.VISIBLE else android.view.View.GONE)
             val pendingCount = WidgetActionStore.pending(context).size
             val appearancePrefs = context.getSharedPreferences("ibadet_heading_appearance", Context.MODE_PRIVATE)
             val appearanceMode = appearancePrefs.getString("mode_$section", "default") ?: "default"
