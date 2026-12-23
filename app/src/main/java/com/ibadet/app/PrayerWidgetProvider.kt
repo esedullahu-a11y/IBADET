@@ -197,15 +197,15 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val items = PrayerScheduleOrder.load(context).mapNotNull { itemByName[it] }
                 views.setTextViewText(
                     R.id.widget_status,
-                    "ŞU AN: ${state.currentName.uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${state.nextName.uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                    "ŞU AN: ${PrayerScheduleOrder.displayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${PrayerScheduleOrder.displayName(context, state.nextName).uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 views.setTextViewText(
                     R.id.widget_small_current,
-                    "${state.currentName.uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
+                    "${PrayerScheduleOrder.displayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
                 )
                 views.setTextViewText(
                     R.id.widget_small_next,
-                    "SONRAKİ: ${state.nextName.uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                    "SONRAKİ: ${PrayerScheduleOrder.displayName(context, state.nextName).uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 val now = System.currentTimeMillis()
                 scheduleNextKerahatBoundary(
