@@ -418,14 +418,6 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                 Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
-                                val activeSession = remember(sessionRevision, dhikr) { CounterHistoryStore.session(context, title, dhikr) }
-                                if (activeSession != null) {
-                                    Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
-                                    Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
-                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, dhikr); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                                } else {
-                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, dhikr, count); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                                }
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
@@ -600,19 +592,6 @@ fun FeatureSectionScreen(
                 val doneCount = selectedDays.size
                 item {
                     Text("Hicrî $ramadanYear • Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
-                    val activeSession = remember(sessionRevision) { CounterHistoryStore.session(context, title, "Genel") }
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                            Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            if (activeSession != null) {
-                                Text("Başlangıç: ${activeSession.startValue} • Şu an: ${activeSession.currentValue}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                                Text("Toplam + ${activeSession.plusTotal} • Toplam − ${activeSession.minusTotal}", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                                TextButton(onClick = { CounterHistoryStore.finishSession(context, title, "Genel"); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                            } else {
-                                TextButton(onClick = { CounterHistoryStore.startSession(context, title, "Genel", doneCount); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                            }
-                        }
-                    }
                     Text("$doneCount / 30 gün", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = doneCount / 30f, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(
