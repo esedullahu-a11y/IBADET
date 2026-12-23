@@ -456,7 +456,7 @@ fun FeatureSectionScreen(
                                         dhikrTargets = dhikrTargets + (dhikr to nextTarget)
                                         prefs.edit().putInt("target_dhikr_" + dhikr, nextTarget).apply()
                                     },
-                                    label = { Text("Hedeflenen toplam") },
+                                    label = { Text("Hedeflenen sayı") },
                                     singleLine = true,
                                     modifier = Modifier.width(150.dp)
                                 )
@@ -704,7 +704,7 @@ fun FeatureSectionScreen(
                                         prayerTargets = prayerTargets + (prayer to nextTarget)
                                         prefs.edit().putInt("target_counter_" + prayer, nextTarget).apply()
                                     },
-                                    label = { Text("Hedeflenen toplam") },
+                                    label = { Text("Hedeflenen sayı") },
                                     singleLine = true,
                                     modifier = Modifier.width(150.dp)
                                 )
