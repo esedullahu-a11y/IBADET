@@ -94,7 +94,7 @@ object CounterHistoryStore {
                 after.toString(), delta.toString(), enc(source), sessionId, "v1", java.util.UUID.randomUUID().toString()).joinToString("|")
             val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
             all.add(entry)
-            p.edit()
+            val saved = p.edit()
                 .putStringSet(ENTRIES, all)
                 .putBoolean(prefix + "_active", true)
                 .putString(prefix + "_id", sessionId)
@@ -104,6 +104,11 @@ object CounterHistoryStore {
                 .putInt(prefix + "_plus", nextPlus)
                 .putInt(prefix + "_minus", nextMinus)
                 .commit()
+            if (saved && !active) {
+                sessionSnapshot(prefs(context), section, item)?.let {
+                    appendSessionEvent(context, it, "SESSION_START")
+                }
+            }
         }
     }
 
