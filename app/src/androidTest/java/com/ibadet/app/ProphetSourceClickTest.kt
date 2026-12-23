@@ -160,7 +160,7 @@ class ProphetSourceClickTest {
                 .performScrollToNode(hasTestTag("zikir-count-$name"))
             compose.onNodeWithTag("zikir-count-$name")
                 .assertExists()
-                .assertTextEquals("4.335.660 tekrar")
+                .assertTextEquals("Okunan toplam: 4.335.660")
         }
     }
 
