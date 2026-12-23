@@ -224,4 +224,40 @@ class WidgetTrackingSyncTest {
             .count { it.source == "WIDGET" })
     }
 
+    @Test
+    fun pendingWidgetActionCannotBeReopenedBeforeADecision() {
+        val id = WidgetActionStore.enqueue(context, "Oruçlarım", "TRACK_PLUS", "Genel")
+        val result = runCatching { WidgetActionStore.reopen(context, id) }
+
+        assertTrue(result.isFailure)
+        assertEquals("BEKLIYOR", WidgetActionStore.action(context, id)?.decision)
+        assertEquals(1, WidgetActionStore.pending(context).count { it.id == id })
+    }
+
+    @Test
+    fun alreadyApprovedWidgetActionCannotBeApprovedAgain() {
+        val id = WidgetActionStore.enqueue(context, "Hatimlerim", "TRACK_PLUS", "Genel")
+        assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+
+        val duplicateDecision = runCatching { WidgetActionStore.decide(context, id, "ONAYLANDI") }
+        assertTrue(duplicateDecision.isFailure)
+        assertEquals(1, context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            .getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("Hatimlerim:") })
+        assertEquals(1, CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+            .count { it.source == "WIDGET" })
+    }
+
+    @Test
+    fun unknownWidgetActionCannotMutateTrackingData() {
+        val unknown = PendingWidgetAction(
+            id = "missing-action-id", section = "Hatimlerim", operation = "TRACK_PLUS",
+            item = "Genel", createdAt = 0L
+        )
+
+        assertTrue(!applyApprovedWidgetTrackingAction(context, unknown))
+        assertTrue(context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            .getStringSet("completed", emptySet()).orEmpty().isEmpty())
+        assertTrue(CounterHistoryStore.history(context).isEmpty())
+    }
+
 }
