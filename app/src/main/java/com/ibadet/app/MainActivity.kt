@@ -1442,6 +1442,7 @@ private fun TrackingScreen(
     var namazMenuExpanded by remember { mutableStateOf(false) }
     val trackingKey = if (title == "Namazlarım" && selectedNamazCategory != "Genel") "$title • $selectedNamazCategory" else title
     LaunchedEffect(selectedNamazCategory) { if (title == "Namazlarım") onPageChange(0) }
+    var selectedJuz by remember(title) { mutableIntStateOf(0) }
     val gridSize = remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
     }
@@ -1454,7 +1455,6 @@ private fun TrackingScreen(
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     val mushafPreferences = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
     val preferredMushaf = MushafEdition.fromStorage(mushafPreferences.getString("mushaf_edition", "TURKEY"))
-    var selectedJuz by remember(title) { mutableIntStateOf(0) }
     BackHandler(enabled = title == "Hatimlerim" && selectedJuz > 0) { selectedJuz = 0 }
     var hatimCycle by remember { mutableIntStateOf(trackingPrefs.getInt("hatim_current_cycle", 1).coerceAtLeast(1)) }
     // A hatim cycle keeps the Mushaf edition it started with. Changing Settings
