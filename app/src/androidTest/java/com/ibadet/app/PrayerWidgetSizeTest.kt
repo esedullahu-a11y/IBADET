@@ -62,7 +62,7 @@ class PrayerWidgetSizeTest {
     }
 
     @Test
-    fun dailyScheduleKeepsAllSeventeenEntriesAndAdjustedKerahatPeriods() {
+    fun dailyScheduleKeepsAllSeventeenEntriesAndSixtyMinuteKerahatPeriods() {
         val zone = ZoneId.of("Europe/Istanbul")
         val now = ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
         val state = PrayerTimeEngine.calculate(41.0082, 28.9784, zone, now)
@@ -77,8 +77,8 @@ class PrayerWidgetSizeTest {
             assertNotNull("${item.name} start missing", item.startMillis)
             assertNotNull("${item.name} end missing", item.endMillis)
             val expectedDuration = when (item.name) {
-                "GÜNEŞ KERAHATİ" -> 55L * 60_000L
-                "ÖĞLEN ÖNCESİ KERAHATİ" -> 15L * 60_000L
+                "GÜNEŞ KERAHATİ" -> 60L * 60_000L
+                "ÖĞLEN ÖNCESİ KERAHATİ" -> 60L * 60_000L
                 "AKŞAM ÖNCESİ KERAHATİ" -> 55L * 60_000L
                 else -> error("Unexpected kerahat item: ${item.name}")
             }
