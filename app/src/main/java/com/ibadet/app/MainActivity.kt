@@ -1281,6 +1281,9 @@ private fun TrackingScreen(
     var sessionRevision by remember { mutableIntStateOf(0) }
     val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
     val activeTrackingSession = CounterHistoryStore.session(context, trackingKey, "Genel")
+    var showTargetSettings by remember { mutableStateOf(false) }
+    var targetValue by remember(title) { mutableStateOf(trackingPrefs.getInt("target_" + title, 0).takeIf { it > 0 }?.toString() ?: "") }
+    val sectionTarget = trackingPrefs.getInt("target_" + title, 0)
     var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
     var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
     val first = page * 100 + 1
@@ -1291,10 +1294,12 @@ private fun TrackingScreen(
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { showTargetSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
         }
         Spacer(Modifier.height(12.dp))
         Text(if (title == "Hatimlerim") "Tamamlanan sayfa: $safeCompleted / 604" else "Tamamlanan toplam: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        if (sectionTarget > 0) Text("Hedeflenen sayı: " + sectionTarget + " • Kalan: " + (sectionTarget - completedCount).coerceAtLeast(0), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Bu sayfa", color = Muted, fontSize = 12.sp)
@@ -1383,6 +1388,30 @@ private fun TrackingScreen(
             Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
             Button(onClick = { onPageChange(page + 1) }, enabled = title != "Hatimlerim" || page < 6, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
         }
+    }
+    if (showTargetSettings) {
+        AlertDialog(
+            onDismissRequest = { showTargetSettings = false },
+            title = { Text(title + " hedef ayarı") },
+            text = {
+                OutlinedTextField(
+                    value = targetValue,
+                    onValueChange = { targetValue = it.filter(Char::isDigit).take(8) },
+                    label = { Text("Hedeflenen sayı") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val value = targetValue.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                    trackingPrefs.edit().putInt("target_" + title, value).apply()
+                    if (title == "Oruçlarım") trackingPrefs.edit().putInt("fasting_target", value).apply()
+                    showTargetSettings = false
+                }) { Text("Kaydet") }
+            },
+            dismissButton = { TextButton(onClick = { showTargetSettings = false }) { Text("Vazgeç") } }
+        )
     }
 }
 
