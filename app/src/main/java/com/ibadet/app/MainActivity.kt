@@ -1278,7 +1278,6 @@ private fun TrackingScreen(
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
     }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
-    var sessionRevision by remember { mutableIntStateOf(0) }
     val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
     var showTargetSettings by remember { mutableStateOf(false) }
     var targetValue by remember(title) { mutableStateOf(trackingPrefs.getInt("target_" + title, 0).takeIf { it > 0 }?.toString() ?: "") }
@@ -1297,22 +1296,33 @@ private fun TrackingScreen(
             IconButton(onClick = { showTargetSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
         }
         Spacer(Modifier.height(12.dp))
-        Text("Tamamlanan toplam: $safeCompleted", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        if (sectionTarget > 0) Text("Hedeflenen sayı: " + sectionTarget + " • Kalan: " + (sectionTarget - completedCount).coerceAtLeast(0), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Bu sayfa", color = Muted, fontSize = 12.sp)
-            Text("${if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount} / $pageTotal", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        val displayTarget = sectionTarget.takeIf { it > 0 } ?: 100
+        val completedForSection = completedCount.coerceAtMost(displayTarget)
+        val remainingForSection = (displayTarget - completedForSection).coerceAtLeast(0)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Hedef", color = Muted, fontSize = 13.sp)
+                    Text(displayTarget.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Tamamlanan", color = Muted, fontSize = 13.sp)
+                    Text(completedForSection.toString(), color = Emerald, fontWeight = FontWeight.SemiBold)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Tamamlanmayan", color = Muted, fontSize = 13.sp)
+                    Text(remainingForSection.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Okunan", color = Muted, fontSize = 13.sp)
+                    Text(completedCount.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
-        Spacer(Modifier.height(5.dp))
-        LinearProgressIndicator(
-            progress = if (pageTotal == 0) 0f else (if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount).coerceAtMost(pageTotal) / pageTotal.toFloat(),
-            modifier = Modifier.fillMaxWidth().height(7.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        )
-        Spacer(Modifier.height(7.dp))
-        if (sessionRevision >= 0) Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
         if (title == "Namazlarım") {
             Box {
                 OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
