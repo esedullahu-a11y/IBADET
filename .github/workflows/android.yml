@@ -50,7 +50,23 @@ jobs:
           disable-linux-hw-accel: false
           emulator-boot-timeout: 300
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: gradle :app:connectedDebugAndroidTest
+          script: |
+            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.ibadet.app.ManualDeviceLifecycleTest
+
+            TEST_RUNNER=com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
+            TEST_CLASS=com.ibadet.app.CounterHistoryDeviceLifecycleTest
+
+            # Force-stop the real app process, then verify the committed history from a fresh instrumentation process.
+            adb shell am instrument -w -e class "$TEST_CLASS#writeBeforeAppProcessStop" "$TEST_RUNNER"
+            adb shell am force-stop com.ibadet.app
+            adb shell am instrument -w -e class "$TEST_CLASS#verifyAfterAppProcessStop" "$TEST_RUNNER"
+
+            # Reboot the emulator between the writer and verifier to validate on-disk durability across a device restart.
+            adb shell am instrument -w -e class "$TEST_CLASS#writeBeforeDeviceReboot" "$TEST_RUNNER"
+            adb reboot
+            adb wait-for-device
+            until [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ]; do sleep 2; done
+            adb shell am instrument -w -e class "$TEST_CLASS#verifyAfterDeviceReboot" "$TEST_RUNNER"
 
       - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
         if: github.event_name == 'workflow_dispatch'
