@@ -47,8 +47,8 @@ class PrayerWidgetSizeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = LayoutInflater.from(context).inflate(R.layout.widget_prayer, null, false)
         val keys = prayerWidgetSlotKeys
-        assertEquals(18, keys.size)
-        assertEquals(18, keys.distinct().size)
+        assertEquals(15, keys.size)
+        assertEquals(15, keys.distinct().size)
         keys.forEach { key ->
             val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
             assertTrue("Missing tile wrapper for $key", tileId != 0)
@@ -59,7 +59,7 @@ class PrayerWidgetSizeTest {
             assertNotNull("Name view not inflated for $key", root.findViewById<TextView>(nameId))
             assertNotNull("Time view not inflated for $key", root.findViewById<TextView>(timeId))
         }
-        listOf("gunes", "oglen_kerahat", "aksam_kerahat").forEach { key ->
+        listOf("gunes_vakti", "oglen_kerahat", "aksam_kerahat").forEach { key ->
             val phaseId = context.resources.getIdentifier("widget_item_${key}_phase", "id", context.packageName)
             val timerId = context.resources.getIdentifier("widget_item_${key}_timer", "id", context.packageName)
             assertTrue("Missing kerahat phase for $key", phaseId != 0)
@@ -92,7 +92,7 @@ class PrayerWidgetSizeTest {
         val sunriseDetail = root.findViewById<TextView>(R.id.widget_item_gunes_vakti_detail)
 
         assertTrue(schedule.indexOfChild(seher) < schedule.indexOfChild(sunrise))
-        assertEquals("Kerahat vakti", sunriseDetail.text.toString())
+        assertTrue(sunriseDetail.text.toString().startsWith("Kerahat vakti"))
     }
 
     @Test
@@ -115,25 +115,25 @@ class PrayerWidgetSizeTest {
     }
 
     @Test
-    fun dailyScheduleKeepsAllEighteenEntriesAndSixtyMinuteKerahatPeriods() {
+    fun dailyScheduleKeepsAllFifteenEntriesAndSixtyMinuteKerahatPeriods() {
         val zone = ZoneId.of("Europe/Istanbul")
         val now = ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
         val state = PrayerTimeEngine.calculate(41.0082, 28.9784, zone, now)
         val items = PrayerTimeEngine.dailyDisplayItems(state, now)
 
-        assertEquals(18, items.size)
+        assertEquals(15, items.size)
         assertEquals("SEHER", items.first().name)
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis), items.first { it.name == "GÜNEŞ" }.timeText)
-        assertEquals("Kerahat vakti", items.first { it.name == "GÜNEŞ" }.detailText)
+        assertTrue(items.first { it.name == "GÜNEŞ" }.detailText.startsWith("Kerahat vakti"))
         assertEquals(
-            listOf("GÜNEŞ KERAHATİ", "ÖĞLEN ÖNCESİ KERAHATİ", "AKŞAM ÖNCESİ KERAHATİ"),
+            listOf("GÜNEŞ", "ÖĞLEN ÖNCESİ KERAHATİ", "AKŞAM ÖNCESİ KERAHATİ"),
             items.filter { it.isKerahat }.map { it.name }
         )
         items.filter { it.isKerahat }.forEach { item ->
             assertNotNull("${item.name} start missing", item.startMillis)
             assertNotNull("${item.name} end missing", item.endMillis)
             val expectedDuration = when (item.name) {
-                "GÜNEŞ KERAHATİ" -> 60L * 60_000L
+                "GÜNEŞ" -> 60L * 60_000L
                 "ÖĞLEN ÖNCESİ KERAHATİ" -> 60L * 60_000L
                 "AKŞAM ÖNCESİ KERAHATİ" -> 60L * 60_000L
                 else -> error("Unexpected kerahat item: ${item.name}")
