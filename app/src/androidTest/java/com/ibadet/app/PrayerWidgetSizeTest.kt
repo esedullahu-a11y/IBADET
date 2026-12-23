@@ -48,7 +48,7 @@ class PrayerWidgetSizeTest {
         val root = LayoutInflater.from(context).inflate(R.layout.widget_prayer, null, false)
         val keys = prayerWidgetSlotKeys
         assertEquals(18, keys.size)
-        assertEquals(17, keys.distinct().size)
+        assertEquals(18, keys.distinct().size)
         keys.forEach { key ->
             val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
             assertTrue("Missing tile wrapper for $key", tileId != 0)
@@ -102,7 +102,7 @@ class PrayerWidgetSizeTest {
     }
 
     @Test
-    fun dailyScheduleKeepsAllSeventeenEntriesAndSixtyMinuteKerahatPeriods() {
+    fun dailyScheduleKeepsAllEighteenEntriesAndSixtyMinuteKerahatPeriods() {
         val zone = ZoneId.of("Europe/Istanbul")
         val now = ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
         val state = PrayerTimeEngine.calculate(41.0082, 28.9784, zone, now)
