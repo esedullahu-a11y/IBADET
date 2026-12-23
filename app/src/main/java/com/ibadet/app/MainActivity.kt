@@ -690,7 +690,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         }
         items(trackingSections.size) { index ->
             val section = trackingSections[index]
-            ConfigurableSectionCard(context, section.first, section.first, section.second) { onOpen(section.first) }
+            ConfigurableSectionCard(context, section.first, if (section.first == "Namazlarım") "NAMAZLARIM" else section.first, section.second) { onOpen(section.first) }
         }
         item { ConfigurableSectionCard(context, "Kur’an-ı Kerim", "KUR'AN'I KERİM", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
         item { ConfigurableSectionCard(context, "Peygamberlerimiz", "Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
@@ -892,7 +892,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     )
     var managedSection by remember { mutableStateOf(managedSections.first()) }
     var managedTabName by remember(managedSection) {
-        mutableStateOf(sectionCustomizationPrefs.getString("title_$managedSection", managedSection) ?: managedSection)
+        mutableStateOf(sectionCustomizationPrefs.getString("title_$managedSection", if (managedSection == "Namazlarım") "NAMAZLARIM" else managedSection) ?: if (managedSection == "Namazlarım") "NAMAZLARIM" else managedSection)
     }
     var managedTabContent by remember(managedSection) {
         mutableStateOf(sectionCustomizationPrefs.getString("content_$managedSection", "") ?: "")
@@ -1075,6 +1075,59 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                         targetPrefs.edit().putInt("target_" + section, target).apply()
                         if (section == "Oruçlarım") targetPrefs.edit().putInt("fasting_target", target).apply()
                         Toast.makeText(context, "$section hedefi kaydedildi.", Toast.LENGTH_SHORT).show()
+                    }) { Text("Kaydet") }
+                }
+            }
+        }
+        item {
+            val zikirTargetPrefs = remember {
+                context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+            }
+            val zikirNames = remember {
+                zikirTargetPrefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
+                    ?.plus("Allah")?.distinct()
+                    ?: listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
+            }
+            val tesbihatTargetPrefs = remember {
+                context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
+            }
+            Text("ZİKİR VE TESBİHAT ALT HEDEFLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Her zikir ve her namaz tesbihatının hedefini merkezi olarak düzenleyebilirsin.", color = Muted, fontSize = 12.sp)
+            zikirNames.forEach { dhikr ->
+                var targetInput by remember(dhikr) {
+                    mutableStateOf(zikirTargetPrefs.getInt("target_dhikr_" + dhikr, 0).toString())
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = targetInput,
+                        onValueChange = { targetInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("$dhikr hedefi") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = {
+                        zikirTargetPrefs.edit().putInt("target_dhikr_" + dhikr, targetInput.toIntOrNull()?.coerceAtLeast(0) ?: 0).apply()
+                        Toast.makeText(context, "$dhikr hedefi kaydedildi.", Toast.LENGTH_SHORT).show()
+                    }) { Text("Kaydet") }
+                }
+            }
+            listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı").forEach { prayer ->
+                var targetInput by remember(prayer) {
+                    mutableStateOf(tesbihatTargetPrefs.getInt("target_counter_" + prayer, 0).toString())
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = targetInput,
+                        onValueChange = { targetInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("$prayer tesbihat hedefi") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = {
+                        tesbihatTargetPrefs.edit().putInt("target_counter_" + prayer, targetInput.toIntOrNull()?.coerceAtLeast(0) ?: 0).apply()
+                        Toast.makeText(context, "$prayer tesbihat hedefi kaydedildi.", Toast.LENGTH_SHORT).show()
                     }) { Text("Kaydet") }
                 }
             }
@@ -1438,7 +1491,7 @@ private fun TrackingScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
             Text(
-                sectionCustomizationPrefs.getString("title_$title", title) ?: title,
+                sectionCustomizationPrefs.getString("title_$title", if (title == "Namazlarım") "NAMAZLARIM" else title) ?: if (title == "Namazlarım") "NAMAZLARIM" else title,
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 22.sp,
