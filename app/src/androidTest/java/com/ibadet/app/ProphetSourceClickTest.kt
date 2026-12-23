@@ -119,9 +119,9 @@ class ProphetSourceClickTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("SEÇİLİ İSİM").fetchSemanticsNode()
-        compose.onNodeWithText("4.335.660 tekrar").assertExists()
+        compose.onNodeWithText("Tamamlanan sayı: 4.335.660").assertExists()
         compose.onNodeWithText("+ 1").performClick()
-        compose.onNodeWithText("4.335.661 tekrar").assertExists()
+        compose.onNodeWithText("Tamamlanan sayı: 4.335.661").assertExists()
         compose.onNodeWithText("− 1").performClick()
         compose.onNodeWithText("4.335.660 tekrar").assertExists()
     }
@@ -160,7 +160,7 @@ class ProphetSourceClickTest {
                 .performScrollToNode(hasTestTag("zikir-count-$name"))
             compose.onNodeWithTag("zikir-count-$name")
                 .assertExists()
-                .assertTextEquals("Okunan toplam: 4.335.660")
+                .assertTextEquals("Tamamlanan sayı: 4.335.660")
         }
     }
 
