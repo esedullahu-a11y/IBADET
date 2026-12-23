@@ -152,6 +152,27 @@ class PrayerWidgetSizeTest {
     }
 
     @Test
+    fun widgetKerahatTimerFreezesAtZeroAfterThePeriodEnds() {
+        val start = 1_000_000L
+        val end = start + 60L * 60_000L
+        val before = kerahatWidgetTimerState(start, end, start - 10_000L)
+        val active = kerahatWidgetTimerState(start, end, start + 10_000L)
+        val ended = kerahatWidgetTimerState(start, end, end)
+
+        assertEquals("Başlamasına", before.phaseText)
+        assertTrue(before.showTimer)
+        assertEquals(10_000L, before.remainingMillis)
+
+        assertEquals("Bitişine", active.phaseText)
+        assertTrue(active.showTimer)
+        assertEquals(59L * 60_000L + 50_000L, active.remainingMillis)
+
+        assertEquals("Kerahat sona erdi • 00:00:00", ended.phaseText)
+        assertEquals(false, ended.showTimer)
+        assertEquals(0L, ended.remainingMillis)
+    }
+
+    @Test
     fun dailyScheduleKeepsAllFifteenEntriesAndSixtyMinuteKerahatPeriods() {
         val zone = ZoneId.of("Europe/Istanbul")
         val now = ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
