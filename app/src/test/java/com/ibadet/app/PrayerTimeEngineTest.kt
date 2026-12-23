@@ -144,6 +144,26 @@ class PrayerTimeEngineTest {
     }
 
     @Test
+    fun notificationsAreScheduledAtEveryKerahatStartAndEndBoundary() {
+        val sunrise = 10_000_000L
+        val dhuhr = 30_000_000L
+        val maghrib = 50_000_000L
+        val periods = PrayerTimeEngine.kerahatPeriods(sunrise, dhuhr, maghrib)
+
+        assertEquals(
+            listOf(
+                "GÜNEŞ KERAHATİ" to sunrise,
+                "İŞRAK" to sunrise + 60L * 60_000L,
+                "ÖĞLEN ÖNCESİ KERAHATİ" to dhuhr - 60L * 60_000L,
+                "ÖĞLEN" to dhuhr,
+                "AKŞAM ÖNCESİ KERAHATİ" to maghrib - 60L * 60_000L,
+                "AKŞAM" to maghrib
+            ),
+            PrayerTimeEngine.kerahatNotificationEvents(periods)
+        )
+    }
+
+    @Test
     fun durationUsesHoursMinutesAndSeconds() {
         assertEquals("01:01:01", PrayerTimeEngine.formatDuration(3_661_000L))
         assertEquals("00:00:00", PrayerTimeEngine.formatDuration(-1L))
