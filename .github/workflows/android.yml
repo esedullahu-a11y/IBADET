@@ -56,17 +56,29 @@ jobs:
             TEST_RUNNER=com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
             TEST_CLASS=com.ibadet.app.CounterHistoryDeviceLifecycleTest
 
-            # Force-stop the real app process, then verify the committed history from a fresh instrumentation process.
-            adb shell am instrument -w -e class "$TEST_CLASS#writeBeforeAppProcessStop" "$TEST_RUNNER"
-            adb shell am force-stop com.ibadet.app
-            adb shell am instrument -w -e class "$TEST_CLASS#verifyAfterAppProcessStop" "$TEST_RUNNER"
+            run_lifecycle_test() {
+              output=$(adb shell am instrument -w -e class "$TEST_CLASS#$1" "$TEST_RUNNER" 2>&1) || {
+                echo "$output"
+                return 1
+              }
+              echo "$output"
+              echo "$output" | grep -Eq 'OK \\([0-9]+ tests?\\)' || {
+                echo "Lifecycle instrumentation test did not report success: $1"
+                return 1
+              }
+            }
 
-            # Reboot the emulator between the writer and verifier to validate on-disk durability across a device restart.
-            adb shell am instrument -w -e class "$TEST_CLASS#writeBeforeDeviceReboot" "$TEST_RUNNER"
+            # Force-stop the real app process, then verify committed history from a fresh instrumentation process.
+            run_lifecycle_test writeBeforeAppProcessStop
+            adb shell am force-stop com.ibadet.app
+            run_lifecycle_test verifyAfterAppProcessStop
+
+            # Reboot the emulator between writer and verifier to validate on-disk durability across a device restart.
+            run_lifecycle_test writeBeforeDeviceReboot
             adb reboot
             adb wait-for-device
             until [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ]; do sleep 2; done
-            adb shell am instrument -w -e class "$TEST_CLASS#verifyAfterDeviceReboot" "$TEST_RUNNER"
+            run_lifecycle_test verifyAfterDeviceReboot
 
       - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
         if: github.event_name == 'workflow_dispatch'
