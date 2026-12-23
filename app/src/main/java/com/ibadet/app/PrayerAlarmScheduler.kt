@@ -88,7 +88,7 @@ object PrayerAlarmScheduler {
                 "İMSAK" to fajr,
                 "SABAH" to fajr,
                 "GÜNEŞ KERAHATİ" to sunrise,
-                "İŞRAK" to (sunrise + 50L * 60_000L),
+                "İŞRAK" to (sunrise + 55L * 60_000L),
                 "ÖĞLEN ÖNCESİ KERAHATİ" to (dhuhr - 15L * 60_000L),
                 "ÖĞLEN" to dhuhr,
                 "İKİNDİ" to asr,
