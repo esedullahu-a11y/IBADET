@@ -242,11 +242,17 @@ fun FeatureSectionScreen(
         prefs.edit().putStringSet("deleted_notes", deletedNotes).apply()
     }
     fun saveDays(next: Set<String>) {
-        val before = selectedDays.size
-        val after = next.size
+        var runningCount = selectedDays.size
+        (next - selectedDays).forEach {
+            CounterHistoryStore.recordChange(context, title, "Genel", runningCount, runningCount + 1, source = "APP", movement = 1)
+            runningCount++
+        }
+        (selectedDays - next).forEach {
+            CounterHistoryStore.recordChange(context, title, "Genel", runningCount, runningCount - 1, source = "APP", movement = -1)
+            runningCount--
+        }
         selectedDays = next
         prefs.edit().putStringSet("days", next).apply()
-        CounterHistoryStore.recordChange(context, title, "Genel", before, after, source = "APP")
         sessionRevision++
         AllahDhikrWidgetProvider.refreshAll(context)
     }
