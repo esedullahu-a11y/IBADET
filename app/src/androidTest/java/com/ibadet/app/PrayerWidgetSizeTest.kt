@@ -1,6 +1,7 @@
 package com.ibadet.app
 
 import android.view.LayoutInflater
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,6 +15,14 @@ import java.time.ZonedDateTime
 
 @RunWith(AndroidJUnit4::class)
 class PrayerWidgetSizeTest {
+private fun canonicalNameForWidgetKey(key: String): String = when (key) {
+    "gunes_vakti" -> "GÜNEŞ"
+    "oglen_kerahat" -> "ÖĞLEN KERAHATİ"
+    "aksam_kerahat" -> "AKŞAM KERAHATİ"
+    else -> key.uppercase(java.util.Locale("tr", "TR"))
+}
+
+
     @Test
     fun launcherSizesFromOneByOneThroughFiveByFiveSelectResponsiveLayouts() {
         assertEquals(
@@ -93,6 +102,48 @@ class PrayerWidgetSizeTest {
 
         assertTrue(schedule.indexOfChild(seher) < schedule.indexOfChild(sunrise))
         assertTrue(sunriseDetail.text.toString().startsWith("Kerahat vakti"))
+    }
+
+    @Test
+    fun scheduleWidgetDisplaysAllFifteenTilesInTheExactRequestedOrder() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = LayoutInflater.from(context).inflate(R.layout.widget_prayer, null, false)
+        val found = mutableListOf<String>()
+        fun visit(group: ViewGroup) {
+            for (index in 0 until group.childCount) {
+                val child = group.getChildAt(index)
+                if (child.id != View.NO_ID) {
+                    val resourceName = runCatching { context.resources.getResourceEntryName(child.id) }.getOrNull()
+                    if (resourceName != null && resourceName.startsWith("widget_tile_")) {
+                        val key = resourceName.removePrefix("widget_tile_")
+                        if (key in prayerWidgetSlotKeys) found += key
+                    }
+                }
+                if (child is ViewGroup) visit(child)
+            }
+        }
+        visit(root.findViewById(R.id.widget_schedule_container))
+        assertEquals(prayerWidgetSlotKeys, found)
+    }
+
+    @Test
+    fun customPrayerNamesAreUsedByTheSharedRendererForEveryWidgetSize() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val originals = prayerWidgetSlotKeys.associateWith { PrayerScheduleOrder.displayName(context, canonicalNameForWidgetKey(it)) }
+        try {
+            prayerWidgetSlotKeys.forEachIndexed { index, key ->
+                val canonical = canonicalNameForWidgetKey(key)
+                val custom = "ÖZEL VAKİT ${index + 1}"
+                PrayerScheduleOrder.saveDisplayName(context, canonical, custom)
+                assertEquals(custom, prayerWidgetDisplayName(context, canonical))
+                assertEquals(custom, prayerWidgetDisplayName(context, canonical.lowercase(java.util.Locale("tr", "TR"))))
+            }
+        } finally {
+            prayerWidgetSlotKeys.forEach { key ->
+                val canonical = canonicalNameForWidgetKey(key)
+                PrayerScheduleOrder.saveDisplayName(context, canonical, originals.getValue(key))
+            }
+        }
     }
 
     @Test
