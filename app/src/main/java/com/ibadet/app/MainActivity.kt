@@ -1518,12 +1518,10 @@ private fun TrackingScreen(
                 if (title == "Hatimlerim") {
                     val hatimTarget = trackingPrefs.getInt("target_Hatimlerim", 0)
                     val completedHatims = completedHatimCycles.size
-                    val hatimTarget = trackingPrefs.getInt("target_Hatimlerim", 0)
-                    val completedHatims = completedHatimCycles.size
                     val metrics = listOf(
-                        "HEDEFLENEN HATİM SAYISI" to if (hatimTarget > 0) hatimTarget.toString() else "BELİRLENMEDİ",
-                        "TAMAMLANAN HATİM SAYISI" to completedHatims.toString(),
-                        "TAMAMLANMAYAN HATİM SAYISI" to if (hatimTarget > 0) (hatimTarget - completedHatims).coerceAtLeast(0).toString() else "—",
+                        "HEDEFLENEN HATİMLERİM" to if (hatimTarget > 0) hatimTarget.toString() else "BELİRLENMEDİ",
+                        "TAMAMLANAN HATİMLERİM" to completedHatims.toString(),
+                        "TAMAMLANMAYAN HATİMLERİM" to if (hatimTarget > 0) (hatimTarget - completedHatims).coerceAtLeast(0).toString() else "—",
                         "OKUDUĞUM CÜZ SAYISI" to completedJuzCount.toString(),
                         "OKUDUĞUM CÜZÜN SAYFA SAYISI" to "$activeJuzReadPages / $activeJuzPageTotal",
                         "BAŞLADIĞIM CÜZ SAYISI" to if (activeJuz > 0) activeJuz.toString() else "—",
