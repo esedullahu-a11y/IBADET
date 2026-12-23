@@ -1084,7 +1084,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
             }
             val zikirNames = remember {
-                zikirTargetPrefs.getString("dhikr_names", null)?.split("\\n")?.filter { it.isNotBlank() }
+                zikirTargetPrefs.getString("dhikr_names", null)?.split("\n")?.filter { it.isNotBlank() }
                     ?.plus("Allah")?.distinct()
                     ?: listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
             }
