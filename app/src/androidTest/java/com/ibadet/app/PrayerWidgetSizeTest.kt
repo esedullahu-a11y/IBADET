@@ -85,6 +85,6 @@ class PrayerWidgetSizeTest {
             assertEquals("${item.name} duration", expectedDuration, item.endMillis!! - item.startMillis!!)
         }
         assertEquals("Güneş kerahatinin bitiminden sonra", items.first { it.name == "İŞRAK" }.detailText)
-        assertEquals(state.sunriseMillis + 50L * 60_000L, items.first { it.name == "İŞRAK" }.timeText.let { state.sunriseMillis + 50L * 60_000L })
+        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 50L * 60_000L), items.first { it.name == "İŞRAK" }.timeText)
     }
 }
