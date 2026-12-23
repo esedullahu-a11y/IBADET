@@ -308,7 +308,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                             targets = targets + (selected.name to next)
                             prefs.edit().putInt("target_dhikr_" + selected.name, next).apply()
                         },
-                        label = { Text("Hedeflenen toplam") },
+                        label = { Text("Hedeflenen sayı") },
                         singleLine = true,
                         modifier = Modifier.width(170.dp)
                     )
