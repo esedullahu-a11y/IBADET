@@ -214,6 +214,37 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         // Counter actions share one tested path with the widget-to-app sync layer.
         if (applyApprovedWidgetCounterAction(context, action)) return
         if (WidgetActionStore.action(context, action.id)?.decision != "BEKLIYOR") return
+        if (action.operation == "RAMADAN_PLUS" || action.operation == "RAMADAN_MINUS") {
+            val ramadanPrefs = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
+            val days = ramadanPrefs.getStringSet("days", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val number = if (action.operation == "RAMADAN_PLUS") {
+                (1..30).firstOrNull { it.toString() !in days }
+            } else {
+                days.mapNotNull { it.toIntOrNull() }.maxOrNull()
+            }
+            if (number == null) {
+                WidgetActionStore.decide(context, action.id, "REDDEDILDI")
+                return
+            }
+            val dayKey = number.toString()
+            val wasPresent = dayKey in days
+            if (action.operation == "RAMADAN_PLUS") days.add(dayKey) else days.remove(dayKey)
+            ramadanPrefs.edit().putStringSet("days", days.toSet()).commit()
+            WidgetActionStore.markApplied(
+                context, action.id,
+                if (wasPresent) "PRESENT" else "ABSENT",
+                if (dayKey in days) "PRESENT" else "ABSENT",
+                "day:$dayKey"
+            )
+            val after = days.size
+            val before = if (dayKey in days) after - 1 else after + 1
+            CounterHistoryStore.recordChange(
+                context, "Ramazanlarım", "Genel", before, after, source = "WIDGET",
+                movement = if (dayKey in days) 1 else -1
+            )
+            AllahDhikrWidgetProvider.refreshAll(context)
+            return
+        }
         if (action.operation == "TRACK_PLUS" || action.operation == "TRACK_MINUS") {
             val sectionKey = when (action.section) {
                 "Namazlarım" -> if (action.item == "Genel" || action.item.isBlank()) "Namazlarım" else "Namazlarım • ${action.item}"
@@ -262,7 +293,24 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     fun undoWidgetAction(action: PendingWidgetAction): Boolean {
         if (WidgetActionStore.action(context, action.id)?.let { it.decision == "ONAYLANDI" && it.applied } != true) return false
         val values = WidgetActionStore.rollback(context, action.id) ?: return false
-        if (action.operation.startsWith("ZIKIR_")) {
+        if (action.operation.startsWith("RAMADAN_")) {
+            val rawDay = WidgetActionStore.recordKey(context, action.id).removePrefix("day:")
+            val day = rawDay.toIntOrNull() ?: return false
+            val ramadanPrefs = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
+            val days = ramadanPrefs.getStringSet("days", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val beforeCount = days.size
+            val wasPresent = values.first == "PRESENT"
+            val expectedPresent = values.second == "PRESENT"
+            val currentPresent = day.toString() in days
+            val restoredPresence = widgetTrackValueAfterUndo(currentPresent, wasPresent, expectedPresent) ?: return false
+            if (restoredPresence) days.add(day.toString()) else days.remove(day.toString())
+            ramadanPrefs.edit().putStringSet("days", days.toSet()).commit()
+            val afterCount = days.size
+            CounterHistoryStore.recordChange(
+                context, "Ramazanlarım", "Genel", beforeCount, afterCount, source = "UNDO",
+                movement = if (restoredPresence) 1 else -1
+            )
+        } else if (action.operation.startsWith("ZIKIR_")) {
             val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
             val key = "dhikr_" + action.item
             val current = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
