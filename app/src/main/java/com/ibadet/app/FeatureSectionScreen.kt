@@ -118,9 +118,12 @@ fun FeatureSectionScreen(
         if (title == "Zikirlerim") dhikrNames.forEach { CounterHistoryStore.beginVisit(context, title, it) }
     }
     LaunchedEffect(title) {
-        if (title == "Farz Namazlarımın Tesbihatları") {
-            listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
-                .forEach { CounterHistoryStore.beginVisit(context, title, it) }
+        when (title) {
+            "Farz Namazlarımın Tesbihatları" ->
+                listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
+                    .forEach { CounterHistoryStore.beginVisit(context, title, it) }
+            "Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım" ->
+                CounterHistoryStore.beginVisit(context, title, "Genel")
         }
     }
     LaunchedEffect(title) {
@@ -143,6 +146,8 @@ fun FeatureSectionScreen(
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     var voiceRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var lastVoicePhrase by remember { mutableStateOf("") }
+    var lastVoicePhraseAt by remember { mutableLongStateOf(0L) }
     val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasMicPermission = granted
         voiceStatus = if (granted) "Mikrofon izni verildi. Sesli sayımı başlatabilirsin." else "Mikrofon izni verilmedi; elle sayım kullanılabilir."
@@ -337,7 +342,13 @@ fun FeatureSectionScreen(
                                                             .replace("ı", "i").replace("â", "a").replace("û", "u")
                                                             .replace(Regex("[^a-z0-9\\s]"), " ").replace(Regex("\\s+"), " ").trim()
                                                         val normalized = normalizeSpeech(phrase)
-                                                        val match = dhikrNames.firstOrNull { name ->
+                                                        val now = System.currentTimeMillis()
+                                                        val duplicateResult = normalized.isNotBlank() && normalized == lastVoicePhrase && now - lastVoicePhraseAt < 1400L
+                                                        if (normalized.isNotBlank() && !duplicateResult) {
+                                                            lastVoicePhrase = normalized
+                                                            lastVoicePhraseAt = now
+                                                        }
+                                                        val match = if (duplicateResult) null else dhikrNames.firstOrNull { name ->
                                                             val spoken = normalizeSpeech(name)
                                                             normalized == spoken || normalized.contains(spoken) ||
                                                                 (spoken.startsWith("el ") && normalized.contains(spoken.removePrefix("el ")))
@@ -346,7 +357,7 @@ fun FeatureSectionScreen(
                                                             val spoken = normalizeSpeech(match)
                                                             val occurrences = Regex("(?<![a-z0-9])" + Regex.escape(spoken) + "(?![a-z0-9])")
                                                                 .findAll(normalized).count().coerceAtLeast(1)
-                                                            val before = dhikrCounts[match] ?: 0
+                                                            val before = dhikrCounts[match] ?: prefs.getInt("dhikr_" + match, ALLAH_DHIKR_BASELINE)
                                                             val next = before + occurrences
                                                             dhikrCounts = dhikrCounts + (match to next)
                                                             prefs.edit().putInt("dhikr_" + match, next).apply()
@@ -435,9 +446,9 @@ fun FeatureSectionScreen(
                                 val visit = CounterHistoryStore.visit(context, title, dhikr)
                                 val target = dhikrTargets[dhikr] ?: 0
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                Text("Okunan toplam: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
-                                Text("Hedef: $target • Kalan: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
-                                Text("Önceki geliş: ${visit.previousVisitCount} • Bu geliş: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
+                                Text("Tamamlanan sayı: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
+                                Text("Hedeflenen sayı: $target • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
+                                Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
                                 OutlinedTextField(
                                     value = target.toString(),
                                     onValueChange = { raw ->
@@ -451,17 +462,19 @@ fun FeatureSectionScreen(
                                 )
                             }
                             OutlinedButton(onClick = {
-                                val next = (count - 1).coerceAtLeast(0)
+                                val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
+                                val next = (current - 1).coerceAtLeast(0)
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
-                                CounterHistoryStore.recordChange(context, title, dhikr, count, next)
+                                CounterHistoryStore.recordChange(context, title, dhikr, current, next)
                                 sessionRevision++
                             }) { Text("−") }
                             Button(onClick = {
-                                val next = count + 1
+                                val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
+                                val next = current + 1
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
-                                CounterHistoryStore.recordChange(context, title, dhikr, count, next)
+                                CounterHistoryStore.recordChange(context, title, dhikr, current, next)
                                 sessionRevision++
                             }) { Text("+") }
                             TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
@@ -682,8 +695,8 @@ fun FeatureSectionScreen(
                                 val visit = CounterHistoryStore.visit(context, title, prayer)
                                 val target = prayerTargets[prayer] ?: 0
                                 Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text("Okunan toplam: $count • Kalan: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 12.sp)
-                                Text("Hedef: $target • Önceki geliş: ${visit.previousVisitCount} • Bu geliş: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
+                                Text("Tamamlanan sayı: $count • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 12.sp)
+                                Text("Hedeflenen sayı: $target • Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
                                 OutlinedTextField(
                                     value = target.toString(),
                                     onValueChange = { raw ->
