@@ -26,9 +26,9 @@ internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) 
 internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
 
 internal val prayerWidgetSlotKeys = listOf(
-    "gunes_vakti", "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
+    "seher", "gunes_vakti", "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
     "ikindi", "aksam_kerahat", "aksam", "evvabin", "yatsi", "vitr",
-    "kabir_nur", "teheccud", "seher", "sahur", "iftar"
+    "kabir_nur", "teheccud", "sahur", "iftar"
 )
 
 internal fun prayerWidgetLayoutModeForSize(widthDp: Int, heightDp: Int): PrayerWidgetLayoutMode = when {
