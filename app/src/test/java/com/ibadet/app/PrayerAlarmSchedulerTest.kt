@@ -16,6 +16,27 @@ class PrayerAlarmSchedulerTest {
     }
 
     @Test
+    fun sunriseNotificationUsesExactSunriseAndEveryTimedPrayerHasOneEvent() {
+        val fajr = 1_000_000L
+        val sunrise = 2_000_000L
+        val dhuhr = 20_000_000L
+        val asr = 30_000_000L
+        val maghrib = 40_000_000L
+        val isha = 50_000_000L
+        val tomorrowFajr = 70_000_000L
+
+        val events = PrayerAlarmScheduler.prayerEventsForTimes(
+            fajr, sunrise, dhuhr, asr, maghrib, isha, tomorrowFajr
+        )
+
+        assertEquals(PrayerAlarmScheduler.timedPrayerNames(), events.map { it.first })
+        assertEquals(sunrise, events.single { it.first == "GÜNEŞ" }.second)
+        assertEquals(sunrise, events.single { it.first == "GÜNEŞ KERAHATİ" }.second)
+        assertEquals(17, events.size)
+        assertEquals(17, events.map { it.first }.toSet().size)
+    }
+
+    @Test
     fun allPrayerSettingsEntriesHaveStableUniqueAlarmIdsPerDate() {
         val date = LocalDate.of(2026, 12, 22)
         val names = PrayerAlarmScheduler.prayerNames()
