@@ -10,8 +10,8 @@ class PrayerScheduleOrderTest {
         assertEquals(
             listOf(
                 "SEHER", "İMSAK", "SABAH", "GÜNEŞ", "İŞRAK",
-                "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
-                "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
+                "ÖĞLEN KERAHATİ", "ÖĞLEN", "İKİNDİ",
+                "AKŞAM KERAHATİ", "AKŞAM", "EVVABİN",
                 "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD"
             ),
             PrayerScheduleOrder.defaultOrder
