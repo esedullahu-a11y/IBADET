@@ -24,6 +24,21 @@ internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) 
     else -> intArrayOf(0xFFF5F9F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F68.toInt(), 0xFF71847E.toInt(), 0xFF173B35.toInt())
 }
 
+internal data class KerahatWidgetTimerState(
+    val phaseText: String,
+    val showTimer: Boolean,
+    val remainingMillis: Long
+)
+
+internal fun kerahatWidgetTimerState(startMillis: Long, endMillis: Long, nowMillis: Long): KerahatWidgetTimerState {
+    val countdown = PrayerTimeEngine.kerahatCountdown(startMillis, endMillis, nowMillis)
+    return if (countdown.isCounting) {
+        KerahatWidgetTimerState(countdown.phaseText, true, countdown.remainingMillis)
+    } else {
+        KerahatWidgetTimerState("Kerahat sona erdi • 00:00:00", false, 0L)
+    }
+}
+
 internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
 
 internal fun prayerWidgetDisplayName(context: Context, label: String): String =
@@ -232,9 +247,18 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (timeId != 0) views.setTextViewText(timeId, item.timeText)
                     val start = item.startMillis ?: now
                     val end = item.endMillis ?: now
-                    val countdown = PrayerTimeEngine.kerahatCountdown(start, end, now)
-                    if (phaseId != 0) views.setTextViewText(phaseId, countdown.phaseText)
-                    if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
+                    val timerState = kerahatWidgetTimerState(start, end, now)
+                    if (phaseId != 0) views.setTextViewText(phaseId, timerState.phaseText)
+                    if (timerId != 0) {
+                        if (timerState.showTimer) {
+                            views.setChronometer(timerId, SystemClock.elapsedRealtime() + timerState.remainingMillis, "%s", true)
+                            views.setViewVisibility(timerId, View.VISIBLE)
+                        } else {
+                            // Chronometer count-up mode after the end would show elapsed device uptime.
+                            // Hide it and keep a stable 00:00:00 result in the phase label instead.
+                            views.setViewVisibility(timerId, View.GONE)
+                        }
+                    }
                 }
                 prayerWidgetSlotKeys.forEachIndexed { index, key ->
                     val item = items.getOrNull(index)
@@ -270,12 +294,18 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (item.isKerahat && phaseId != 0 && timerId != 0) {
                         val start = item.startMillis ?: now
                         val end = item.endMillis ?: now
-                        val countdown = PrayerTimeEngine.kerahatCountdown(start, end, now)
-                        views.setTextViewText(phaseId, countdown.phaseText)
-                        views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
-                        views.setTextColor(timerId, textColor)
+                        val timerState = kerahatWidgetTimerState(start, end, now)
+                        views.setTextViewText(phaseId, timerState.phaseText)
+                        views.setTextColor(phaseId, textColor)
                         views.setViewVisibility(phaseId, View.VISIBLE)
-                        views.setViewVisibility(timerId, View.VISIBLE)
+                        if (timerState.showTimer) {
+                            views.setChronometer(timerId, SystemClock.elapsedRealtime() + timerState.remainingMillis, "%s", true)
+                            views.setTextColor(timerId, textColor)
+                            views.setViewVisibility(timerId, View.VISIBLE)
+                        } else {
+                            // Keep the ended state fixed at zero instead of switching to count-up.
+                            views.setViewVisibility(timerId, View.GONE)
+                        }
                     }
                 }
             }
