@@ -30,7 +30,7 @@ internal fun prayerWidgetLayoutModeForSize(widthDp: Int, heightDp: Int): PrayerW
 class PrayerWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH) refreshAll(context)
+        if (intent.action == ACTION_REFRESH || intent.action == ACTION_KERAHAT_BOUNDARY_REFRESH) refreshAll(context)
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -57,6 +57,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_REFRESH = "com.ibadet.app.action.REFRESH_WIDGET"
+        private const val ACTION_KERAHAT_BOUNDARY_REFRESH = "com.ibadet.app.action.KERAHAT_BOUNDARY_REFRESH"
         private const val WIDGET_REFRESH_INTERVAL = 60_000L
 
         fun scheduleMinuteRefresh(context: Context) {
@@ -74,6 +75,21 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 WIDGET_REFRESH_INTERVAL,
                 pending
             )
+        }
+
+        private fun scheduleNextKerahatBoundary(context: Context, periods: List<KerahatPeriod>, now: Long) {
+            val nextBoundary = PrayerTimeEngine.nextKerahatBoundary(periods, now) ?: return
+            val intent = Intent(context, PrayerWidgetProvider::class.java).setAction(ACTION_KERAHAT_BOUNDARY_REFRESH)
+            val pending = PendingIntent.getBroadcast(
+                context, 9022, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarm.canScheduleExactAlarms()) {
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundary, pending)
+            } else {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundary, pending)
+            }
         }
 
         fun cancelMinuteRefresh(context: Context) {
@@ -172,6 +188,11 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     "SONRAKİ: ${state.nextName.uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 val now = System.currentTimeMillis()
+                scheduleNextKerahatBoundary(
+                    context,
+                    PrayerTimeEngine.kerahatPeriods(state.sunriseMillis, state.dhuhrMillis, state.maghribMillis),
+                    now
+                )
                 val kerahatItems = items.filter { it.isKerahat }
                 val mediumKerahatIds = mapOf(
                     "GÜNEŞ KERAHATİ" to "gunes",
