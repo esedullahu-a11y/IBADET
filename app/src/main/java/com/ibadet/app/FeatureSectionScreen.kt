@@ -681,7 +681,7 @@ fun FeatureSectionScreen(
                         TextButton(onClick = {
                             dhikrCounts = dhikrCounts + (dhikr to ALLAH_DHIKR_BASELINE)
                             prefs.edit().putInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE).apply()
-                            CounterHistoryStore.recordChange(context, title, dhikr, count = 0, after = ALLAH_DHIKR_BASELINE, source = "RESET")
+                            CounterHistoryStore.recordChange(context, title, dhikr, count, ALLAH_DHIKR_BASELINE, source = "RESET")
                             confirmDhikrReset = null
                         }) { Text("Sıfırla") }
                     },
@@ -699,7 +699,7 @@ fun FeatureSectionScreen(
                         TextButton(onClick = {
                             counters = counters + (prayer to 0)
                             prefs.edit().putInt("counter_" + prayer, 0).apply()
-                            CounterHistoryStore.recordChange(context, title, prayer, count = counters[prayer] ?: 0, after = 0, source = "RESET")
+                            CounterHistoryStore.recordChange(context, title, prayer, counters[prayer] ?: 0, 0, source = "RESET")
                             confirmPrayerReset = null
                         }) { Text("Sıfırla") }
                     },
