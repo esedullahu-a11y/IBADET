@@ -14,6 +14,15 @@ import android.view.View
 import android.widget.RemoteViews
 import java.time.ZoneId
 
+internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) {
+    "mint" -> intArrayOf(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF71847E.toInt(), 0xFF24443E.toInt())
+    "night" -> intArrayOf(0xFF101B2A.toInt(), 0xFF1B2A3D.toInt(), 0xFF6D9BCB.toInt(), 0xFFA8B7CA.toInt(), 0xFFEAF1FA.toInt())
+    "purple" -> intArrayOf(0xFFF7F4FA.toInt(), 0xFFFFFFFF.toInt(), 0xFF7651A6.toInt(), 0xFF82758F.toInt(), 0xFF352746.toInt())
+    "gold" -> intArrayOf(0xFF171717.toInt(), 0xFF242424.toInt(), 0xFFB38A36.toInt(), 0xFFC2B89E.toInt(), 0xFFF5F0E4.toInt())
+    "ocean" -> intArrayOf(0xFFF1F8F9.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F91.toInt(), 0xFF718A8E.toInt(), 0xFF173B42.toInt())
+    else -> intArrayOf(0xFFF5F9F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F68.toInt(), 0xFF71847E.toInt(), 0xFF173B35.toInt())
+}
+
 internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
 
 internal val prayerWidgetSlotKeys = listOf(
@@ -139,14 +148,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_medium_container, if (layoutMode == PrayerWidgetLayoutMode.MEDIUM) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_schedule_container, if (layoutMode == PrayerWidgetLayoutMode.SCHEDULE) View.VISIBLE else View.GONE)
 
-            val palette = when (themeId) {
-                "mint" -> intArrayOf(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF71847E.toInt(), 0xFF24443E.toInt())
-                "night" -> intArrayOf(0xFF101B2A.toInt(), 0xFF1B2A3D.toInt(), 0xFF6D9BCB.toInt(), 0xFFA8B7CA.toInt(), 0xFFEAF1FA.toInt())
-                "purple" -> intArrayOf(0xFFF7F4FA.toInt(), 0xFFFFFFFF.toInt(), 0xFF7651A6.toInt(), 0xFF82758F.toInt(), 0xFF352746.toInt())
-                "gold" -> intArrayOf(0xFF171717.toInt(), 0xFF242424.toInt(), 0xFFB38A36.toInt(), 0xFFC2B89E.toInt(), 0xFFF5F0E4.toInt())
-                "ocean" -> intArrayOf(0xFFF1F8F9.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F91.toInt(), 0xFF718A8E.toInt(), 0xFF173B42.toInt())
-                else -> intArrayOf(0xFFF5F9F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F68.toInt(), 0xFF71847E.toInt(), 0xFF173B35.toInt())
-            }
+            val palette = prayerWidgetPaletteFor(themeId)
             views.setInt(R.id.widget_root, "setBackgroundColor", palette[0])
             views.setTextColor(R.id.widget_title, palette[2])
             views.setTextColor(R.id.widget_status, palette[3])
