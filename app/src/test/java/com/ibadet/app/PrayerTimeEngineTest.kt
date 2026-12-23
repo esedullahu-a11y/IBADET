@@ -70,6 +70,42 @@ class PrayerTimeEngineTest {
     }
 
     @Test
+    fun kerahatCountdownShowsTimeUntilStartThenUntilEndAndStopsAtZero() {
+        val start = 10_000_000L
+        val end = start + 60L * 60_000L
+
+        val before = PrayerTimeEngine.kerahatCountdown(start, end, start - 1L)
+        assertEquals("Başlamasına", before.phaseText)
+        assertEquals(1L, before.remainingMillis)
+        assertTrue(before.isCounting)
+
+        val atStart = PrayerTimeEngine.kerahatCountdown(start, end, start)
+        assertEquals("Bitişine", atStart.phaseText)
+        assertEquals(60L * 60_000L, atStart.remainingMillis)
+        assertTrue(atStart.isCounting)
+
+        val during = PrayerTimeEngine.kerahatCountdown(start, end, start + 30L * 60_000L)
+        assertEquals("Bitişine", during.phaseText)
+        assertEquals(30L * 60_000L, during.remainingMillis)
+        assertTrue(during.isCounting)
+
+        val lastSecond = PrayerTimeEngine.kerahatCountdown(start, end, end - 1L)
+        assertEquals("Bitişine", lastSecond.phaseText)
+        assertEquals(1L, lastSecond.remainingMillis)
+        assertTrue(lastSecond.isCounting)
+
+        val atEnd = PrayerTimeEngine.kerahatCountdown(start, end, end)
+        assertEquals("Kerahat vakti sona erdi.", atEnd.phaseText)
+        assertEquals(0L, atEnd.remainingMillis)
+        assertEquals(false, atEnd.isCounting)
+
+        val afterEnd = PrayerTimeEngine.kerahatCountdown(start, end, end + 5_000L)
+        assertEquals("Kerahat vakti sona erdi.", afterEnd.phaseText)
+        assertEquals(0L, afterEnd.remainingMillis)
+        assertEquals(false, afterEnd.isCounting)
+    }
+
+    @Test
     fun durationUsesHoursMinutesAndSeconds() {
         assertEquals("01:01:01", PrayerTimeEngine.formatDuration(3_661_000L))
         assertEquals("00:00:00", PrayerTimeEngine.formatDuration(-1L))
