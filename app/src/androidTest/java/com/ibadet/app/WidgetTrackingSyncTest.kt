@@ -113,4 +113,46 @@ class WidgetTrackingSyncTest {
         assertEquals(1, session.minusTotal)
         assertEquals(2, CounterHistoryStore.history(context, "Namazlarım", "Genel").count { it.source != "SESSION_START" })
     }
+    @Test
+    fun approvedWidgetTrackingActionCannotBeAppliedTwice() {
+        val id = WidgetActionStore.enqueue(context, "Hatimlerim", "TRACK_PLUS", "Genel")
+        val action = WidgetActionStore.action(context, id)!!
+
+        assertTrue(applyApprovedWidgetTrackingAction(context, action))
+        assertTrue(!applyApprovedWidgetTrackingAction(context, action))
+
+        val completed = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            .getStringSet("completed", emptySet()).orEmpty()
+        assertEquals(1, completed.count { it.startsWith("Hatimlerim:") })
+        assertEquals(1, CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+            .count { it.source == "WIDGET" })
+        assertEquals(1, CounterHistoryStore.session(context, "Hatimlerim", "Genel")?.plusTotal)
+    }
+
+    @Test
+    fun rejectedWidgetTrackingActionDoesNotChangeAppDataOrCounterHistory() {
+        val id = WidgetActionStore.enqueue(context, "Oruçlarım", "TRACK_PLUS", "Genel")
+        WidgetActionStore.decide(context, id, "REDDEDILDI")
+
+        assertTrue(!applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+        assertTrue(context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            .getStringSet("completed", emptySet()).orEmpty().isEmpty())
+        assertTrue(CounterHistoryStore.history(context, "Oruçlarım", "Genel").isEmpty())
+    }
+
+    @Test
+    fun repeatedRamadanWidgetApprovalDoesNotDuplicateDayOrHistory() {
+        val id = WidgetActionStore.enqueue(context, "Ramazanlarım", "RAMADAN_PLUS", "Genel")
+        val action = WidgetActionStore.action(context, id)!!
+
+        assertTrue(applyApprovedWidgetTrackingAction(context, action))
+        assertTrue(!applyApprovedWidgetTrackingAction(context, action))
+
+        val days = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
+            .getStringSet("days", emptySet()).orEmpty()
+        assertEquals(setOf("1"), days)
+        assertEquals(1, CounterHistoryStore.history(context, "Ramazanlarım", "Genel")
+            .count { it.source == "WIDGET" })
+    }
+
 }
