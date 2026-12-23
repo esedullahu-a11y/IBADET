@@ -63,6 +63,14 @@ class PrayerWidgetSizeTest {
                 root.findViewById<android.widget.Chronometer>(timerId) != null
             )
         }
+        listOf("gunes", "oglen", "aksam").forEach { key ->
+            val mediumTimerId = context.resources.getIdentifier("widget_medium_" + key + "_timer", "id", context.packageName)
+            val mediumPhaseId = context.resources.getIdentifier("widget_medium_" + key + "_phase", "id", context.packageName)
+            assertTrue("Missing medium widget kerahat phase for " + key, mediumPhaseId != 0)
+            assertTrue("Missing medium widget kerahat timer for " + key, mediumTimerId != 0)
+            assertNotNull(root.findViewById<TextView>(mediumPhaseId))
+            assertTrue(root.findViewById<android.widget.Chronometer>(mediumTimerId) != null)
+        }
     }
 
     @Test
