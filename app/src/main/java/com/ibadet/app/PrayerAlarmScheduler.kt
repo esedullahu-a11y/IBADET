@@ -32,20 +32,25 @@ object PrayerAlarmScheduler {
     ): List<Pair<String, Long>> {
         val nightThirdStart = maghrib + ((tomorrowFajr - maghrib) * 2L / 3L)
         val kerahatPeriods = PrayerTimeEngine.kerahatPeriods(sunrise, dhuhr, maghrib)
-        return listOf(
-            "GÜNEŞ" to sunrise,
-            "İMSAK" to fajr,
-            "SABAH" to fajr
-        ) + PrayerTimeEngine.kerahatNotificationEvents(kerahatPeriods) + listOf(
-            "İKİNDİ" to asr,
-            "EVVABİN" to (maghrib + 10L * 60_000L),
-            "YATSI" to isha,
-            "VİTİR" to (isha + 10L * 60_000L),
-            "TEHECCÜD" to nightThirdStart,
-            "SEHER" to nightThirdStart,
-            "SAHUR" to fajr,
-            "İFTAR" to maghrib
-        )
+        val eventTimes = (
+            listOf(
+                "GÜNEŞ" to sunrise,
+                "İMSAK" to fajr,
+                "SABAH" to fajr
+            ) + PrayerTimeEngine.kerahatNotificationEvents(kerahatPeriods) + listOf(
+                "İKİNDİ" to asr,
+                "EVVABİN" to (maghrib + 10L * 60_000L),
+                "YATSI" to isha,
+                "VİTİR" to (isha + 10L * 60_000L),
+                "TEHECCÜD" to nightThirdStart,
+                "SEHER" to nightThirdStart,
+                "SAHUR" to fajr,
+                "İFTAR" to maghrib
+            )
+        ).toMap()
+        return timedPrayerNames().mapNotNull { name ->
+            eventTimes[name]?.let { name to it }
+        }
     }
 
     private fun cancelScheduledAlarms(context: Context, alarmManager: AlarmManager, dates: List<LocalDate>) {
