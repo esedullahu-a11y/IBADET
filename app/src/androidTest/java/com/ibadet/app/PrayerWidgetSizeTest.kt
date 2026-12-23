@@ -80,7 +80,7 @@ class PrayerWidgetSizeTest {
             assertTrue("Medium widget detail must allow six lines: $key", mediumDetail.maxLines >= 6)
             val mediumDetailParent = mediumDetail.parent as? ViewGroup
             assertNotNull("Medium detail must be outside the horizontal timer row: $key", mediumDetailParent)
-            assertEquals("Medium detail must be in a vertical section: $key", android.widget.LinearLayout.VERTICAL, (mediumDetailParent as ViewGroup).let { (it as? android.widget.LinearLayout)?.orientation })
+            assertTrue("Medium detail must be in a vertical section: $key", mediumDetailParent is android.widget.LinearLayout && (mediumDetailParent as android.widget.LinearLayout).orientation == android.widget.LinearLayout.VERTICAL)
             assertTrue("Medium detail text must be readable (at least 8sp): $key", mediumDetail.textSize / context.resources.displayMetrics.scaledDensity >= 8f)
             val mediumTimerId = context.resources.getIdentifier("widget_medium_" + key + "_timer", "id", context.packageName)
             val mediumPhaseId = context.resources.getIdentifier("widget_medium_" + key + "_phase", "id", context.packageName)
