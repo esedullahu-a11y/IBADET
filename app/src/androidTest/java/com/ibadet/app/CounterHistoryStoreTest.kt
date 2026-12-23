@@ -63,4 +63,77 @@ class CounterHistoryStoreTest {
         assertEquals(2, totals.second)
         assertEquals(2, CounterHistoryStore.history(context, from = day, until = day + 86_400_000L).count { it.source != "SESSION_START" })
     }
+    @Test
+    fun separateCountersKeepIndependentSessionsAndBaselines() {
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Allahu Ekber", 100, 105)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Estağfirullah", 20, 24)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Allahu Ekber", 105, 103)
+
+        val allahuEkber = CounterHistoryStore.session(context, "Zikirlerim", "Allahu Ekber")!!
+        val estagfirullah = CounterHistoryStore.session(context, "Zikirlerim", "Estağfirullah")!!
+        assertEquals(100, allahuEkber.startValue)
+        assertEquals(103, allahuEkber.currentValue)
+        assertEquals(5, allahuEkber.plusTotal)
+        assertEquals(2, allahuEkber.minusTotal)
+        assertEquals(20, estagfirullah.startValue)
+        assertEquals(24, estagfirullah.currentValue)
+        assertEquals(4, estagfirullah.plusTotal)
+        assertEquals(0, estagfirullah.minusTotal)
+    }
+
+    @Test
+    fun resumingAnAlreadyActiveSessionDoesNotResetItsTotals() {
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Genel", 40, 45)
+        val original = CounterHistoryStore.session(context, "Hatimlerim", "Genel")!!
+        val resumed = CounterHistoryStore.startSession(context, "Hatimlerim", "Genel", 45)
+
+        assertEquals(original.startedAt, resumed.startedAt)
+        assertEquals(original.startValue, resumed.startValue)
+        assertEquals(original.plusTotal, resumed.plusTotal)
+        assertEquals(original.currentValue, resumed.currentValue)
+        assertEquals(original.active, resumed.active)
+    }
+
+    @Test
+    fun sameValueChecklistSwapStillCountsBothMovements() {
+        CounterHistoryStore.recordChange(context, "Namazlarım", "Sabah", 3, 3, movement = 1)
+        CounterHistoryStore.recordChange(context, "Namazlarım", "Sabah", 3, 3, movement = -1)
+
+        val session = CounterHistoryStore.session(context, "Namazlarım", "Sabah")!!
+        assertEquals(3, session.startValue)
+        assertEquals(3, session.currentValue)
+        assertEquals(1, session.plusTotal)
+        assertEquals(1, session.minusTotal)
+        assertEquals(2, CounterHistoryStore.history(context, "Namazlarım", "Sabah")
+            .count { it.source != "SESSION_START" })
+    }
+
+    @Test
+    fun resetChangesCurrentValueWithoutInflatingPlusOrMinusTotals() {
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Sübhanallah", 0, 12)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Sübhanallah", 12, 0, source = "RESET")
+
+        val session = CounterHistoryStore.session(context, "Zikirlerim", "Sübhanallah")!!
+        assertEquals(0, session.currentValue)
+        assertEquals(12, session.plusTotal)
+        assertEquals(0, session.minusTotal)
+        assertTrue(CounterHistoryStore.history(context, "Zikirlerim", "Sübhanallah")
+            .any { it.source == "RESET" && it.before == 12 && it.after == 0 })
+    }
+
+    @Test
+    fun historyUsesInclusiveStartAndExclusiveEndAndPreservesTurkishNames() {
+        val start = 1_800_000_000_000L
+        CounterHistoryStore.recordChange(context, "İbadet • Özel", "Şükür", 0, 1, timestamp = start)
+        CounterHistoryStore.recordChange(context, "İbadet • Özel", "Şükür", 1, 2, timestamp = start + 999)
+        CounterHistoryStore.recordChange(context, "İbadet • Özel", "Şükür", 2, 3, timestamp = start + 1_000)
+
+        val selectedDay = CounterHistoryStore.history(
+            context, "İbadet • Özel", "Şükür", start, start + 1_000
+        ).filter { it.source != "SESSION_START" }
+        assertEquals(2, selectedDay.size)
+        assertTrue(selectedDay.all { it.section == "İbadet • Özel" && it.item == "Şükür" })
+        assertTrue(selectedDay.all { it.timestamp < start + 1_000 })
+    }
+
 }
