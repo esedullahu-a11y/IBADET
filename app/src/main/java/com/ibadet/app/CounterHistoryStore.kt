@@ -73,9 +73,10 @@ object CounterHistoryStore {
     /** Records a single source-of-truth change and updates the currently open session. */
     fun recordChange(
         context: Context, section: String, item: String, before: Int, after: Int,
-        source: String = "APP", timestamp: Long = System.currentTimeMillis()
+        source: String = "APP", timestamp: Long = System.currentTimeMillis(),
+        movement: Int? = null
     ) {
-        if (before == after) return
+        if (before == after && movement == null) return
         synchronized(lock) {
             val p = prefs(context)
             val id = key(section, item)
@@ -86,7 +87,7 @@ object CounterHistoryStore {
             val start = if (active) p.getInt(prefix + "_start", before) else before
             val plus = if (active) p.getInt(prefix + "_plus", 0) else 0
             val minus = if (active) p.getInt(prefix + "_minus", 0) else 0
-            val delta = after - before
+            val delta = movement ?: (after - before)
             val nextPlus = if (source == "RESET") plus else plus + delta.coerceAtLeast(0)
             val nextMinus = if (source == "RESET") minus else minus + (-delta).coerceAtLeast(0)
             val entry = listOf(timestamp.toString(), enc(section), enc(item), before.toString(),
