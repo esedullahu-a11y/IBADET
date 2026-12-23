@@ -320,7 +320,9 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
                 }
                 "Geçmişlerim" -> {
                     val p = context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
-                    "Kayıt: ${p.getStringSet("entries", emptySet()).orEmpty().size}"
+                    val legacyCount = p.getStringSet("entries", emptySet()).orEmpty().size
+                    val counterCount = CounterHistoryStore.history(context).size
+                    "Kayıt: ${legacyCount + counterCount}"
                 }
                 "Vakitler" -> "17 vakit • 3 kerahat"
                 "Kur’an-ı Kerim" -> {
