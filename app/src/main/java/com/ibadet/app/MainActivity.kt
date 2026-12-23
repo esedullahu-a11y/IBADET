@@ -145,7 +145,12 @@ class MainActivity : ComponentActivity() {
                     surface = palette.surface,
                     onSurface = palette.onSurface
                 )) {
-                    Surface(Modifier.fillMaxSize(), color = palette.background) {
+                    Surface(
+                        Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing),
+                        color = palette.background
+                    ) {
                         IbadetApp(
                             applicationContext,
                             themeId,
