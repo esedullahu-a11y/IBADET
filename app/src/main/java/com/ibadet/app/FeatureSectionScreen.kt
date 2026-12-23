@@ -848,12 +848,49 @@ fun FeatureSectionScreen(
             onDismissRequest = { showSectionSettings = false },
             title = { Text(title + " ayarları") },
             text = {
-                OutlinedTextField(
-                    value = sectionTargetInput,
-                    onValueChange = { sectionTargetInput = it.filter(Char::isDigit).take(8) },
-                    label = { Text("Hedeflenen sayı") },
-                    singleLine = true
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 420.dp)) {
+                    if (title == "Zikirlerim") {
+                        Text("ZİKİR EKLE", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(value = newDhikrName, onValueChange = { newDhikrName = it.take(50) }, label = { Text("Yeni zikir adı") }, singleLine = true)
+                        Button(onClick = {
+                            val name = newDhikrName.trim()
+                            if (name.isNotEmpty() && dhikrNames.none { it.equals(name, ignoreCase = true) }) {
+                                dhikrNames = dhikrNames + name
+                                dhikrCounts = dhikrCounts + (name to ALLAH_DHIKR_BASELINE)
+                                dhikrTargets = dhikrTargets + (name to 0)
+                                prefs.edit().putString("dhikr_names", dhikrNames.joinToString("\n")).putInt("dhikr_" + name, ALLAH_DHIKR_BASELINE).apply()
+                                newDhikrName = ""
+                            }
+                        }, enabled = newDhikrName.isNotBlank()) { Text("Zikir ekle") }
+                        Text("ZİKİR HEDEFLERİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        dhikrNames.forEach { name ->
+                            var value by remember(name) { mutableStateOf((dhikrTargets[name] ?: 0).toString()) }
+                            OutlinedTextField(value = value, onValueChange = {
+                                value = it.filter(Char::isDigit).take(8)
+                                val target = value.toIntOrNull() ?: 0
+                                dhikrTargets = dhikrTargets + (name to target)
+                                prefs.edit().putInt("target_dhikr_" + name, target).apply()
+                            }, label = { Text(name + " hedefi") }, singleLine = true)
+                        }
+                    } else if (title == "Farz Namazlarımın Tesbihatları") {
+                        prayerTargets.keys.forEach { prayer ->
+                            var value by remember(prayer) { mutableStateOf((prayerTargets[prayer] ?: 0).toString()) }
+                            OutlinedTextField(value = value, onValueChange = {
+                                value = it.filter(Char::isDigit).take(8)
+                                val target = value.toIntOrNull() ?: 0
+                                prayerTargets = prayerTargets + (prayer to target)
+                                prefs.edit().putInt("target_counter_" + prayer, target).apply()
+                            }, label = { Text(prayer + " hedefi") }, singleLine = true)
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = sectionTargetInput,
+                            onValueChange = { sectionTargetInput = it.filter(Char::isDigit).take(8) },
+                            label = { Text("Hedeflenen sayı") },
+                            singleLine = true
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
