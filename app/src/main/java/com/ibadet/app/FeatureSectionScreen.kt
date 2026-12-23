@@ -389,7 +389,7 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                 Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp)
-                                val activeSession = CounterHistoryStore.session(context, title, dhikr)
+                                val activeSession = remember(sessionRevision, dhikr) { CounterHistoryStore.session(context, title, dhikr) }
                                 if (activeSession != null) {
                                     Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
                                     Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
@@ -571,7 +571,7 @@ fun FeatureSectionScreen(
                 val doneCount = selectedDays.size
                 item {
                     Text("Hicrî $ramadanYear • Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
-                    val activeSession = CounterHistoryStore.session(context, title, "Genel")
+                    val activeSession = remember(sessionRevision) { CounterHistoryStore.session(context, title, "Genel") }
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(10.dp)) {
                             Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -642,7 +642,7 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text("$count zikir", color = featureMuted, fontSize = 12.sp)
-                                val activeSession = CounterHistoryStore.session(context, title, prayer)
+                                val activeSession = remember(sessionRevision, prayer) { CounterHistoryStore.session(context, title, prayer) }
                                 if (activeSession != null) {
                                     Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
                                     Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
