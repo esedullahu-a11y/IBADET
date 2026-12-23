@@ -516,9 +516,20 @@ fun FeatureSectionScreen(
                     Text("İstediğin günü seçerek sayaç hareketlerini görüntüleyebilirsin.", color = featureMuted, fontSize = 12.sp)
                     OutlinedTextField(value = historyDateInput, onValueChange = { historyDateInput = it.take(10) },
                         label = { Text("Tarih (GG.AA.YYYY)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Text("Seçilen gün: " + historyCounterEntries.size + " sayaç hareketi", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text("Seçilen gün: " + historyCounterEntries.size + " kayıt", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 }
-                items(historyCounterEntries, key = { "counter-" + it.timestamp + "-" + it.section + "-" + it.item + "-" + it.source }) { entry ->
+                items(historyCounterEntries.groupBy { it.section to it.item }.toList(), key = { it.first.first + "-" + it.first.second }) { grouped ->
+                    val movements = grouped.second.filter { it.source != "RESET" }
+                    val plus = movements.sumOf { it.delta.coerceAtLeast(0) }
+                    val minus = movements.sumOf { (-it.delta).coerceAtLeast(0) }
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                            Text(grouped.first.first + " • " + grouped.first.second, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                            Text("Günlük toplam: +$plus / −$minus", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                items(historyCounterEntries, key = { "counter-" + it.timestamp + "-" + it.section + "-" + it.item + "-" + it.source + "-" + it.sessionId }) { entry ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(entry.section + " • " + entry.item, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
