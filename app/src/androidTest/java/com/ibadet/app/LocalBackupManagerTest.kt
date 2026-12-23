@@ -75,6 +75,28 @@ class LocalBackupManagerTest {
     }
 
     @Test
+    fun backupRestoreKeepsFinishedSessionClosedAndRetainsItsLifecycleHistory() {
+        val prefs = context.getSharedPreferences("ibadet_counter_history", 0)
+        try {
+            prefs.edit().clear().commit()
+            CounterHistoryStore.recordChange(context, "Namazlarım", "Sabah", 2, 5)
+            assertTrue(CounterHistoryStore.finishSession(context, "Namazlarım", "Sabah"))
+            val backup = LocalBackupManager.createBackup(context)
+
+            prefs.edit().clear().commit()
+            LocalBackupManager.restoreBackup(context, backup)
+
+            assertEquals(null, CounterHistoryStore.session(context, "Namazlarım", "Sabah"))
+            val history = CounterHistoryStore.history(context, "Namazlarım", "Sabah")
+            assertTrue(history.any { it.source == "SESSION_START" })
+            assertTrue(history.any { it.source == "SESSION_FINISH" })
+            assertTrue(history.any { it.source == "APP" && it.before == 2 && it.after == 5 })
+        } finally {
+            prefs.edit().clear().commit()
+        }
+    }
+
+    @Test
     fun restoreCanRecreateCustomSectionPreferencesOnANewInstall() {
         val sectionName = "ibadet_feature_Yeni Bölüm"
         val backup = JSONObject()
