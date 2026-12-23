@@ -238,8 +238,7 @@ class CounterHistoryStoreTest {
         val movements = CounterHistoryStore.history(context, "Zikirlerim", "Tekbir")
             .filter { it.source == "APP" }
         assertEquals(3, movements.size)
-        assertEquals(3, movements.map { it.sessionId }.distinct().size.coerceAtMost(1) +
-            (if (movements.map { it.sessionId }.distinct().size == 1) 0 else 0))
+        assertEquals(1, movements.map { it.sessionId }.distinct().size)
         assertEquals(3, movements.map { it.after }.distinct().size)
         assertEquals(listOf(11, 12, 13), movements.sortedBy { it.timestamp }.map { it.after })
     }
@@ -255,7 +254,7 @@ class CounterHistoryStoreTest {
             .filter { it.source == "APP" }
         assertEquals(3, movements.size)
         assertEquals(setOf(1, 2, 3), movements.map { it.after }.toSet())
-        assertEquals(3, movements.map { it.sessionId }.distinct().size.let { 1 })
+        assertEquals(1, movements.map { it.sessionId }.distinct().size)
     }
 
     @Test
