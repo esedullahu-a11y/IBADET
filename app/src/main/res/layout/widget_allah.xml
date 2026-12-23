@@ -67,6 +67,18 @@
         android:maxLines="1"
         android:ellipsize="end"
         android:padding="2dp" />
+    <TextView
+        android:id="@+id/allah_widget_session"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="#39A995"
+        android:textSize="9sp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:visibility="gone"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp" />
     <LinearLayout
         android:id="@+id/allah_widget_controls"
         android:layout_width="wrap_content"
