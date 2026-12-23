@@ -43,8 +43,8 @@ class PrayerTimeEngineTest {
         assertEquals(
             listOf(
                 "SEHER", "İMSAK", "SABAH", "GÜNEŞ", "İŞRAK",
-                "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
-                "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
+                "ÖĞLEN KERAHATİ", "ÖĞLEN", "İKİNDİ",
+                "AKŞAM KERAHATİ", "AKŞAM", "EVVABİN",
                 "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD"
             ),
             entries.map { it.name }
@@ -56,8 +56,8 @@ class PrayerTimeEngineTest {
         assertEquals("SEHER", entries.first().name)
         assertTrue(kerahat.filterNot { it.name == "GÜNEŞ" }.all { it.timeText.contains(" – ") })
         assertEquals(60L * 60_000L, kerahat.first { it.name == "GÜNEŞ" }.endMillis!! - kerahat.first { it.name == "GÜNEŞ" }.startMillis!!)
-        assertEquals(60L * 60_000L, kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.startMillis!!)
-        assertEquals(60L * 60_000L, kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.startMillis!!)
+        assertEquals(60L * 60_000L, kerahat.first { it.name == "ÖĞLEN KERAHATİ" }.endMillis!! - kerahat.first { it.name == "ÖĞLEN KERAHATİ" }.startMillis!!)
+        assertEquals(60L * 60_000L, kerahat.first { it.name == "AKŞAM KERAHATİ" }.endMillis!! - kerahat.first { it.name == "AKŞAM KERAHATİ" }.startMillis!!)
         assertEquals("UYUMADAN ÖNCE", entries.first { it.name == "KABİR NUR" }.timeText)
         assertTrue(entries.any { it.name == "GÜNEŞ" })
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 60L * 60_000L), entries.first { it.name == "İŞRAK" }.timeText)
@@ -115,7 +115,7 @@ class PrayerTimeEngineTest {
         val periods = PrayerTimeEngine.kerahatPeriods(state.sunriseMillis, state.dhuhrMillis, state.maghribMillis)
 
         periods.forEach { period ->
-            val itemName = if (period.name == "GÜNEŞ KERAHATİ") "GÜNEŞ" else period.name
+            val itemName = when (period.name) { "GÜNEŞ KERAHATİ" -> "GÜNEŞ"; "ÖĞLEN ÖNCESİ KERAHATİ" -> "ÖĞLEN KERAHATİ"; "AKŞAM ÖNCESİ KERAHATİ" -> "AKŞAM KERAHATİ"; else -> period.name }
             val before = PrayerTimeEngine.dailyDisplayItems(state, period.startMillis - 1_000L)
                 .first { it.name == itemName }
             val active = PrayerTimeEngine.dailyDisplayItems(state, period.startMillis)
