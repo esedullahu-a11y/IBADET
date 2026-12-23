@@ -201,6 +201,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         val action = if (key in updated) "Tamamlandı" else "İşaret kaldırıldı"
         history.add("${System.currentTimeMillis()}|$section • $number • $action")
         historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
+        CounterHistoryStore.recordChange(context, section, number.toString(),
+            if (key in updated) 0 else 1, if (key in updated) 1 else 0, source = "APP")
         AllahDhikrWidgetProvider.refreshAll(context)
     }
 
@@ -243,6 +245,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val label = if (recordKey in current) "Tamamlandı" else "İşaret kaldırıldı"
             history.add("${System.currentTimeMillis()}|$sectionKey • $number • $label")
             historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
+            CounterHistoryStore.recordChange(context, action.section, number.toString(),
+                if (recordKey in current) 0 else 1, if (recordKey in current) 1 else 0, source = "WIDGET")
             AllahDhikrWidgetProvider.refreshAll(context)
         }
     }
