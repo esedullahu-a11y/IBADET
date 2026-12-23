@@ -1,0 +1,48 @@
+package com.ibadet.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MushafProgressTest {
+    @Test fun turkeyEditionUsesTwentyPageJuzAndEndsAtPage604() {
+        assertEquals(1..20, MushafProgress.pagesForJuz(1, MushafEdition.TURKEY))
+        assertEquals(561..580, MushafProgress.pagesForJuz(29, MushafEdition.TURKEY))
+        assertEquals(581..604, MushafProgress.pagesForJuz(30, MushafEdition.TURKEY))
+        assertEquals(604, (1..30).sumOf { MushafProgress.pageCount(it, MushafEdition.TURKEY) })
+    }
+
+    @Test fun madinahEditionUsesQuranJuzMarkersAndSharedBoundaryPages() {
+        assertEquals(1..22, MushafProgress.pagesForJuz(1, MushafEdition.MADINAH))
+        assertEquals(42..62, MushafProgress.pagesForJuz(3, MushafEdition.MADINAH))
+        assertEquals(62..82, MushafProgress.pagesForJuz(4, MushafEdition.MADINAH))
+        assertEquals(582..604, MushafProgress.pagesForJuz(30, MushafEdition.MADINAH))
+    }
+
+    @Test fun makkahUsesVerifiedMakkahPaginationInsteadOfInventedRanges() {
+        (1..30).forEach { juz ->
+            assertEquals(
+                MushafProgress.pagesForJuz(juz, MushafEdition.MADINAH),
+                MushafProgress.pagesForJuz(juz, MushafEdition.MAKKAH)
+            )
+        }
+    }
+
+    @Test fun aJuzIsNotCompleteUntilEveryPageIncludingBoundaryPageIsMarked() {
+        val threeJuzPages = (42..62).filter { it != 62 }.toSet()
+        assertFalse(MushafProgress.isJuzComplete(3, MushafEdition.MADINAH, threeJuzPages))
+        assertTrue(MushafProgress.isJuzComplete(3, MushafEdition.MADINAH, threeJuzPages + 62))
+    }
+
+    @Test fun oneCompletedJuzDoesNotCompleteTheWholeHatim() {
+        val progress = mapOf(1 to MushafProgress.pagesForJuz(1, MushafEdition.TURKEY).toSet())
+        assertEquals(1, MushafProgress.completedJuzCount(MushafEdition.TURKEY, progress))
+        assertFalse(MushafProgress.isHatimComplete(MushafEdition.TURKEY, progress))
+    }
+
+    @Test fun editionStorageFallsBackSafely() {
+        assertEquals(MushafEdition.TURKEY, MushafEdition.fromStorage(null))
+        assertEquals(MushafEdition.MAKKAH, MushafEdition.fromStorage("MAKKAH"))
+    }
+}
