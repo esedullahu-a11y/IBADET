@@ -8,6 +8,23 @@ import android.content.Intent
 import android.util.TypedValue
 import android.widget.RemoteViews
 
+internal data class UniversalWidgetPalette(
+    val background: Int,
+    val surface: Int,
+    val primary: Int,
+    val secondary: Int,
+    val onSurface: Int
+)
+
+internal fun universalWidgetPaletteFor(themeId: String): UniversalWidgetPalette = when (themeId) {
+    "mint" -> UniversalWidgetPalette(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF75BDAE.toInt(), 0xFF24443E.toInt())
+    "night" -> UniversalWidgetPalette(0xFF101B2A.toInt(), 0xFF1B2A3D.toInt(), 0xFF315C91.toInt(), 0xFF6D9BCB.toInt(), 0xFFEAF1FA.toInt())
+    "purple" -> UniversalWidgetPalette(0xFFF7F4FA.toInt(), 0xFFFFFFFF.toInt(), 0xFF7651A6.toInt(), 0xFFA78BCB.toInt(), 0xFF352746.toInt())
+    "gold" -> UniversalWidgetPalette(0xFF171717.toInt(), 0xFF242424.toInt(), 0xFFB38A36.toInt(), 0xFFD4B56B.toInt(), 0xFFF5F0E4.toInt())
+    "ocean" -> UniversalWidgetPalette(0xFFF1F8F9.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F91.toInt(), 0xFF4DB7C2.toInt(), 0xFF173B42.toInt())
+    else -> UniversalWidgetPalette(0xFFF5F9F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F68.toInt(), 0xFF39A995.toInt(), 0xFF173B35.toInt())
+}
+
 internal data class UniversalWidgetSize(val compact: Boolean, val tiny: Boolean)
 
 internal fun universalWidgetSizeFor(minWidthDp: Int, minHeightDp: Int): UniversalWidgetSize =
@@ -85,6 +102,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val section = widgetPrefs.getString("widget_${id}_section", "Zikirlerim") ?: "Zikirlerim"
             val item = widgetPrefs.getString("widget_${id}_item", "Allah") ?: "Allah"
             val appPrefs = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+            val themeId = appPrefs.getString("theme_id", "emerald") ?: "emerald"
+            val palette = universalWidgetPaletteFor(themeId)
             val scale = appPrefs.getFloat("text_scale", 1f).coerceIn(0.8f, 1.5f)
             val imageScale = appPrefs.getFloat("image_scale", 1f).coerceIn(0.85f, 1.3f)
             val density = context.resources.displayMetrics.density
@@ -96,6 +115,15 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val tiny = sizePolicy.tiny
             val padding = if (tiny) 4 else if (compact) 7 else 12
             views.setViewPadding(R.id.allah_widget_root, (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt(), (padding * imageScale * density).toInt())
+            views.setInt(R.id.allah_widget_root, "setBackgroundColor", palette.background)
+            views.setTextColor(R.id.allah_widget_heading_text, palette.primary)
+            views.setTextColor(R.id.allah_widget_title, palette.primary)
+            views.setTextColor(R.id.allah_widget_name, palette.onSurface)
+            views.setTextColor(R.id.allah_widget_count, palette.primary)
+            views.setInt(R.id.allah_widget_minus, "setBackgroundColor", palette.surface)
+            views.setInt(R.id.allah_widget_plus, "setBackgroundColor", palette.primary)
+            views.setTextColor(R.id.allah_widget_minus, palette.primary)
+            views.setTextColor(R.id.allah_widget_plus, 0xFFFFFFFF.toInt())
             views.setViewPadding(R.id.allah_widget_name, 0, if (tiny) 0 else (5 * density).toInt(), 0, 0)
             views.setViewPadding(R.id.allah_widget_count, 0, (2 * density).toInt(), 0, (2 * density).toInt())
             views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, (if (compact) 9f else 13f) * scale * imageScale)
