@@ -62,7 +62,7 @@ jobs:
                 return 1
               }
               echo "$output"
-              echo "$output" | grep -Eq 'OK \\([0-9]+ tests?\\)' || {
+              echo "$output" | grep -Eq 'OK \([0-9]+ tests?\)' || {
                 echo "Lifecycle instrumentation test did not report success: $1"
                 return 1
               }
@@ -77,7 +77,7 @@ jobs:
             run_lifecycle_test writeBeforeDeviceReboot
             adb reboot
             adb wait-for-device
-            until [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ]; do sleep 2; done
+            until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
             run_lifecycle_test verifyAfterDeviceReboot
 
       - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
