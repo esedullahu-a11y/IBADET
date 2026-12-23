@@ -271,6 +271,7 @@ fun FeatureSectionScreen(
                                                             val next = (dhikrCounts[match] ?: ALLAH_DHIKR_BASELINE) + 1
                                                             dhikrCounts = dhikrCounts + (match to next)
                                                             prefs.edit().putInt("dhikr_" + match, next).apply()
+                                                            CounterHistoryStore.recordChange(context, title, match, next - 1, next, source = "VOICE")
                                                             voiceStatus = "Tanınan: $match • 1 artırıldı."
                                                         } else {
                                                             voiceStatus = if (phrase.isBlank()) "Zikir tanınamadı; tekrar dene." else "Tanınan söz: $phrase • Listendeki zikirlerle eşleşmedi."
@@ -353,11 +354,13 @@ fun FeatureSectionScreen(
                                 val next = (count - 1).coerceAtLeast(0)
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                                CounterHistoryStore.recordChange(context, title, dhikr, count, next)
                             }) { Text("−") }
                             Button(onClick = {
                                 val next = count + 1
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                                CounterHistoryStore.recordChange(context, title, dhikr, count, next)
                             }) { Text("+") }
                             TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
                         }
@@ -542,11 +545,13 @@ fun FeatureSectionScreen(
                                 val next = (count - 1).coerceAtLeast(0)
                                 counters = counters + (prayer to next)
                                 prefs.edit().putInt("counter_" + prayer, next).apply()
+                                CounterHistoryStore.recordChange(context, title, prayer, count, next)
                             }) { Text("−") }
                             Button(onClick = {
                                 val next = count + 1
                                 counters = counters + (prayer to next)
                                 prefs.edit().putInt("counter_" + prayer, next).apply()
+                                CounterHistoryStore.recordChange(context, title, prayer, count, next)
                             }) { Text("+") }
                             TextButton(onClick = { confirmPrayerReset = prayer }) { Text("Sıfırla") }
                         }
@@ -676,6 +681,7 @@ fun FeatureSectionScreen(
                         TextButton(onClick = {
                             dhikrCounts = dhikrCounts + (dhikr to ALLAH_DHIKR_BASELINE)
                             prefs.edit().putInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE).apply()
+                            CounterHistoryStore.recordChange(context, title, dhikr, count = 0, after = ALLAH_DHIKR_BASELINE, source = "RESET")
                             confirmDhikrReset = null
                         }) { Text("Sıfırla") }
                     },
@@ -693,6 +699,7 @@ fun FeatureSectionScreen(
                         TextButton(onClick = {
                             counters = counters + (prayer to 0)
                             prefs.edit().putInt("counter_" + prayer, 0).apply()
+                            CounterHistoryStore.recordChange(context, title, prayer, count = counters[prayer] ?: 0, after = 0, source = "RESET")
                             confirmPrayerReset = null
                         }) { Text("Sıfırla") }
                     },
