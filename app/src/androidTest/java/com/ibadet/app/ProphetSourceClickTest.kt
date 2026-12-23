@@ -123,7 +123,7 @@ class ProphetSourceClickTest {
         compose.onNodeWithText("+ 1").performClick()
         compose.onNodeWithText("Tamamlanan sayı: 4.335.661").assertExists()
         compose.onNodeWithText("− 1").performClick()
-        compose.onNodeWithText("4.335.660 tekrar").assertExists()
+        compose.onNodeWithText("Tamamlanan sayı: 4.335.660").assertExists()
     }
 
     @Test
