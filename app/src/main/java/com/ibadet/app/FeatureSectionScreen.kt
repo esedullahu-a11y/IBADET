@@ -534,7 +534,17 @@ fun FeatureSectionScreen(
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(entry.section + " • " + entry.item, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                             Text(entry.before.toString() + " → " + entry.after + "  (" + (if (entry.delta >= 0) "+" else "") + entry.delta + ")", color = MaterialTheme.colorScheme.primary)
-                            Text(SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("tr", "TR")).format(Date(entry.timestamp)) + " • " + entry.source, color = featureMuted, fontSize = 11.sp)
+                            val sourceLabel = when (entry.source) {
+                                "APP" -> "Uygulama"
+                                "WIDGET" -> "Widget"
+                                "VOICE" -> "Sesli sayım"
+                                "RESET" -> "Sıfırlama"
+                                "UNDO" -> "Geri alma"
+                                "SESSION_START" -> "Oturum başladı"
+                                "SESSION_FINISH" -> "Oturum bitirildi"
+                                else -> entry.source
+                            }
+                            Text(SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("tr", "TR")).format(Date(entry.timestamp)) + " • " + sourceLabel, color = featureMuted, fontSize = 11.sp)
                         }
                     }
                 }
