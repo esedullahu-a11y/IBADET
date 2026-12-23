@@ -53,14 +53,16 @@ jobs:
           script: |
             rm -f /tmp/ibadet-connected-tests-failed
             gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.ibadet.app.ManualDeviceLifecycleTest || touch /tmp/ibadet-connected-tests-failed
-            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeAppProcessStop
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm list instrumentation
+            adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeAppProcessStop com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
             adb shell am force-stop com.ibadet.app
-            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterAppProcessStop
-            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeDeviceReboot
+            adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterAppProcessStop com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
+            adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
             adb reboot
             adb wait-for-device
             while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
-            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterDeviceReboot
+            adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
             test ! -f /tmp/ibadet-connected-tests-failed
 
       - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
