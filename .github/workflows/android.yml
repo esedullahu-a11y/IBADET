@@ -53,6 +53,7 @@ jobs:
           script: |
             rm -f /tmp/ibadet-connected-tests-failed
             gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.ibadet.app.ManualDeviceLifecycleTest || touch /tmp/ibadet-connected-tests-failed
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm list instrumentation
             adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeAppProcessStop com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
