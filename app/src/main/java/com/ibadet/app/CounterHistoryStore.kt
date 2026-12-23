@@ -18,6 +18,12 @@ data class CounterSessionSnapshot(
     val active: Boolean
 )
 
+data class CounterVisitSnapshot(
+    val previousVisitCount: Int,
+    val currentVisitCount: Int,
+    val visitNumber: Int
+)
+
 data class CounterHistoryEntry(
     val timestamp: Long,
     val section: String,
@@ -33,6 +39,7 @@ object CounterHistoryStore {
     private const val PREFS = "ibadet_counter_history"
     private const val ENTRIES = "entries"
     private const val SESSION_PREFIX = "session_"
+    private const val VISIT_PREFIX = "visit_"
     private val lock = Any()
 
     private fun key(section: String, item: String) =
@@ -78,6 +85,60 @@ object CounterHistoryStore {
         snapshot.currentValue.toString(), snapshot.currentValue.toString(), "0",
         enc(source), sessionId, "v1", java.util.UUID.randomUUID().toString()
     ).joinToString("|")
+
+    /**
+     * Starts a new visit for one tracked counter. If the previous visit was left open
+     * (for example because Android killed the app), its count is safely archived first.
+     * Overall counter values are never reset by starting a visit.
+     */
+    fun beginVisit(context: Context, section: String, item: String): CounterVisitSnapshot {
+        synchronized(lock) {
+            val p = prefs(context)
+            val prefix = VISIT_PREFIX + key(section, item)
+            val wasActive = p.getBoolean(prefix + "_active", false)
+            val previous = if (wasActive) p.getInt(prefix + "_current", 0)
+                else p.getInt(prefix + "_previous", 0)
+            val visitNumber = p.getInt(prefix + "_number", 0) + 1
+            val saved = p.edit()
+                .putInt(prefix + "_previous", previous)
+                .putInt(prefix + "_current", 0)
+                .putInt(prefix + "_number", visitNumber)
+                .putBoolean(prefix + "_active", true)
+                .commit()
+            check(saved) { "Ziyaret geçmişi diske kaydedilemedi." }
+            return CounterVisitSnapshot(previous, 0, visitNumber)
+        }
+    }
+
+    /** Returns the persisted previous and current visit counts for a counter. */
+    fun visit(context: Context, section: String, item: String): CounterVisitSnapshot {
+        val p = prefs(context)
+        val prefix = VISIT_PREFIX + key(section, item)
+        return CounterVisitSnapshot(
+            p.getInt(prefix + "_previous", 0),
+            p.getInt(prefix + "_current", 0),
+            p.getInt(prefix + "_number", 0)
+        )
+    }
+
+    /** Records one or more spoken/manual counter movements in the current visit. */
+    fun recordVisitChange(context: Context, section: String, item: String, delta: Int) {
+        if (delta == 0) return
+        synchronized(lock) {
+            val p = prefs(context)
+            val prefix = VISIT_PREFIX + key(section, item)
+            if (!p.getBoolean(prefix + "_active", false)) {
+                val started = p.edit().putBoolean(prefix + "_active", true)
+                    .putInt(prefix + "_number", p.getInt(prefix + "_number", 0) + 1)
+                    .commit()
+                check(started) { "Ziyaret başlatılamadı." }
+            }
+            val next = (p.getInt(prefix + "_current", 0) + delta).coerceAtLeast(0)
+            check(p.edit().putInt(prefix + "_current", next).commit()) {
+                "Ziyaret sayacı diske kaydedilemedi."
+            }
+        }
+    }
 
     /** Records movement, session creation, and their history markers in one disk commit. */
     fun recordChange(
