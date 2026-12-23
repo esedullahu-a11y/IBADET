@@ -46,6 +46,9 @@ class CounterHistoryStoreTest {
         assertEquals(0, next.plusTotal)
         assertEquals(0, next.minusTotal)
         assertTrue(next.active)
+        val lifecycle = CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+        assertTrue(lifecycle.any { it.source == "SESSION_START" })
+        assertTrue(lifecycle.any { it.source == "SESSION_FINISH" })
     }
 
     @Test
