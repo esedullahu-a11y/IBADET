@@ -223,7 +223,8 @@ class CounterHistoryStoreTest {
         assertEquals(1, prayerMorning.single().after)
         assertEquals(2, CounterHistoryStore.history(context, "Namazlarım")
             .count { it.source == "APP" })
-        assertEquals(1, CounterHistoryStore.history(context, item = "Sabah")
+        // Item-only filtering intentionally includes both sections that contain "Sabah".
+        assertEquals(2, CounterHistoryStore.history(context, item = "Sabah")
             .count { it.source == "APP" })
     }
 
