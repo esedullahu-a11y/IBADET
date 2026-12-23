@@ -236,7 +236,6 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (phaseId != 0) views.setTextViewText(phaseId, countdown.phaseText)
                     if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
                 }
-                views.setViewVisibility(R.id.widget_tile_gunes, View.GONE)
                 prayerWidgetSlotKeys.forEachIndexed { index, key ->
                     val item = items.getOrNull(index)
                     val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
