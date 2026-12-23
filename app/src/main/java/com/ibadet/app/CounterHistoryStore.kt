@@ -49,7 +49,7 @@ object CounterHistoryStore {
 
     private fun decodeEntry(raw: String): CounterHistoryEntry? {
         val p = raw.split("|")
-        if (p.size != 9) return null
+        if (p.size != 10) return null
         return runCatching {
             CounterHistoryEntry(p[0].toLong(), dec(p[1]), dec(p[2]), p[3].toInt(),
                 p[4].toInt(), p[5].toInt(), dec(p[6]), p[7])
@@ -87,10 +87,10 @@ object CounterHistoryStore {
             val plus = if (active) p.getInt(prefix + "_plus", 0) else 0
             val minus = if (active) p.getInt(prefix + "_minus", 0) else 0
             val delta = after - before
-            val nextPlus = plus + delta.coerceAtLeast(0)
-            val nextMinus = minus + (-delta).coerceAtLeast(0)
+            val nextPlus = if (source == "RESET") plus else plus + delta.coerceAtLeast(0)
+            val nextMinus = if (source == "RESET") minus else minus + (-delta).coerceAtLeast(0)
             val entry = listOf(timestamp.toString(), enc(section), enc(item), before.toString(),
-                after.toString(), delta.toString(), enc(source), sessionId, "v1").joinToString("|")
+                after.toString(), delta.toString(), enc(source), sessionId, "v1", java.util.UUID.randomUUID().toString()).joinToString("|")
             val all = p.getStringSet(ENTRIES, emptySet()).orEmpty().toMutableSet()
             all.add(entry)
             p.edit()
@@ -143,6 +143,7 @@ object CounterHistoryStore {
 
     fun dailyTotals(context: Context, section: String, item: String, dayStart: Long, nextDayStart: Long): Pair<Int, Int> {
         val entries = history(context, section, item, dayStart, nextDayStart)
-        return entries.sumOf { it.delta.coerceAtLeast(0) } to entries.sumOf { (-it.delta).coerceAtLeast(0) }
+        val movements = entries.filter { it.source != "RESET" }
+        return movements.sumOf { it.delta.coerceAtLeast(0) } to movements.sumOf { (-it.delta).coerceAtLeast(0) }
     }
 }
