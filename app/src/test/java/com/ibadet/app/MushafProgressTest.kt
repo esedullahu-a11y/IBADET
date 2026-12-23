@@ -14,9 +14,16 @@ class MushafProgressTest {
     }
 
     @Test fun madinahEditionUsesQuranJuzMarkersAndSharedBoundaryPages() {
-        assertEquals(1..22, MushafProgress.pagesForJuz(1, MushafEdition.MADINAH))
+        assertEquals(1..21, MushafProgress.pagesForJuz(1, MushafEdition.MADINAH))
+        assertEquals(22..41, MushafProgress.pagesForJuz(2, MushafEdition.MADINAH))
         assertEquals(42..62, MushafProgress.pagesForJuz(3, MushafEdition.MADINAH))
-        assertEquals(62..82, MushafProgress.pagesForJuz(4, MushafEdition.MADINAH))
+        assertEquals(62..81, MushafProgress.pagesForJuz(4, MushafEdition.MADINAH))
+        assertEquals(102..121, MushafProgress.pagesForJuz(6, MushafEdition.MADINAH))
+        assertEquals(121..141, MushafProgress.pagesForJuz(7, MushafEdition.MADINAH))
+        assertEquals(182..201, MushafProgress.pagesForJuz(10, MushafEdition.MADINAH))
+        assertEquals(201..221, MushafProgress.pagesForJuz(11, MushafEdition.MADINAH))
+        assertEquals(482..502, MushafProgress.pagesForJuz(25, MushafEdition.MADINAH))
+        assertEquals(502..521, MushafProgress.pagesForJuz(26, MushafEdition.MADINAH))
         assertEquals(582..604, MushafProgress.pagesForJuz(30, MushafEdition.MADINAH))
     }
 

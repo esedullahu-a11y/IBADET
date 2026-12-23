@@ -27,10 +27,13 @@ object MushafProgress {
 
     // First printed page on which each juz begins in the common Madinah layout.
     // A boundary page can contain the end of one juz and the beginning of the next.
-    private val madinahStarts = listOf(
-        1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
-        201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
-        402, 422, 442, 462, 482, 502, 522, 542, 562, 582
+    private val madinahRanges = listOf(
+        1..21, 22..41, 42..62, 62..81, 82..101, 102..121,
+        121..141, 142..161, 162..181, 182..201, 201..221,
+        222..241, 242..261, 262..281, 282..301, 302..321,
+        322..341, 342..361, 362..381, 382..401, 402..421,
+        422..441, 442..461, 462..481, 482..502, 502..521,
+        522..541, 542..561, 562..581, 582..604
     )
 
     fun pagesForJuz(juz: Int, edition: MushafEdition): IntRange {
@@ -41,11 +44,7 @@ object MushafProgress {
                 val last = if (juz == TOTAL_JUZ) TOTAL_PAGES else juz * 20
                 first..last
             }
-            MushafEdition.MADINAH, MushafEdition.MAKKAH -> {
-                val first = madinahStarts[juz - 1]
-                val last = if (juz == TOTAL_JUZ) TOTAL_PAGES else madinahStarts[juz] 
-                first..last
-            }
+            MushafEdition.MADINAH, MushafEdition.MAKKAH -> madinahRanges[juz - 1]
         }
     }
 
