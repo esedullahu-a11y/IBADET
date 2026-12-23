@@ -86,6 +86,7 @@ object PrayerAlarmScheduler {
             // Bu nedenle listede gösterilir ancak otomatik saatli alarm kurulmaz.
             val kerahatPeriods = PrayerTimeEngine.kerahatPeriods(sunrise, dhuhr, maghrib)
             val events = listOf(
+                "GÜNEŞ" to sunrise,
                 "İMSAK" to fajr,
                 "SABAH" to fajr
             ) + PrayerTimeEngine.kerahatNotificationEvents(kerahatPeriods) + listOf(
