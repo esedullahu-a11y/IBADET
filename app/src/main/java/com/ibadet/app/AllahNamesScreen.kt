@@ -174,7 +174,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
     var counts by remember { mutableStateOf(allNames.associate { it.name to prefs.getInt("dhikr_" + it.name, ALLAH_DHIKR_BASELINE) }) }
     var sessionRevision by remember { mutableIntStateOf(0) }
     val selectedCount = counts[selected.name] ?: ALLAH_DHIKR_BASELINE
-    val activeSession = CounterHistoryStore.session(context, "Zikirlerim", selected.name)
+    val activeSession = remember(selected.name, sessionRevision) { CounterHistoryStore.session(context, "Zikirlerim", selected.name) }
     var voiceStatus by remember { mutableStateOf("Bir isim seç, ardından sesli sayımı başlat.") }
     var voiceListening by remember { mutableStateOf(false) }
     var hasMicPermission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
@@ -283,7 +283,6 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                             AllahDhikrWidgetProvider.refreshAll(context)
                         }) { Text("Oturumu başlat / sürdür") }
                     }
-                    if (sessionRevision >= 0) Spacer(Modifier.height(1.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) - 1) }) { Text("− 1") }
                         Button(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) + 1) }) { Text("+ 1") }
