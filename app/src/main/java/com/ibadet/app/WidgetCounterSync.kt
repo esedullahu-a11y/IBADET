@@ -31,6 +31,8 @@ internal fun applyApprovedWidgetCounterAction(
         "Widget sayacı uygulama verisine kaydedilemedi."
     }
     WidgetActionStore.markApplied(context, action.id, before.toString(), after.toString(), key)
+    val section = if (action.operation.startsWith("ZIKIR_")) "Zikirlerim" else "Farz Namazlarımın Tesbihatları"
+    CounterHistoryStore.recordChange(context, section, action.item, before, after, source = "WIDGET")
     AllahDhikrWidgetProvider.refreshAll(context)
     return true
 }
