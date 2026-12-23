@@ -55,7 +55,7 @@ class PrayerTimeEngineTest {
         assertTrue(entries.first { it.name == "GÜNEŞ" }.detailText.startsWith("Kerahat vakti"))
         assertEquals("SEHER", entries.first().name)
         assertTrue(kerahat.filterNot { it.name == "GÜNEŞ" }.all { it.timeText.contains(" – ") })
-        assertEquals(60L * 60_000L, kerahat.first { it.name == "GÜNEŞ" }.endMillis!! - kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.startMillis!!)
+        assertEquals(60L * 60_000L, kerahat.first { it.name == "GÜNEŞ" }.endMillis!! - kerahat.first { it.name == "GÜNEŞ" }.startMillis!!)
         assertEquals(60L * 60_000L, kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.startMillis!!)
         assertEquals(60L * 60_000L, kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.startMillis!!)
         assertEquals("UYUMADAN ÖNCE", entries.first { it.name == "KABİR NUR" }.timeText)
