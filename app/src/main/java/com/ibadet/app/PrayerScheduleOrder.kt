@@ -19,8 +19,8 @@ object PrayerScheduleOrder {
 
     val notificationOrder = listOf(
         "SEHER", "GÜNEŞ", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
-        "ÖĞLEN KERAHATİ", "ÖĞLEN", "İKİNDİ",
-        "AKŞAM KERAHATİ", "AKŞAM", "EVVABİN",
+        "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
+        "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD", "SAHUR", "İFTAR"
     )
 
