@@ -724,9 +724,11 @@ fun FeatureSectionScreen(
                     text = { Text("$dhikr sayacı başlangıç değeri olan 4.335.660'a döndürülecek.") },
                     confirmButton = {
                         TextButton(onClick = {
+                            val before = dhikrCounts[dhikr] ?: ALLAH_DHIKR_BASELINE
                             dhikrCounts = dhikrCounts + (dhikr to ALLAH_DHIKR_BASELINE)
                             prefs.edit().putInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE).apply()
-                            CounterHistoryStore.recordChange(context, title, dhikr, count, ALLAH_DHIKR_BASELINE, source = "RESET")
+                            CounterHistoryStore.recordChange(context, title, dhikr, before, ALLAH_DHIKR_BASELINE, source = "RESET")
+                            sessionRevision++
                             confirmDhikrReset = null
                         }) { Text("Sıfırla") }
                     },
@@ -742,9 +744,11 @@ fun FeatureSectionScreen(
                     text = { Text("$prayer sayacı sıfır değerine döndürülecek. Bu işlem geri alınamaz.") },
                     confirmButton = {
                         TextButton(onClick = {
+                            val before = counters[prayer] ?: 0
                             counters = counters + (prayer to 0)
                             prefs.edit().putInt("counter_" + prayer, 0).apply()
-                            CounterHistoryStore.recordChange(context, title, prayer, counters[prayer] ?: 0, 0, source = "RESET")
+                            CounterHistoryStore.recordChange(context, title, prayer, before, 0, source = "RESET")
+                            sessionRevision++
                             confirmPrayerReset = null
                         }) { Text("Sıfırla") }
                     },
