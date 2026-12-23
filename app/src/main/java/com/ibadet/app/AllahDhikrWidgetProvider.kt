@@ -63,8 +63,12 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         val section = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_section", "Zikirlerim") ?: "Zikirlerim" else "Zikirlerim"
         val item = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_item", "Allah") ?: "Allah" else "Allah"
         if (intent.action == ACTION_SESSION_FINISH) {
-            val sessionSection = when (section) { "Allah" -> "Zikirlerim"; else -> section }
-            val sessionItem = if (sessionSection in setOf("Namazlarım", "Hatimlerim", "Oruçlarım")) "Genel" else item
+            val sessionSection = when (section) {
+                "Allah" -> "Zikirlerim"
+                "Namazlarım" -> if (item.isNotBlank() && item != "Genel") "Namazlarım • $item" else "Namazlarım"
+                else -> section
+            }
+            val sessionItem = if (sessionSection in setOf("Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım")) "Genel" else item
             CounterHistoryStore.finishSession(context, sessionSection, sessionItem)
             refreshAll(context)
             return
@@ -231,12 +235,13 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val summary = widgetSummary(context, section, item, zikirCount)
             val sessionSection = when (section) {
                 "Allah" -> "Zikirlerim"
+                "Namazlarım" -> if (item.isNotBlank() && item != "Genel") "Namazlarım • $item" else "Namazlarım"
                 else -> section
             }
             val session = when (sessionSection) {
                 "Zikirlerim", "Farz Namazlarımın Tesbihatları" ->
                     CounterHistoryStore.session(context, sessionSection, item)
-                "Namazlarım", "Hatimlerim", "Oruçlarım" ->
+                "Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım" ->
                     CounterHistoryStore.session(context, sessionSection, "Genel")
                 else -> null
             }
