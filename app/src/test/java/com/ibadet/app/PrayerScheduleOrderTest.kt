@@ -18,20 +18,20 @@ class PrayerScheduleOrderTest {
 
     @Test
     fun movingEntryChangesOrderWithoutLosingOrDuplicatingItems() {
-        val moved = PrayerScheduleOrder.move(PrayerScheduleOrder.defaultOrder, 4, -1)
-        assertEquals("İŞRAK", moved[3])
+        val moved = PrayerScheduleOrder.move(PrayerScheduleOrder.defaultOrder, 5, -1)
+        assertEquals("İŞRAK", moved[4])
         assertEquals(PrayerScheduleOrder.defaultOrder.size, moved.size)
         assertEquals(PrayerScheduleOrder.defaultOrder.toSet(), moved.toSet())
         assertEquals(moved, PrayerScheduleOrder.normalize(moved))
     }
 
     @Test
-    fun legacyOrderAddsSeherAtTheBeginningAndKeepsExistingRelativeOrder() {
-        val legacy = PrayerScheduleOrder.defaultOrder.filterNot { it == "SEHER" }
+    fun legacySavedOrderMovesSeherToFirstAndKeepsOtherItemsInTheirRelativeOrder() {
+        val legacy = PrayerScheduleOrder.defaultOrder.filterNot { it == "SEHER" } + "SEHER"
         val normalized = PrayerScheduleOrder.normalize(legacy)
 
         assertEquals("SEHER", normalized.first())
-        assertEquals(legacy, normalized.drop(1))
+        assertEquals(legacy.filterNot { it == "SEHER" }, normalized.drop(1))
         assertEquals(18, normalized.distinct().size)
     }
 
