@@ -53,6 +53,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         cancelMinuteRefresh(context)
+        cancelKerahatBoundaryRefresh(context)
     }
 
     companion object {
@@ -90,6 +91,16 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             } else {
                 alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundary, pending)
             }
+        }
+
+        private fun cancelKerahatBoundaryRefresh(context: Context) {
+            val intent = Intent(context, PrayerWidgetProvider::class.java).setAction(ACTION_KERAHAT_BOUNDARY_REFRESH)
+            val pending = PendingIntent.getBroadcast(
+                context, 9022, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+            pending.cancel()
         }
 
         fun cancelMinuteRefresh(context: Context) {
@@ -155,6 +166,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             }.getOrNull() else null
 
             if (state == null) {
+                cancelKerahatBoundaryRefresh(context)
                 views.setTextViewText(R.id.widget_status, "Vakitler için uygulamada konum izni ver.")
                 views.setTextViewText(R.id.widget_small_current, "KONUM GEREKLİ")
                 views.setTextViewText(R.id.widget_small_next, "Vakitleri hesaplamak için konumunu aç.")
