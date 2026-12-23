@@ -400,7 +400,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             page = page,
             initialItem = initialItem,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") || (selectedSection == "Namazlarım" && it.startsWith("Namazlarım •")) },
-            pageCompletedCount = (page * 100 + 1..(if (selectedSection == "Hatimlerim") minOf(page * 100 + 100, 604) else page * 100 + 100)).count { isDone(selectedSection!!, it) },
+            pageCompletedCount = (page * 30 + 1..minOf(page * 30 + 30, 100)).count { isDone(selectedSection!!, it) },
             isDone = { section, number -> isDone(section, number) },
             onToggle = { section, number -> toggle(section, number) },
             onPageChange = { page = it },
@@ -1297,7 +1297,7 @@ private fun TrackingScreen(
             IconButton(onClick = { showTargetSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
         }
         Spacer(Modifier.height(12.dp))
-        Text(if (title == "Hatimlerim") "Tamamlanan sayfa: $safeCompleted / 604" else "Tamamlanan toplam: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text("Tamamlanan toplam: $safeCompleted", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         if (sectionTarget > 0) Text("Hedeflenen sayı: " + sectionTarget + " • Kalan: " + (sectionTarget - completedCount).coerceAtLeast(0), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
