@@ -27,6 +27,23 @@ class MushafProgressTest {
         assertEquals(582..604, MushafProgress.pagesForJuz(30, MushafEdition.MADINAH))
     }
 
+    @Test fun madinahRangesCoverEveryPageAndOnlyRealBoundaryPagesOverlap() {
+        val ranges = (1..30).map { MushafProgress.pagesForJuz(it, MushafEdition.MADINAH) }
+        val covered = ranges.flatMap { it.toList() }.toSet()
+        assertEquals((1..604).toSet(), covered)
+        val sharedBoundaries = ranges.zipWithNext()
+            .filter { (current, next) -> current.last == next.first }
+            .map { it.first.last }
+        assertEquals(listOf(62, 121, 201, 502), sharedBoundaries)
+    }
+
+    @Test fun turkeyRangesCoverEveryPageExactlyOnce() {
+        val ranges = (1..30).map { MushafProgress.pagesForJuz(it, MushafEdition.TURKEY) }
+        val covered = ranges.flatMap { it.toList() }
+        assertEquals(604, covered.size)
+        assertEquals((1..604).toSet(), covered.toSet())
+    }
+
     @Test fun makkahUsesVerifiedMakkahPaginationInsteadOfInventedRanges() {
         (1..30).forEach { juz ->
             assertEquals(
