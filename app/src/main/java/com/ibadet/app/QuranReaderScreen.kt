@@ -2,6 +2,8 @@ package com.ibadet.app
 
 import android.content.Context
 import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -160,6 +162,8 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     var reciterFolder by remember { mutableStateOf(prefs.getString("reciter_folder", DEFAULT_QURAN_AUDIO_FOLDER) ?: DEFAULT_QURAN_AUDIO_FOLDER) }
     var reciterMenuExpanded by remember { mutableStateOf(false) }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    val audioTimeoutHandler = remember { Handler(Looper.getMainLooper()) }
+    var audioPrepareTimeout by remember { mutableStateOf<Runnable?>(null) }
     var playingVerse by remember { mutableStateOf<String?>(null) }
     var isAudioPaused by remember { mutableStateOf(false) }
     var audioStatus by remember { mutableStateOf("Ayet sesini dinlemek için internet bağlantısı gerekir.") }
@@ -172,6 +176,8 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose {
+            audioPrepareTimeout?.let(audioTimeoutHandler::removeCallbacks)
+            audioPrepareTimeout = null
             runCatching { audioPlayer?.release() }
             audioPlayer = null
         }
@@ -186,13 +192,37 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         val ayahNumber = globalIndex - sura.start + 1
         val audioUrl = quranVerseAudioUrl(sourceFolder, sura.index, ayahNumber)
         runCatching {
-            audioPlayer?.release()
+            audioPrepareTimeout?.let(audioTimeoutHandler::removeCallbacks)
+            audioPrepareTimeout = null
+            runCatching { audioPlayer?.release() }
             repeatCount = 0
             val player = MediaPlayer()
             audioPlayer = player
             playingVerse = verseKey
             audioStatus = "Ayet sesi yükleniyor…"
+
+            fun clearPrepareTimeout() {
+                audioPrepareTimeout?.let(audioTimeoutHandler::removeCallbacks)
+                audioPrepareTimeout = null
+            }
+
+            fun useFallback(reason: String) {
+                clearPrepareTimeout()
+                runCatching { player.release() }
+                if (audioPlayer === player) audioPlayer = null
+                if (playingVerse == verseKey) playingVerse = null
+                isAudioPaused = false
+                val fallbackFolder = quranAudioFallbackFolder(sourceFolder, allowFallback)
+                if (fallbackFolder != null) {
+                    audioStatus = "$reason Alafasy yedek kaynağı deneniyor."
+                    playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
+                } else {
+                    audioStatus = "Ses açılamadı. İnternet bağlantısını veya ses kaynağını kontrol et."
+                }
+            }
+
             player.setOnPreparedListener {
+                clearPrepareTimeout()
                 isAudioPaused = false
                 audioStatus = if (sourceFolder == reciterFolder) "Çalıyor: $verseKey" else "Çalıyor: $verseKey (yedek ses kaynağı)"
                 it.setVolume(audioVolume, audioVolume)
@@ -200,6 +230,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 it.start()
             }
             player.setOnCompletionListener { completedPlayer ->
+                clearPrepareTimeout()
                 val totalPlays = when (repeatMode) {
                     "10" -> 10
                     "∞" -> Int.MAX_VALUE
@@ -239,29 +270,31 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                         prefs.edit().putString("last_location", "$mode:$selectedIndex").apply()
                         followGlobalIndex = nextGlobal
-                        playVerseAudio(nextGlobal, "${nextSura.index}:$nextAyah", sourceFolder, allowFallback)
+                        playVerseAudio(nextGlobal, "\${nextSura.index}:$nextAyah", sourceFolder, allowFallback)
                     } else {
                         audioStatus = "Ayet tamamlandı."
                     }
                 }
             }
-            player.setOnErrorListener { failed, _, _ ->
-                failed.release()
-                if (audioPlayer === failed) audioPlayer = null
-                if (playingVerse == verseKey) playingVerse = null
-                isAudioPaused = false
-                val fallbackFolder = quranAudioFallbackFolder(sourceFolder, allowFallback)
-                if (fallbackFolder != null) {
-                    audioStatus = "Seçilen hafızın ses kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
-                    playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
-                } else {
-                    audioStatus = "Ses açılamadı. İnternet bağlantısını veya ses kaynağını kontrol et."
-                }
+            player.setOnErrorListener { _, _, _ ->
+                useFallback("Seçilen hafızın ses kaynağı açılamadı;")
                 true
             }
             player.setDataSource(audioUrl)
             player.prepareAsync()
+
+            // Some missing EveryAyah files never return an HTTP error.
+            // Bound preparation time so playback cannot stall indefinitely.
+            val timeout = Runnable {
+                if (audioPlayer === player) {
+                    useFallback("Ses kaynağı 20 saniye içinde yanıt vermedi;")
+                }
+            }
+            audioPrepareTimeout = timeout
+            audioTimeoutHandler.postDelayed(timeout, 20_000L)
         }.onFailure {
+            audioPrepareTimeout?.let(audioTimeoutHandler::removeCallbacks)
+            audioPrepareTimeout = null
             runCatching { audioPlayer?.release() }
             audioPlayer = null
             playingVerse = null
@@ -271,12 +304,14 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 audioStatus = "Seçilen hafızın ses kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
                 playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
             } else {
-                audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
+                audioStatus = "Ses başlatılamadı: \${it.message ?: "bağlantı hatası"}"
             }
         }
     }
 
     fun stopVerseAudio() {
+        audioPrepareTimeout?.let(audioTimeoutHandler::removeCallbacks)
+        audioPrepareTimeout = null
         runCatching { audioPlayer?.release() }
         audioPlayer = null
         playingVerse = null
