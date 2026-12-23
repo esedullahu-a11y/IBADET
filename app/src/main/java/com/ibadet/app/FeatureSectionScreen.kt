@@ -871,14 +871,14 @@ fun FeatureSectionScreen(
                                 prefs.edit().putInt("target_counter_" + prayer, target).apply()
                             }, label = { Text(prayer + " hedefi") }, singleLine = true)
                         }
-                    } else {
-                        OutlinedTextField(
-                            value = sectionTargetInput,
-                            onValueChange = { sectionTargetInput = it.filter(Char::isDigit).take(8) },
-                            label = { Text("Hedeflenen sayı") },
-                            singleLine = true
-                        )
                     }
+                    Text("BÖLÜM HEDEFİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = sectionTargetInput,
+                        onValueChange = { sectionTargetInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("Hedeflenen sayı") },
+                        singleLine = true
+                    )
                 }
             },
             confirmButton = {
