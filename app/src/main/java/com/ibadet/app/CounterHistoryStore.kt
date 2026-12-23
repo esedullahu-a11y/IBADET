@@ -109,7 +109,7 @@ object CounterHistoryStore {
                 )
                 all.add(sessionEventEntry(newSnapshot, "SESSION_START", sessionId, timestamp))
             }
-            p.edit()
+            val saved = p.edit()
                 .putStringSet(ENTRIES, all)
                 .putBoolean(prefix + "_active", true)
                 .putString(prefix + "_id", sessionId)
