@@ -985,7 +985,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         }
         item {
             Text("HATİM TAKİP MUSHAFI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Cüz sayfaları seçtiğin Mushaf düzenine göre hesaplanır. Mekke seçeneği, doğrulanan Mushaf Makkah sayfa eşleştirmesini kullanır.", color = Muted, fontSize = 12.sp)
+            Text("Cüz sayfaları seçtiğin Mushaf düzenine göre hesaplanır. Aktif hatim başladığı düzeni korur; yeni seçimin sonraki hatimde uygulanır. Mekke seçeneği doğrulanan Mushaf Makkah sayfa eşleştirmesini kullanır.", color = Muted, fontSize = 12.sp)
             Box {
                 OutlinedButton(onClick = { mushafMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(mushafEdition.displayName)
@@ -1546,7 +1546,7 @@ private fun TrackingScreen(
         if (title == "Namazlarım") {
             Box {
                 OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("NAMAZ KATEGORİSİ: ${selectedNamazCategory.uppercase(Locale("tr", "TR"))}")
+                    Text("NAMAZ KATEGORİSİ: " + if (selectedNamazCategory == "Genel") "TÜM NAMAZLAR" else selectedNamazCategory.uppercase(Locale("tr", "TR")) )
                 }
                 DropdownMenu(
                     expanded = namazMenuExpanded,
@@ -1555,7 +1555,7 @@ private fun TrackingScreen(
                 ) {
                     namazCategories.forEach { category ->
                         DropdownMenuItem(
-                            text = { Text(category.uppercase(Locale("tr", "TR"))) },
+                            text = { Text(if (category == "Genel") "TÜM NAMAZLAR" else category.uppercase(Locale("tr", "TR"))) },
                             onClick = {
                                 selectedNamazCategory = category
                                 namazMenuExpanded = false

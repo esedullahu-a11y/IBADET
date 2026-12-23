@@ -405,8 +405,8 @@ fun FeatureSectionScreen(
                                 val visit = CounterHistoryStore.visit(context, title, dhikr)
                                 val target = dhikrTargets[dhikr] ?: 0
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                Text("Tamamlanan sayı: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
-                                Text("Hedeflenen sayı: $target • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
+                                Text("Tamamlanan zikir sayısı: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
+                                Text("Hedeflenen zikir sayısı: $target • Tamamlanmayan zikir sayısı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
                                     TextButton(onClick = {
