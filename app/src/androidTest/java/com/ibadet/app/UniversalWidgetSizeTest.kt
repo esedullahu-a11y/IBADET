@@ -29,6 +29,18 @@ class UniversalWidgetSizeTest {
         assertFalse(threeByThree.tiny)
         assertFalse(threeByThree.compact)
 
+        val threeByThree = universalWidgetSizeFor(210, 210)
+        assertFalse(threeByThree.tiny)
+        assertFalse(threeByThree.compact)
+
+        val fourByFour = universalWidgetSizeFor(280, 280)
+        assertFalse(fourByFour.tiny)
+        assertFalse(fourByFour.compact)
+
+        val fiveByFive = universalWidgetSizeFor(350, 350)
+        assertFalse(fiveByFive.tiny)
+        assertFalse(fiveByFive.compact)
+
         val wideTwoByThree = universalWidgetSizeFor(210, 140)
         assertFalse(wideTwoByThree.tiny)
         assertFalse(wideTwoByThree.compact)
