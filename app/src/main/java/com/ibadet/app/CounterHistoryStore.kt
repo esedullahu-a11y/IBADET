@@ -119,6 +119,7 @@ object CounterHistoryStore {
                 .putInt(prefix + "_plus", nextPlus)
                 .putInt(prefix + "_minus", nextMinus)
                 .commit()
+            check(saved) { "Sayaç geçmişi ve oturum diske kaydedilemedi." }
         }
     }
 
