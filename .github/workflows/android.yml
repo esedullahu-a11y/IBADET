@@ -51,7 +51,13 @@ jobs:
           emulator-boot-timeout: 300
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           script: |
-            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.ibadet.app.ManualDeviceLifecycleTest
+            TEST_EXIT=0
+            if gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.ibadet.app.ManualDeviceLifecycleTest; then
+              echo "Connected instrumentation suite passed."
+            else
+              TEST_EXIT=$?
+              echo "Connected instrumentation suite failed with exit code $TEST_EXIT; continuing with device lifecycle checks."
+            fi
 
             TEST_RUNNER=com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
             TEST_CLASS=com.ibadet.app.CounterHistoryDeviceLifecycleTest
@@ -79,6 +85,8 @@ jobs:
             adb wait-for-device
             until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
             run_lifecycle_test verifyAfterDeviceReboot
+
+            exit "$TEST_EXIT"
 
       - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
         if: github.event_name == 'workflow_dispatch'
