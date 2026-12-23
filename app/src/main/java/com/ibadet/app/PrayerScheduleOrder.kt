@@ -11,11 +11,11 @@ object PrayerScheduleOrder {
     const val KEY = "prayer_display_order"
 
     val defaultOrder = listOf(
-        "GÜNEŞ", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
+        "SEHER", "GÜNEŞ", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
         "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
         "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD",
-        "SEHER", "SAHUR", "İFTAR"
+        "SAHUR", "İFTAR"
     )
 
     fun normalize(order: List<String>): List<String> {
