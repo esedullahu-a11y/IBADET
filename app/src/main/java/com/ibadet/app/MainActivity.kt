@@ -192,8 +192,10 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     fun isDone(section: String, number: Int) = "$section:$number" in completed
     fun toggle(section: String, number: Int) {
         val key = "$section:$number"
+        val beforeCount = completed.count { it.startsWith("$section:") }
         val updated = completed.toMutableSet()
         if (key in updated) updated.remove(key) else updated.add(key)
+        val afterCount = updated.count { it.startsWith("$section:") }
         completed = updated
         preferences.edit().putStringSet("completed", updated.toSet()).apply()
         val historyPrefs = context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
@@ -201,8 +203,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         val action = if (key in updated) "Tamamlandı" else "İşaret kaldırıldı"
         history.add("${System.currentTimeMillis()}|$section • $number • $action")
         historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
-        CounterHistoryStore.recordChange(context, section, number.toString(),
-            if (key in updated) 0 else 1, if (key in updated) 1 else 0, source = "APP")
+        CounterHistoryStore.recordChange(context, section, "Genel", beforeCount, afterCount, source = "APP")
         AllahDhikrWidgetProvider.refreshAll(context)
     }
 
@@ -245,8 +246,9 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val label = if (recordKey in current) "Tamamlandı" else "İşaret kaldırıldı"
             history.add("${System.currentTimeMillis()}|$sectionKey • $number • $label")
             historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
-            CounterHistoryStore.recordChange(context, action.section, number.toString(),
-                if (recordKey in current) 0 else 1, if (recordKey in current) 1 else 0, source = "WIDGET")
+            val beforeTrackCount = if (recordKey in current) current.size - 1 else current.size + 1
+            val afterTrackCount = current.size
+            CounterHistoryStore.recordChange(context, sectionKey, "Genel", beforeTrackCount, afterTrackCount, source = "WIDGET")
             AllahDhikrWidgetProvider.refreshAll(context)
         }
     }
