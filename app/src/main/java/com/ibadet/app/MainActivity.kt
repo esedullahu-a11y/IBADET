@@ -1445,8 +1445,10 @@ private fun TrackingScreen(
     val gridSize = remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
     }
-    val cellSize = if (gridSize == "compact") 52.dp else 58.dp
-    val gridColumns = remember(title) {
+    val cellSize = if (title == "Hatimlerim" && selectedJuz == 0) 76.dp else if (gridSize == "compact") 52.dp else 58.dp
+    val gridColumns = if (title == "Hatimlerim") {
+        if (selectedJuz == 0) 3 else 5
+    } else remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
     }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
@@ -1516,30 +1518,47 @@ private fun TrackingScreen(
                 if (title == "Hatimlerim") {
                     val hatimTarget = trackingPrefs.getInt("target_Hatimlerim", 0)
                     val completedHatims = completedHatimCycles.size
-                    @Composable
-                    fun metric(label: String, value: String) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(label, color = Muted, fontSize = 12.sp)
-                            Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    val summaryMetrics = listOf(
+                        "Hedeflenen hatim" to if (hatimTarget > 0) hatimTarget.toString() else "Belirlenmedi",
+                        "Tamamlanan hatim" to completedHatims.toString(),
+                        "Kalan hatim" to if (hatimTarget > 0) (hatimTarget - completedHatims).coerceAtLeast(0).toString() else "—",
+                        "Okuduğum cüz" to completedJuzCount.toString(),
+                        "Okuduğum sayfa" to "$activeJuzReadPages / $activeJuzPageTotal",
+                        "Başladığım cüz" to if (activeJuz > 0) activeJuz.toString() else "—",
+                        "Cüz sayfa ilerleme" to "$activeJuzReadPages / $activeJuzPageTotal"
+                    )
+                    summaryMetrics.chunked(3).forEach { rowMetrics ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowMetrics.forEach { (label, value) ->
+                                Column(
+                                    Modifier.weight(1f).background(MaterialTheme.colorScheme.background, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(label, color = Muted, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 2)
+                                    Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                                }
+                            }
+                            repeat(3 - rowMetrics.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
-                    metric("Hedeflenen hatim sayısı", if (hatimTarget > 0) hatimTarget.toString() else "Belirlenmedi")
-                    metric("Tamamlanan hatim sayısı", completedHatims.toString())
-                    metric("Tamamlanmayan hatim sayısı", if (hatimTarget > 0) (hatimTarget - completedHatims).coerceAtLeast(0).toString() else "—")
-                    metric("Okuduğum cüzün sayısı", completedJuzCount.toString())
-                    metric("Okuduğum cüzün sayfa sayısı", "$activeJuzReadPages / $activeJuzPageTotal")
-                    metric("Başladığım cüzün sayısı", if (activeJuz > 0) activeJuz.toString() else "—")
-                    metric("Başladığım cüzün sayfa sayısı", activeJuzPageTotal.toString())
                     @Composable
-                    fun progressStrip(label: String, values: List<Int>, done: Set<Int>, selected: Int = -1) {
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(label, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                values.forEach { value ->
-                                    val marked = value in done
-                                    Box(Modifier.size(31.dp).background(if (marked) Emerald else if (value == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.background, RoundedCornerShape(7.dp)).border(1.dp, if (marked) Emerald else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                                        Text(value.toString(), color = if (marked) Color.White else MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    fun progressStrip(label: String, values: List<Int>, done: Set<Int>, selected: Int = -1, columns: Int) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(label, color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            values.chunked(columns).forEach { rowValues ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    rowValues.forEach { value ->
+                                        val marked = value in done
+                                        Box(
+                                            Modifier.weight(1f).aspectRatio(1.35f)
+                                                .background(if (marked) Emerald else if (value == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.background, RoundedCornerShape(6.dp))
+                                                .border(1.dp, if (marked) Emerald else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(value.toString(), color = if (marked) Color.White else MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                                        }
                                     }
+                                    repeat(columns - rowValues.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
@@ -1547,11 +1566,16 @@ private fun TrackingScreen(
                     val completedJuzNumbers = (1..30).filter { MushafProgress.isJuzComplete(it, hatimEdition, completedPagesByJuz[it].orEmpty()) }.toSet()
                     val startedJuzNumbers = (1..30).filter { completedPagesByJuz[it].orEmpty().isNotEmpty() }.toSet()
                     val activeJuzPages = if (activeJuz in 1..30) MushafProgress.pagesForJuz(activeJuz, hatimEdition).toList() else emptyList()
-                    progressStrip("OKUDUĞUM CÜZLER • TAMAMLANANLAR", (1..30).toList(), completedJuzNumbers)
-                    progressStrip("OKUDUĞUM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty())
-                    progressStrip("BAŞLADIĞIM CÜZLER", (1..30).toList(), startedJuzNumbers, activeJuz)
-                    progressStrip("BAŞLADIĞIM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), activeJuzLastPage)
-                    if (activeJuz > 0) metric("Son işaretlediğim sayfa", if (activeJuzLastPage in activeJuzPages) "$activeJuzLastPage / ${activeJuzPages.last()}" else "Henüz sayfa işaretlenmedi")
+                    progressStrip("OKUDUĞUM CÜZLER • TAMAMLANANLAR", (1..30).toList(), completedJuzNumbers, columns = 10)
+                    progressStrip("OKUDUĞUM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), columns = 5)
+                    progressStrip("BAŞLADIĞIM CÜZLER", (1..30).toList(), startedJuzNumbers, activeJuz, columns = 10)
+                    progressStrip("BAŞLADIĞIM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), activeJuzLastPage, columns = 5)
+                    if (activeJuz > 0) {
+                        Text(
+                            "Son işaretlenen: " + if (activeJuzLastPage in activeJuzPages) "$activeJuzLastPage / ${activeJuzPages.last()}" else "Henüz yok",
+                            color = Muted, fontSize = 10.sp
+                        )
+                    }
                 } else {
                     val totalLabel = if (title == "Namazlarım") "Toplam namaz sayısı" else "Hedef"
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1666,8 +1690,6 @@ private fun TrackingScreen(
                     OutlinedButton(onClick = { selectedJuz = 0 }, modifier = Modifier.weight(1f)) { Text("Cüz listesine dön") }
                     Text("$activeJuzReadPages / $activeJuzPageTotal sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                 }
-            } else {
-                Text("Hatim dönemi: $hatimCycle • ${hatimEdition.displayName} • $completedJuzCount / 30 cüz tamamlandı", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             }
             if (completedJuzCount == 30) {
                 Button(
