@@ -24,7 +24,8 @@ object PrayerScheduleOrder {
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD", "SAHUR", "İFTAR"
     )
 
-    private const val DISPLAY_NAME_PREFIX = "prayer_display_name_"\n    private const val VISIBLE_NAMES_KEY = "prayer_visible_names"
+    private const val DISPLAY_NAME_PREFIX = "prayer_display_name_"
+    private const val VISIBLE_NAMES_KEY = "prayer_visible_names"
 
     fun displayName(context: Context, canonicalName: String): String =
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)

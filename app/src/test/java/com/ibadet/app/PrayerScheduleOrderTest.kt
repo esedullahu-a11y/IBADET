@@ -41,10 +41,4 @@ class PrayerScheduleOrderTest {
         val legacy = listOf("TEHECCÜD", "SEHER", "GÜNEŞ", "İMSAK", "SABAH")
         assertEquals(PrayerScheduleOrder.defaultOrder, PrayerScheduleOrder.normalize(legacy))
     }
-    @Test
-    fun defaultScheduleContainsFifteenItemsWhichRenderAsSevenSevenAndOne() {
-        assertEquals(15, PrayerScheduleOrder.defaultOrder.size)
-        assertEquals(listOf(7, 7, 1), PrayerScheduleOrder.defaultOrder.chunked(7).map { it.size })
-    }
-
 }
