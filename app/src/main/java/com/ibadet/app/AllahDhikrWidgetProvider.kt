@@ -39,12 +39,14 @@ internal fun widgetOperationFor(section: String, action: String?): String? {
             "Zikirlerim", "Allah" -> "ZIKIR_PLUS"
             "Farz Namazlarımın Tesbihatları" -> "COUNTER_PLUS"
             "Namazlarım", "Hatimlerim", "Oruçlarım" -> "TRACK_PLUS"
+            "Ramazanlarım" -> "RAMADAN_PLUS"
             else -> null
         }
         "com.ibadet.app.action.ALLAH_DHIKR_MINUS" -> when (section) {
             "Zikirlerim", "Allah" -> "ZIKIR_MINUS"
             "Farz Namazlarımın Tesbihatları" -> "COUNTER_MINUS"
             "Namazlarım", "Hatimlerim", "Oruçlarım" -> "TRACK_MINUS"
+            "Ramazanlarım" -> "RAMADAN_MINUS"
             else -> null
         }
         else -> null
