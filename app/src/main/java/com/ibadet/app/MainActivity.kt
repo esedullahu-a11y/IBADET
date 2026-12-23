@@ -246,8 +246,8 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             val label = if (recordKey in current) "Tamamlandı" else "İşaret kaldırıldı"
             history.add("${System.currentTimeMillis()}|$sectionKey • $number • $label")
             historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
-            val beforeTrackCount = if (recordKey in current) current.size - 1 else current.size + 1
-            val afterTrackCount = current.size
+            val afterTrackCount = current.count { it.startsWith("$sectionKey:") }
+            val beforeTrackCount = if (recordKey in current) afterTrackCount - 1 else afterTrackCount + 1
             CounterHistoryStore.recordChange(context, sectionKey, "Genel", beforeTrackCount, afterTrackCount, source = "WIDGET")
             AllahDhikrWidgetProvider.refreshAll(context)
         }
@@ -1228,6 +1228,9 @@ private fun TrackingScreen(
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
     }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
+    var sessionRevision by remember { mutableIntStateOf(0) }
+    val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
+    val activeTrackingSession = CounterHistoryStore.session(context, trackingKey, "Genel")
     var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
     var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
     val first = page * 100 + 1
@@ -1255,7 +1258,20 @@ private fun TrackingScreen(
             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         )
         Spacer(Modifier.height(7.dp))
-        Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (activeTrackingSession != null) {
+                    Text("Başlangıç: " + activeTrackingSession.startValue + " • Şu an: " + activeTrackingSession.currentValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                    Text("Toplam + " + activeTrackingSession.plusTotal + " • Toplam − " + activeTrackingSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                    TextButton(onClick = { CounterHistoryStore.finishSession(context, trackingKey, "Genel"); sessionRevision++ }) { Text("Oturumu bitir") }
+                } else {
+                    Text("Oturum henüz başlatılmadı. Ara versen de oturum açık kaldığı sürece devam eder.", color = Muted, fontSize = 11.sp)
+                    TextButton(onClick = { CounterHistoryStore.startSession(context, trackingKey, "Genel", sectionDoneCount); sessionRevision++ }) { Text("Oturumu başlat / sürdür") }
+                }
+            }
+        }
+        if (sessionRevision >= 0) Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
         if (title == "Namazlarım") {
             Box {
                 OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
