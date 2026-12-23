@@ -71,6 +71,12 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val sessionItem = if (sessionSection in setOf("Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım")) "Genel" else item
             CounterHistoryStore.finishSession(context, sessionSection, sessionItem)
             refreshAll(context)
+            val open = Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
+                putExtra(MainActivity.EXTRA_OPEN_ITEM, item)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            context.startActivity(open)
             return
         }
         val operation = widgetOperationFor(section, intent.action) ?: return
