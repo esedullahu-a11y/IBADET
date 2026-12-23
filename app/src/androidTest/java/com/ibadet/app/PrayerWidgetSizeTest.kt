@@ -58,10 +58,9 @@ class PrayerWidgetSizeTest {
             assertTrue("Missing kerahat timer for $key", timerId != 0)
             assertNotNull(root.findViewById<TextView>(phaseId))
             assertNotNull(root.findViewById<TextView>(timerId))
-            assertTrue(
-                "Kerahat timer must be an Android Chronometer for live seconds: $key",
-                root.findViewById<android.widget.Chronometer>(timerId) != null
-            )
+            val chronometer = root.findViewById<android.widget.Chronometer>(timerId)
+            assertNotNull("Kerahat timer must be an Android Chronometer for live seconds: $key", chronometer)
+            assertTrue("Kerahat timer must count down, not up: $key", chronometer.isCountDown)
         }
         listOf("gunes", "oglen", "aksam").forEach { key ->
             val mediumTimerId = context.resources.getIdentifier("widget_medium_" + key + "_timer", "id", context.packageName)
@@ -69,7 +68,9 @@ class PrayerWidgetSizeTest {
             assertTrue("Missing medium widget kerahat phase for " + key, mediumPhaseId != 0)
             assertTrue("Missing medium widget kerahat timer for " + key, mediumTimerId != 0)
             assertNotNull(root.findViewById<TextView>(mediumPhaseId))
-            assertTrue(root.findViewById<android.widget.Chronometer>(mediumTimerId) != null)
+            val mediumChronometer = root.findViewById<android.widget.Chronometer>(mediumTimerId)
+            assertNotNull(mediumChronometer)
+            assertTrue("Medium kerahat timer must count down: $key", mediumChronometer.isCountDown)
         }
     }
 
