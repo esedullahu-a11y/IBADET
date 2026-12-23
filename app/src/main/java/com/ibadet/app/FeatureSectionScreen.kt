@@ -312,6 +312,7 @@ fun FeatureSectionScreen(
                                                             dhikrCounts = dhikrCounts + (match to next)
                                                             prefs.edit().putInt("dhikr_" + match, next).apply()
                                                             CounterHistoryStore.recordChange(context, title, match, next - 1, next, source = "VOICE")
+                                                            sessionRevision++
                                                             voiceStatus = "Tanınan: $match • 1 artırıldı."
                                                         } else {
                                                             voiceStatus = if (phrase.isBlank()) "Zikir tanınamadı; tekrar dene." else "Tanınan söz: $phrase • Listendeki zikirlerle eşleşmedi."
