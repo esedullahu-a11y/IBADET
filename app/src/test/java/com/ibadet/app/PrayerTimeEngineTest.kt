@@ -106,6 +106,27 @@ class PrayerTimeEngineTest {
     }
 
     @Test
+    fun appScheduleCountdownTextChangesAtTheStartAndEndOfEachKerahatPeriod() {
+        val zone = ZoneId.of("Europe/Istanbul")
+        val now = ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val state = PrayerTimeEngine.calculate(41.0082, 28.9784, zone, now)
+        val periods = PrayerTimeEngine.kerahatPeriods(state.sunriseMillis, state.dhuhrMillis, state.maghribMillis)
+
+        periods.forEach { period ->
+            val before = PrayerTimeEngine.dailyDisplayItems(state, period.startMillis - 1_000L)
+                .first { it.name == period.name }
+            val active = PrayerTimeEngine.dailyDisplayItems(state, period.startMillis)
+                .first { it.name == period.name }
+            val ended = PrayerTimeEngine.dailyDisplayItems(state, period.endMillis)
+                .first { it.name == period.name }
+
+            assertEquals("Başlamasına: 00:00:01", before.detailText)
+            assertEquals("Bitişine: 01:00:00", active.detailText)
+            assertEquals("Kerahat vakti sona erdi.", ended.detailText)
+        }
+    }
+
+    @Test
     fun nextKerahatBoundarySelectsTheNextStartOrEndAndReturnsNullAfterAllPeriods() {
         val periods = PrayerTimeEngine.kerahatPeriods(
             sunriseMillis = 1_000_000L,
