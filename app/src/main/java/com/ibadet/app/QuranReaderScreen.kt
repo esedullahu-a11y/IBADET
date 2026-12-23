@@ -270,7 +270,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                         prefs.edit().putString("last_location", "$mode:$selectedIndex").apply()
                         followGlobalIndex = nextGlobal
-                        playVerseAudio(nextGlobal, "\${nextSura.index}:$nextAyah", sourceFolder, allowFallback)
+                        playVerseAudio(nextGlobal, "${nextSura.index}:$nextAyah", sourceFolder, allowFallback)
                     } else {
                         audioStatus = "Ayet tamamlandı."
                     }
@@ -304,7 +304,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 audioStatus = "Seçilen hafızın ses kaynağı açılamadı; Alafasy yedek kaynağı deneniyor."
                 playVerseAudio(globalIndex, verseKey, fallbackFolder, false)
             } else {
-                audioStatus = "Ses başlatılamadı: \${it.message ?: "bağlantı hatası"}"
+                audioStatus = "Ses başlatılamadı: ${it.message ?: "bağlantı hatası"}"
             }
         }
     }
