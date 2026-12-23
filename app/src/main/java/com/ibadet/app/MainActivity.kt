@@ -1296,9 +1296,9 @@ private fun TrackingScreen(
             IconButton(onClick = { showTargetSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
         }
         Spacer(Modifier.height(12.dp))
-        val displayTarget = sectionTarget.takeIf { it > 0 } ?: 100
-        val completedForSection = completedCount.coerceAtMost(displayTarget)
-        val remainingForSection = (displayTarget - completedForSection).coerceAtLeast(0)
+        val hasSectionTarget = sectionTarget > 0
+        val completedForSection = completedCount
+        val remainingForSection = if (hasSectionTarget) (sectionTarget - completedForSection).coerceAtLeast(0) else null
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -1306,7 +1306,7 @@ private fun TrackingScreen(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Hedef", color = Muted, fontSize = 13.sp)
-                    Text(displayTarget.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text(if (hasSectionTarget) sectionTarget.toString() else "Belirlenmedi", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Tamamlanan", color = Muted, fontSize = 13.sp)
@@ -1314,7 +1314,7 @@ private fun TrackingScreen(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Tamamlanmayan", color = Muted, fontSize = 13.sp)
-                    Text(remainingForSection.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text(remainingForSection?.toString() ?: "—", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Okunan", color = Muted, fontSize = 13.sp)
