@@ -87,14 +87,9 @@ object PrayerAlarmScheduler {
             val kerahatPeriods = PrayerTimeEngine.kerahatPeriods(sunrise, dhuhr, maghrib)
             val events = listOf(
                 "İMSAK" to fajr,
-                "SABAH" to fajr,
-                kerahatPeriods[0].name to kerahatPeriods[0].startMillis,
-                "İŞRAK" to kerahatPeriods[0].endMillis,
-                kerahatPeriods[1].name to kerahatPeriods[1].startMillis,
-                "ÖĞLEN" to dhuhr,
+                "SABAH" to fajr
+            ) + PrayerTimeEngine.kerahatNotificationEvents(kerahatPeriods) + listOf(
                 "İKİNDİ" to asr,
-                kerahatPeriods[2].name to kerahatPeriods[2].startMillis,
-                "AKŞAM" to maghrib,
                 "EVVABİN" to (maghrib + 10L * 60_000L),
                 "YATSI" to isha,
                 "VİTİR" to (isha + 10L * 60_000L),
