@@ -12,15 +12,15 @@ object PrayerScheduleOrder {
 
     val defaultOrder = listOf(
         "SEHER", "İMSAK", "SABAH", "GÜNEŞ", "İŞRAK",
-        "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
-        "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
+        "ÖĞLEN KERAHATİ", "ÖĞLEN", "İKİNDİ",
+        "AKŞAM KERAHATİ", "AKŞAM", "EVVABİN",
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD"
     )
 
     val notificationOrder = listOf(
         "SEHER", "GÜNEŞ", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
-        "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
-        "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
+        "ÖĞLEN KERAHATİ", "ÖĞLEN", "İKİNDİ",
+        "AKŞAM KERAHATİ", "AKŞAM", "EVVABİN",
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD", "SAHUR", "İFTAR"
     )
 
