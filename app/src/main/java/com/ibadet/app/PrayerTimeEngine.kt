@@ -106,10 +106,10 @@ object PrayerTimeEngine {
     }
 
     fun dailyDisplayItems(state: PrayerDashboardState, nowMillis: Long = System.currentTimeMillis()): List<PrayerDisplayItem> {
-        val ishraq = state.sunriseMillis + 20L * 60_000L
-        val sunriseKerahatEnd = state.sunriseMillis + 60L * 60_000L
-        val noonKerahatStart = state.dhuhrMillis - 60L * 60_000L
-        val sunsetKerahatStart = state.maghribMillis - 60L * 60_000L
+        val ishraq = state.sunriseMillis + 50L * 60_000L
+        val sunriseKerahatEnd = state.sunriseMillis + 50L * 60_000L
+        val noonKerahatStart = state.dhuhrMillis - 15L * 60_000L
+        val sunsetKerahatStart = state.maghribMillis - 55L * 60_000L
         val evvabinStart = state.maghribMillis
         val evvabinEnd = state.ishaMillis
         val nightThirdStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
@@ -134,7 +134,7 @@ object PrayerTimeEngine {
             PrayerDisplayItem("İMSAK", formatClock(state.fajrMillis)),
             PrayerDisplayItem("SABAH", formatClock(state.fajrMillis)),
             kerahat("GÜNEŞ KERAHATİ", state.sunriseMillis, sunriseKerahatEnd),
-            PrayerDisplayItem("İŞRAK", formatClock(ishraq), "Güneşten 20 dakika sonra"),
+            PrayerDisplayItem("İŞRAK", formatClock(ishraq), "Güneş kerahatinin bitiminden sonra"),
             kerahat("ÖĞLEN ÖNCESİ KERAHATİ", noonKerahatStart, state.dhuhrMillis),
             PrayerDisplayItem("ÖĞLEN", formatClock(state.dhuhrMillis)),
             PrayerDisplayItem("İKİNDİ", formatClock(state.asrMillis)),
