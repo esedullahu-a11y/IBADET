@@ -58,17 +58,35 @@ class LocalBackupManagerTest {
         val prefs = context.getSharedPreferences("ibadet_counter_history", 0)
         try {
             prefs.edit().clear().commit()
-            CounterHistoryStore.recordChange(context, "Zikirlerim", "BackupTest", 5, 7)
+            CounterHistoryStore.recordChange(
+                context, "Zikirlerim", "BackupTest", 5, 12,
+                source = "APP", timestamp = 1_900_000_200_001L
+            )
+            CounterHistoryStore.recordChange(
+                context, "Zikirlerim", "BackupTest", 12, 10,
+                source = "WIDGET", timestamp = 1_900_000_200_002L
+            )
+            val beforeBackup = CounterHistoryStore.history(context, "Zikirlerim", "BackupTest")
+            val beforeSession = CounterHistoryStore.session(context, "Zikirlerim", "BackupTest")!!
             val backup = LocalBackupManager.createBackup(context)
             assertTrue(JSONObject(backup).getJSONObject("preferences").has("ibadet_counter_history"))
 
             prefs.edit().clear().commit()
+            assertTrue(CounterHistoryStore.history(context, "Zikirlerim", "BackupTest").isEmpty())
+            assertEquals(null, CounterHistoryStore.session(context, "Zikirlerim", "BackupTest"))
             LocalBackupManager.restoreBackup(context, backup)
 
             val session = CounterHistoryStore.session(context, "Zikirlerim", "BackupTest")
+            assertEquals(beforeSession.startedAt, session?.startedAt)
+            assertEquals(beforeSession.startValue, session?.startValue)
+            assertEquals(beforeSession.currentValue, session?.currentValue)
+            assertEquals(beforeSession.plusTotal, session?.plusTotal)
+            assertEquals(beforeSession.minusTotal, session?.minusTotal)
+            assertEquals(beforeBackup.toSet(), CounterHistoryStore.history(context, "Zikirlerim", "BackupTest").toSet())
             assertEquals(5, session?.startValue)
-            assertEquals(7, session?.currentValue)
-            assertTrue(CounterHistoryStore.history(context, "Zikirlerim", "BackupTest").isNotEmpty())
+            assertEquals(10, session?.currentValue)
+            assertEquals(7, session?.plusTotal)
+            assertEquals(2, session?.minusTotal)
         } finally {
             prefs.edit().clear().commit()
         }
