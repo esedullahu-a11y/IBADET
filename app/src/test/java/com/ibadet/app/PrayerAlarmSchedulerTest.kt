@@ -34,6 +34,14 @@ class PrayerAlarmSchedulerTest {
         assertEquals(sunrise, events.single { it.first == "GÜNEŞ KERAHATİ" }.second)
         assertEquals(17, events.size)
         assertEquals(17, events.map { it.first }.toSet().size)
+
+        val byName = events.toMap()
+        assertEquals(sunrise, byName.getValue("GÜNEŞ KERAHATİ"))
+        assertEquals(sunrise + 60L * 60_000L, byName.getValue("İŞRAK"))
+        assertEquals(dhuhr - 60L * 60_000L, byName.getValue("ÖĞLEN ÖNCESİ KERAHATİ"))
+        assertEquals(dhuhr, byName.getValue("ÖĞLEN"))
+        assertEquals(maghrib - 60L * 60_000L, byName.getValue("AKŞAM ÖNCESİ KERAHATİ"))
+        assertEquals(maghrib, byName.getValue("AKŞAM"))
     }
 
     @Test
