@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -389,7 +390,7 @@ fun FeatureSectionScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp)
+                                Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
                                 val activeSession = remember(sessionRevision, dhikr) { CounterHistoryStore.session(context, title, dhikr) }
                                 if (activeSession != null) {
                                     Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
