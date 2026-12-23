@@ -1,7 +1,7 @@
 name: Android build
 
 concurrency:
-  group: android-build-${{ github.ref }}
+  group: android-build-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
   queue: max
 
