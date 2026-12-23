@@ -58,7 +58,30 @@ class PrayerWidgetSizeTest {
             assertTrue("Missing kerahat timer for $key", timerId != 0)
             assertNotNull(root.findViewById<TextView>(phaseId))
             assertNotNull(root.findViewById<TextView>(timerId))
+            assertTrue(
+                "Kerahat timer must be an Android Chronometer for live seconds: $key",
+                root.findViewById<android.widget.Chronometer>(timerId) != null
+            )
         }
+    }
+
+    @Test
+    fun widgetKerahatCountdownUsesTheSameStartActiveAndEndedPhases() {
+        val start = 1_000_000L
+        val end = start + 60L * 60_000L
+        val before = PrayerTimeEngine.kerahatCountdown(start, end, start - 10_000L)
+        val active = PrayerTimeEngine.kerahatCountdown(start, end, start + 10_000L)
+        val ended = PrayerTimeEngine.kerahatCountdown(start, end, end)
+
+        assertEquals("Başlamasına", before.phaseText)
+        assertEquals(10_000L, before.remainingMillis)
+        assertTrue(before.isCounting)
+        assertEquals("Bitişine", active.phaseText)
+        assertEquals(59L * 60_000L + 50_000L, active.remainingMillis)
+        assertTrue(active.isCounting)
+        assertEquals("Kerahat vakti sona erdi.", ended.phaseText)
+        assertEquals(0L, ended.remainingMillis)
+        assertEquals(false, ended.isCounting)
     }
 
     @Test
