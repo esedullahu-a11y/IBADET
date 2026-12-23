@@ -161,7 +161,13 @@ class PrayerWidgetSizeTest {
         assertEquals(15, items.size)
         assertEquals("SEHER", items.first().name)
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis), items.first { it.name == "GÜNEŞ" }.timeText)
-        assertTrue(items.first { it.name == "GÜNEŞ" }.detailText.startsWith("Kerahat vakti"))
+        val sunriseDetail = items.first { it.name == "GÜNEŞ" }.detailText
+        assertTrue(sunriseDetail.contains("KERAHAT VAKTİ ZAMANI"))
+        assertTrue(sunriseDetail.contains("KERAHAT VAKTİNE KALAN ZAMAN"))
+        assertTrue(sunriseDetail.contains("KERAHAT VAKTİ BAŞLANGICI"))
+        assertTrue(sunriseDetail.contains("KERAHAT VAKTİ BİTİŞİ"))
+        assertTrue(sunriseDetail.contains("ŞU ANKİ VAKİT"))
+        assertTrue(sunriseDetail.contains("GEÇEN ZAMAN"))
         assertEquals(
             listOf("GÜNEŞ", "ÖĞLEN KERAHATİ", "AKŞAM KERAHATİ"),
             items.filter { it.isKerahat }.map { it.name }
