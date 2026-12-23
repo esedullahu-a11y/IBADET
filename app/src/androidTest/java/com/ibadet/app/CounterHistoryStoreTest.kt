@@ -136,4 +136,95 @@ class CounterHistoryStoreTest {
         assertTrue(selectedDay.all { it.timestamp < start + 1_000 })
     }
 
+    @Test
+    fun unchangedValueDoesNotCreateHistoryOrStartSession() {
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Allah", 7, 7)
+        assertNull(CounterHistoryStore.session(context, "Zikirlerim", "Allah"))
+        assertTrue(CounterHistoryStore.history(context, "Zikirlerim", "Allah").isEmpty())
+        assertFalse(CounterHistoryStore.finishSession(context, "Zikirlerim", "Allah"))
+    }
+
+    @Test
+    fun finishingAnInactiveSessionIsIdempotentAndNextSessionGetsNewIdentity() {
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Genel", 10, 11)
+        val firstMovement = CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+            .first { it.source == "APP" }
+        assertTrue(CounterHistoryStore.finishSession(context, "Hatimlerim", "Genel"))
+        assertFalse(CounterHistoryStore.finishSession(context, "Hatimlerim", "Genel"))
+
+        CounterHistoryStore.startSession(context, "Hatimlerim", "Genel", 11)
+        CounterHistoryStore.recordChange(context, "Hatimlerim", "Genel", 11, 12)
+        val secondMovement = CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+            .first { it.source == "APP" }
+
+        assertTrue(firstMovement.sessionId != secondMovement.sessionId)
+        assertEquals(2, CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+            .count { it.source == "SESSION_START" })
+        assertEquals(1, CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+            .count { it.source == "SESSION_FINISH" })
+    }
+
+    @Test
+    fun concurrentChangesDoNotLoseHistoryOrSessionMovements() {
+        val workers = 40
+        val ready = java.util.concurrent.CountDownLatch(workers)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val done = java.util.concurrent.CountDownLatch(workers)
+
+        repeat(workers) {
+            Thread {
+                ready.countDown()
+                try {
+                    start.await()
+                    CounterHistoryStore.recordChange(
+                        context, "Zikirlerim", "Eşzamanlı", 0, 1, source = "APP"
+                    )
+                } finally {
+                    done.countDown()
+                }
+            }.start()
+        }
+
+        assertTrue("İş parçacıkları zamanında hazır olmadı", ready.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        start.countDown()
+        assertTrue("İşlemler zamanında tamamlanmadı", done.await(10, java.util.concurrent.TimeUnit.SECONDS))
+
+        val session = CounterHistoryStore.session(context, "Zikirlerim", "Eşzamanlı")!!
+        assertEquals(workers, session.plusTotal)
+        assertEquals(workers, CounterHistoryStore.history(context, "Zikirlerim", "Eşzamanlı")
+            .count { it.source == "APP" })
+    }
+
+    @Test
+    fun malformedStoredRowsAreIgnoredAndHistoryIsNewestFirst() {
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Sübhanallah", 0, 1, timestamp = 100L)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Sübhanallah", 1, 2, timestamp = 200L)
+        val prefs = context.getSharedPreferences("ibadet_counter_history", 0)
+        val raw = prefs.getStringSet("entries", emptySet()).orEmpty().toMutableSet()
+        raw.add("bozuk-kayıt")
+        raw.add("300|not-base64!|not-base64!|x|2|1|x|session|v1|unique")
+        assertTrue(prefs.edit().putStringSet("entries", raw).commit())
+
+        val movements = CounterHistoryStore.history(context, "Zikirlerim", "Sübhanallah")
+            .filter { it.source == "APP" }
+        assertEquals(listOf(200L, 100L), movements.map { it.timestamp })
+        assertEquals(listOf(2, 1), movements.map { it.after })
+    }
+
+    @Test
+    fun historyCanBeFilteredBySectionAndItemWithoutCrossContamination() {
+        CounterHistoryStore.recordChange(context, "Namazlarım", "Sabah", 0, 1, timestamp = 1_000L)
+        CounterHistoryStore.recordChange(context, "Namazlarım", "Öğlen", 0, 2, timestamp = 2_000L)
+        CounterHistoryStore.recordChange(context, "Zikirlerim", "Sabah", 0, 3, timestamp = 3_000L)
+
+        val prayerMorning = CounterHistoryStore.history(context, "Namazlarım", "Sabah")
+            .filter { it.source == "APP" }
+        assertEquals(1, prayerMorning.size)
+        assertEquals(1, prayerMorning.single().after)
+        assertEquals(2, CounterHistoryStore.history(context, "Namazlarım")
+            .count { it.source == "APP" })
+        assertEquals(1, CounterHistoryStore.history(context, item = "Sabah")
+            .count { it.source == "APP" })
+    }
+
 }
