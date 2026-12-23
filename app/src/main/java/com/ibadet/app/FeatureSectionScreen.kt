@@ -316,7 +316,7 @@ fun FeatureSectionScreen(
                         error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS &&
                         error != SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
                         runCatching { recognizer.startListening(speechIntent()) }
-                            .onFailure { voiceListening = false; voiceStatus = "Sesli okuma durdu: \${it.message}" }
+                            .onFailure { voiceListening = false; voiceStatus = "Sesli okuma durdu: ${it.message}" }
                     } else {
                         voiceListening = false
                         if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) voiceStatus = "Mikrofon izni gerekli."
@@ -349,7 +349,7 @@ fun FeatureSectionScreen(
                     }
                     if (voiceListening && voiceRecognizer === recognizer) {
                         runCatching { recognizer.startListening(speechIntent()) }
-                            .onFailure { voiceListening = false; voiceStatus = "Sesli okuma durdu: \${it.message}" }
+                            .onFailure { voiceListening = false; voiceStatus = "Sesli okuma durdu: ${it.message}" }
                     }
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
@@ -359,7 +359,7 @@ fun FeatureSectionScreen(
             recognizer.startListening(speechIntent())
         }.onFailure {
             voiceListening = false
-            voiceStatus = "Sesli okuma başlatılamadı: \${it.message}"
+            voiceStatus = "Sesli okuma başlatılamadı: ${it.message}"
         }
     }
 
