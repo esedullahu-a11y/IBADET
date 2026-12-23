@@ -11,12 +11,29 @@ object PrayerScheduleOrder {
     const val KEY = "prayer_display_order"
 
     val defaultOrder = listOf(
-        "SEHER", "GÜNEŞ", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
+        "SEHER", "İMSAK", "SABAH", "GÜNEŞ", "İŞRAK",
         "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
         "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
-        "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD",
-        "SAHUR", "İFTAR"
+        "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD"
     )
+
+    private const val DISPLAY_NAME_PREFIX = "prayer_display_name_"
+
+    fun displayName(context: Context, canonicalName: String): String =
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .getString(DISPLAY_NAME_PREFIX + canonicalName, null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: canonicalName
+
+    fun saveDisplayName(context: Context, canonicalName: String, displayName: String) {
+        val value = displayName.trim().take(24)
+        val editor = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+        if (value.isEmpty() || value == canonicalName) editor.remove(DISPLAY_NAME_PREFIX + canonicalName)
+        else editor.putString(DISPLAY_NAME_PREFIX + canonicalName, value)
+        editor.apply()
+        PrayerWidgetProvider.refreshAll(context)
+    }
 
     fun normalize(order: List<String>): List<String> {
         val normalized = order.filter { it in defaultOrder }.distinct().toMutableList()
@@ -28,9 +45,7 @@ object PrayerScheduleOrder {
             }
         }
         // SEHER is the user's required first item, including for existing saved orders.
-        normalized.remove("SEHER")
-        normalized.add(0, "SEHER")
-        return normalized
+        return defaultOrder.filter { it in normalized }
     }
 
     fun load(context: Context): List<String> {
