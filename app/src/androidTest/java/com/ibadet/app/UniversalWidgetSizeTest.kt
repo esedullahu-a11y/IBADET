@@ -29,10 +29,6 @@ class UniversalWidgetSizeTest {
         assertFalse(threeByThree.tiny)
         assertFalse(threeByThree.compact)
 
-        val threeByThree = universalWidgetSizeFor(210, 210)
-        assertFalse(threeByThree.tiny)
-        assertFalse(threeByThree.compact)
-
         val fourByFour = universalWidgetSizeFor(280, 280)
         assertFalse(fourByFour.tiny)
         assertFalse(fourByFour.compact)
@@ -104,4 +100,28 @@ class UniversalWidgetSizeTest {
         assertNotNull(root.findViewById<Button>(R.id.allah_widget_plus))
         assertNotNull(root.findViewById<Button>(R.id.allah_widget_minus))
     }
+    @Test
+    fun universalWidgetUsesTheSameSixPalettesAsTheApp() {
+        val ids = listOf("emerald", "mint", "night", "purple", "gold", "ocean")
+        val palettes = ids.map { universalWidgetPaletteFor(it) }
+        assertEquals(6, palettes.distinct().size)
+        assertEquals(universalWidgetPaletteFor("emerald"), universalWidgetPaletteFor("unknown"))
+        assertEquals(0xFF101B2A.toInt(), universalWidgetPaletteFor("night").background)
+        assertEquals(0xFF1B2A3D.toInt(), universalWidgetPaletteFor("night").surface)
+        assertEquals(0xFF315C91.toInt(), universalWidgetPaletteFor("night").primary)
+        assertEquals(0xFFF5F0E4.toInt(), universalWidgetPaletteFor("gold").onSurface)
+    }
+
+    @Test
+    fun widgetCounterSummaryReadsTheSameSharedValueWrittenByTheApp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", android.content.Context.MODE_PRIVATE)
+        zikirPrefs.edit().putInt("dhikr_Allahu Ekber", 1234).commit()
+
+        val displayed = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allahu Ekber")
+        assertEquals(java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR")).format(1234), displayed)
+
+        zikirPrefs.edit().remove("dhikr_Allahu Ekber").commit()
+    }
+
 }
