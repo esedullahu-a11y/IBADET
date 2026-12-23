@@ -183,6 +183,7 @@ fun FeatureSectionScreen(
         }
         val trackingPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
         val completed = trackingPrefs.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
+        val beforeCount = completed.count { it.startsWith("$section:") }
         val key = "$section:$number"
         val restoredState = historyUndoRestoredState(key in completed, action)
         if (restoredState == null) {
@@ -191,6 +192,11 @@ fun FeatureSectionScreen(
         }
         if (restoredState) completed.add(key) else completed.remove(key)
         trackingPrefs.edit().putStringSet("completed", completed.toSet()).apply()
+        val afterCount = completed.count { it.startsWith("$section:") }
+        CounterHistoryStore.recordChange(
+            context, section, "Genel", beforeCount, afterCount, source = "UNDO",
+            movement = if (restoredState) 1 else -1
+        )
         onDataChanged()
         val next = historyEntries.filterNot { it == entry }
         historyEntries = next
@@ -200,7 +206,7 @@ fun FeatureSectionScreen(
     val todayLabel = remember(title) {
         SimpleDateFormat("EEEE, d MMMM yyyy", Locale("tr", "TR")).format(Date())
     }
-    val historyCounterEntries = remember(historyDateInput, sessionRevision) {
+    val historyCounterEntries = run {
         val parsed = runCatching { SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).apply { isLenient = false }.parse(historyDateInput)?.time }.getOrNull()
         if (parsed == null) emptyList() else {
             val calendar = java.util.Calendar.getInstance().apply { timeInMillis = parsed; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
@@ -209,7 +215,7 @@ fun FeatureSectionScreen(
             CounterHistoryStore.history(context, from = from, until = calendar.timeInMillis)
         }
     }
-    val historyEntriesForDay = remember(historyEntries, historyDateInput) {
+    val historyEntriesForDay = run {
         val parsed = runCatching { SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).apply { isLenient = false }.parse(historyDateInput)?.time }.getOrNull()
         if (parsed == null) emptyList() else {
             val calendar = java.util.Calendar.getInstance().apply { timeInMillis = parsed; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
