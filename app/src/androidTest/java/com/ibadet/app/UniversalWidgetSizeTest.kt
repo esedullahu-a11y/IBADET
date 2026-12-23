@@ -129,4 +129,59 @@ class UniversalWidgetSizeTest {
         tesbihatPrefs.edit().remove("counter_Sabah").commit()
     }
 
+    @Test
+    fun approvedWidgetDhikrActionUpdatesAppDataAndWidgetSummary() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", android.content.Context.MODE_PRIVATE)
+        val item = "IkiYonTestZikri"
+        prefs.edit().putInt("dhikr_" + item, 40).commit()
+
+        val id = WidgetActionStore.enqueue(context, "Zikirlerim", "ZIKIR_PLUS", item)
+        val pending = WidgetActionStore.action(context, id)!!
+        assertEquals("BEKLIYOR", pending.decision)
+        assertEquals(40, prefs.getInt("dhikr_" + item, -1))
+        assertTrue(WidgetActionStore.pending(context).any { it.id == id })
+
+        assertTrue(applyApprovedWidgetCounterAction(context, pending))
+
+        assertEquals(41, prefs.getInt("dhikr_" + item, -1))
+        assertEquals("ONAYLANDI", WidgetActionStore.action(context, id)!!.decision)
+        assertTrue(WidgetActionStore.action(context, id)!!.applied)
+        assertFalse(WidgetActionStore.pending(context).any { it.id == id })
+        assertEquals(
+            java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR")).format(41),
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", item)
+        )
+        assertFalse(applyApprovedWidgetCounterAction(context, WidgetActionStore.action(context, id)!!))
+        assertEquals(41, prefs.getInt("dhikr_" + item, -1))
+
+        prefs.edit().remove("dhikr_" + item).commit()
+    }
+
+    @Test
+    fun approvedWidgetTesbihatActionUpdatesAppDataAndWidgetSummary() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", android.content.Context.MODE_PRIVATE)
+        val item = "IkiYonTestSabah"
+        prefs.edit().putInt("counter_" + item, 8).commit()
+
+        val id = WidgetActionStore.enqueue(
+            context, "Farz Namazlarımın Tesbihatları", "COUNTER_PLUS", item
+        )
+        val pending = WidgetActionStore.action(context, id)!!
+        assertEquals(8, prefs.getInt("counter_" + item, -1))
+        assertTrue(applyApprovedWidgetCounterAction(context, pending))
+
+        assertEquals(9, prefs.getInt("counter_" + item, -1))
+        assertEquals("ONAYLANDI", WidgetActionStore.action(context, id)!!.decision)
+        assertEquals(
+            "Tamamlanan: 9",
+            AllahDhikrWidgetProvider.widgetSummaryFor(
+                context, "Farz Namazlarımın Tesbihatları", item
+            )
+        )
+
+        prefs.edit().remove("counter_" + item).commit()
+    }
+
 }
