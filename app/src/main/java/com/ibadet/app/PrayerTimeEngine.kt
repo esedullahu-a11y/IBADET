@@ -15,6 +15,12 @@ data class PrayerMoment(val name: String, val epochMillis: Long)
 
 data class KerahatPeriod(val name: String, val startMillis: Long, val endMillis: Long)
 
+data class KerahatCountdown(
+    val phaseText: String,
+    val remainingMillis: Long,
+    val isCounting: Boolean
+)
+
 data class PrayerDisplayItem(
     val name: String,
     val timeText: String,
@@ -48,6 +54,21 @@ data class PrayerDashboardState(
 object PrayerTimeEngine {
     const val KERAHAT_DURATION_MINUTES = 60L
     private const val KERAHAT_DURATION_MILLIS = KERAHAT_DURATION_MINUTES * 60_000L
+
+    fun kerahatCountdown(startMillis: Long, endMillis: Long, nowMillis: Long): KerahatCountdown =
+        when {
+            nowMillis < startMillis -> KerahatCountdown(
+                "Başlamasına",
+                (startMillis - nowMillis).coerceAtLeast(0L),
+                true
+            )
+            nowMillis < endMillis -> KerahatCountdown(
+                "Bitişine",
+                (endMillis - nowMillis).coerceAtLeast(0L),
+                true
+            )
+            else -> KerahatCountdown("Kerahat vakti sona erdi.", 0L, false)
+        }
 
     fun kerahatPeriods(sunriseMillis: Long, dhuhrMillis: Long, maghribMillis: Long): List<KerahatPeriod> =
         listOf(
@@ -128,10 +149,11 @@ object PrayerTimeEngine {
         val nightThirdStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
 
         fun kerahat(name: String, start: Long, end: Long): PrayerDisplayItem {
-            val detail = when {
-                nowMillis < start -> "Başlamasına: " + formatDuration(start - nowMillis)
-                nowMillis < end -> "Bitişine: " + formatDuration(end - nowMillis)
-                else -> "Bugünkü süre tamamlandı"
+            val countdown = kerahatCountdown(start, end, nowMillis)
+            val detail = if (countdown.isCounting) {
+                countdown.phaseText + ": " + formatDuration(countdown.remainingMillis)
+            } else {
+                countdown.phaseText
             }
             return PrayerDisplayItem(
                 name = name,
