@@ -106,6 +106,22 @@ class PrayerTimeEngineTest {
     }
 
     @Test
+    fun nextKerahatBoundarySelectsTheNextStartOrEndAndReturnsNullAfterAllPeriods() {
+        val periods = PrayerTimeEngine.kerahatPeriods(
+            sunriseMillis = 1_000_000L,
+            dhuhrMillis = 20_000_000L,
+            maghribMillis = 40_000_000L
+        )
+        assertEquals(1_000_000L, PrayerTimeEngine.nextKerahatBoundary(periods, 999_999L))
+        assertEquals(1_000_000L + 60L * 60_000L, PrayerTimeEngine.nextKerahatBoundary(periods, 1_000_000L))
+        assertEquals(20_000_000L - 60L * 60_000L, PrayerTimeEngine.nextKerahatBoundary(periods, 1_000_000L + 60L * 60_000L))
+        assertEquals(20_000_000L, PrayerTimeEngine.nextKerahatBoundary(periods, 20_000_000L - 60L * 60_000L))
+        assertEquals(40_000_000L - 60L * 60_000L, PrayerTimeEngine.nextKerahatBoundary(periods, 20_000_000L))
+        assertEquals(40_000_000L, PrayerTimeEngine.nextKerahatBoundary(periods, 40_000_000L - 60L * 60_000L))
+        assertEquals(null, PrayerTimeEngine.nextKerahatBoundary(periods, 40_000_000L))
+    }
+
+    @Test
     fun durationUsesHoursMinutesAndSeconds() {
         assertEquals("01:01:01", PrayerTimeEngine.formatDuration(3_661_000L))
         assertEquals("00:00:00", PrayerTimeEngine.formatDuration(-1L))
