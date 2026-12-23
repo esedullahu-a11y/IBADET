@@ -129,6 +129,11 @@ class ProphetSourceClickTest {
     @Test
     fun zikirlerimEntriesStartAtRequestedCount() {
         compose.waitForIdle()
+        // This test asserts the built-in defaults, independent of a previous user-customized list.
+        compose.activity.getSharedPreferences("ibadet_feature_Zikirlerim", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString("dhikr_names", listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat").joinToString("\n"))
+            .commit()
         compose.onNodeWithTag("home-sections-list")
             .performScrollToNode(hasTestTag("section-Zikirlerim"))
         compose.onNodeWithTag("section-Zikirlerim").performClick()
