@@ -227,6 +227,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val session = when (sessionSection) {
                 "Zikirlerim", "Farz Namazlarımın Tesbihatları" ->
                     CounterHistoryStore.session(context, sessionSection, item)
+                "Namazlarım", "Hatimlerim", "Oruçlarım" ->
+                    CounterHistoryStore.session(context, sessionSection, "Genel")
                 else -> null
             }
             return if (session == null) summary else summary + "\nOturum: " +
