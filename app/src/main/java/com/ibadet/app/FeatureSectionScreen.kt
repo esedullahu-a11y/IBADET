@@ -76,6 +76,7 @@ fun FeatureSectionScreen(
         context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE)
     }
     val displayTitle = sectionCustomizationPrefs.getString("title_$title", title) ?: title
+    val showNestedCards = sectionCustomizationPrefs.getBoolean("nested_$title", true)
     var input by remember { mutableStateOf("") }
     var sessionRevision by remember { mutableIntStateOf(0) }
     var historyDateInput by remember { mutableStateOf(SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date())) }
@@ -389,6 +390,7 @@ fun FeatureSectionScreen(
             }
         }
 
+        if (showNestedCards) {
         when (title) {
             "Zikirlerim" -> {
                 items(dhikrNames, key = { it }) { dhikr ->
@@ -812,6 +814,11 @@ fun FeatureSectionScreen(
             }
             else -> {
                 item { Text("Bu bölümün kapsamı ve içerikleri henüz tamamlanmadı.", color = featureMuted, fontSize = 13.sp) }
+            }
+        }
+        } else {
+            item {
+                Text("Bu sekmenin alt kartları Ayarlarım bölümünden gizlendi.", color = featureMuted, fontSize = 12.sp)
             }
         }
         item {

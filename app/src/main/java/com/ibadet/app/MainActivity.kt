@@ -903,6 +903,9 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     var managedSummaryVisible by remember(managedSection) {
         mutableStateOf(sectionCustomizationPrefs.getBoolean("summary_$managedSection", true))
     }
+    var managedNestedVisible by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getBoolean("nested_$managedSection", true))
+    }
     var managedMenuExpanded by remember { mutableStateOf(false) }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
@@ -1033,12 +1036,17 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 Text("Takip ekranında özet kartı gösterilsin", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
                 Switch(checked = managedSummaryVisible, onCheckedChange = { managedSummaryVisible = it })
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Sekmenin alt kartları ve takip listesi gösterilsin", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Switch(checked = managedNestedVisible, onCheckedChange = { managedNestedVisible = it })
+            }
             Button(onClick = {
                 sectionCustomizationPrefs.edit()
                     .putString("title_$managedSection", managedTabName.trim().ifBlank { managedSection })
                     .putString("content_$managedSection", managedTabContent.trim())
                     .putBoolean("visible_$managedSection", managedTabVisible)
                     .putBoolean("summary_$managedSection", managedSummaryVisible)
+                    .putBoolean("nested_$managedSection", managedNestedVisible)
                     .apply()
                 Toast.makeText(context, "$managedSection görünüm ayarları kaydedildi.", Toast.LENGTH_SHORT).show()
             }, modifier = Modifier.fillMaxWidth()) { Text("Sekme ve kart ayarlarını kaydet") }
@@ -1374,6 +1382,7 @@ private fun TrackingScreen(
     val namazCategories = widgetPrayerCategories
     val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
     val showSummaryCard = sectionCustomizationPrefs.getBoolean("summary_$title", true)
+    val showNestedCards = sectionCustomizationPrefs.getBoolean("nested_$title", true)
     var selectedNamazCategory by remember(title, initialItem) {
         mutableStateOf(if (title == "Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel")
     }
@@ -1514,7 +1523,7 @@ private fun TrackingScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        LazyVerticalGrid(
+        if (showNestedCards) LazyVerticalGrid(
             columns = GridCells.Fixed(gridColumns),
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(2.dp),
