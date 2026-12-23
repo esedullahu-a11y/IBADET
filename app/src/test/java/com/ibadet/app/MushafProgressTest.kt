@@ -59,6 +59,13 @@ class MushafProgressTest {
         assertTrue(MushafProgress.isJuzComplete(3, MushafEdition.MADINAH, threeJuzPages + 62))
     }
 
+    @Test fun completingJuzOutOfOrderCountsItImmediately() {
+        val progress = mapOf(28 to MushafProgress.pagesForJuz(28, MushafEdition.TURKEY).toSet())
+        assertEquals(1, MushafProgress.completedJuzCount(MushafEdition.TURKEY, progress))
+        assertTrue(MushafProgress.isJuzComplete(28, MushafEdition.TURKEY, progress[28].orEmpty()))
+        assertFalse(MushafProgress.isHatimComplete(MushafEdition.TURKEY, progress))
+    }
+
     @Test fun oneCompletedJuzDoesNotCompleteTheWholeHatim() {
         val progress = mapOf(1 to MushafProgress.pagesForJuz(1, MushafEdition.TURKEY).toSet())
         assertEquals(1, MushafProgress.completedJuzCount(MushafEdition.TURKEY, progress))

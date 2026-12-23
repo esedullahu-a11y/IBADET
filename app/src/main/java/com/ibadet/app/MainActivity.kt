@@ -1453,6 +1453,7 @@ private fun TrackingScreen(
     val mushafPreferences = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
     val preferredMushaf = MushafEdition.fromStorage(mushafPreferences.getString("mushaf_edition", "TURKEY"))
     var selectedJuz by remember(title) { mutableIntStateOf(0) }
+    BackHandler(enabled = title == "Hatimlerim" && selectedJuz > 0) { selectedJuz = 0 }
     var hatimCycle by remember { mutableIntStateOf(trackingPrefs.getInt("hatim_current_cycle", 1).coerceAtLeast(1)) }
     // A hatim cycle keeps the Mushaf edition it started with. Changing Settings
     // applies to the next cycle, so existing page marks are never reinterpreted. 
@@ -1475,6 +1476,9 @@ private fun TrackingScreen(
         ?: 0
     val activeJuzReadPages = completedPagesByJuz[activeJuz].orEmpty().size
     val activeJuzPageTotal = if (activeJuz in 1..30) MushafProgress.pageCount(activeJuz, hatimEdition) else 0
+    var activeJuzLastPage by remember(hatimCycle, activeJuz) {
+        mutableIntStateOf(trackingPrefs.getInt("hatim_last_page_cycle_${hatimCycle}_$activeJuz", 0))
+    }
     val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
     var showTargetSettings by remember { mutableStateOf(false) }
     var targetValue by remember(title) { mutableStateOf(trackingPrefs.getInt("target_" + title, 0).takeIf { it > 0 }?.toString() ?: "") }
@@ -1526,6 +1530,28 @@ private fun TrackingScreen(
                     metric("Okuduğum cüzün sayfa sayısı", "$activeJuzReadPages / $activeJuzPageTotal")
                     metric("Başladığım cüzün sayısı", if (activeJuz > 0) activeJuz.toString() else "—")
                     metric("Başladığım cüzün sayfa sayısı", activeJuzPageTotal.toString())
+                    @Composable
+                    fun progressStrip(label: String, values: List<Int>, done: Set<Int>, selected: Int = -1) {
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(label, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                values.forEach { value ->
+                                    val marked = value in done
+                                    Box(Modifier.size(31.dp).background(if (marked) Emerald else if (value == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.background, RoundedCornerShape(7.dp)).border(1.dp, if (marked) Emerald else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                                        Text(value.toString(), color = if (marked) Color.White else MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val completedJuzNumbers = (1..30).filter { MushafProgress.isJuzComplete(it, hatimEdition, completedPagesByJuz[it].orEmpty()) }.toSet()
+                    val startedJuzNumbers = (1..30).filter { completedPagesByJuz[it].orEmpty().isNotEmpty() }.toSet()
+                    val activeJuzPages = if (activeJuz in 1..30) MushafProgress.pagesForJuz(activeJuz, hatimEdition).toList() else emptyList()
+                    progressStrip("OKUDUĞUM CÜZLER • TAMAMLANANLAR", (1..30).toList(), completedJuzNumbers)
+                    progressStrip("OKUDUĞUM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty())
+                    progressStrip("BAŞLADIĞIM CÜZLER", (1..30).toList(), startedJuzNumbers, activeJuz)
+                    progressStrip("BAŞLADIĞIM CÜZÜN SAYFALARI", activeJuzPages, completedPagesByJuz[activeJuz].orEmpty(), activeJuzLastPage)
+                    if (activeJuz > 0) metric("Son işaretlediğim sayfa", if (activeJuzLastPage in activeJuzPages) "$activeJuzLastPage / ${activeJuzPages.last()}" else "Henüz sayfa işaretlenmedi")
                 } else {
                     val totalLabel = if (title == "Namazlarım") "Toplam namaz sayısı" else "Hedef"
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1602,6 +1628,8 @@ private fun TrackingScreen(
                                     val key = "$selectedJuz:$number"
                                     val updated = hatimPageMarks.toMutableSet()
                                     if (key in updated) updated.remove(key) else updated.add(key)
+                                    activeJuzLastPage = number
+                                    trackingPrefs.edit().putInt("hatim_last_page_cycle_${hatimCycle}_$selectedJuz", number).apply()
                                     hatimPageMarks = updated
                                     trackingPrefs.edit()
                                         .putString("hatim_edition_cycle_$hatimCycle", hatimEdition.storageKey)
