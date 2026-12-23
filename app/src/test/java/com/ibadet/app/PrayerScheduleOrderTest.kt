@@ -7,7 +7,8 @@ class PrayerScheduleOrderTest {
     @Test
     fun defaultOrderContainsEveryDisplayedEntryIncludingKerahatWindows() {
         assertEquals(18, PrayerScheduleOrder.defaultOrder.size)
-        assertEquals("GÜNEŞ", PrayerScheduleOrder.defaultOrder.first())
+        assertEquals("SEHER", PrayerScheduleOrder.defaultOrder.first())
+        assertEquals("GÜNEŞ", PrayerScheduleOrder.defaultOrder[1])
         assertEquals(
             listOf("GÜNEŞ KERAHATİ", "ÖĞLEN ÖNCESİ KERAHATİ", "AKŞAM ÖNCESİ KERAHATİ"),
             PrayerScheduleOrder.defaultOrder.filter { it.contains("KERAHATİ") }
@@ -25,11 +26,11 @@ class PrayerScheduleOrderTest {
     }
 
     @Test
-    fun legacySeventeenEntryOrderAddsSunriseAtTheBeginningWithoutReorderingExistingEntries() {
-        val legacy = PrayerScheduleOrder.defaultOrder.filterNot { it == "GÜNEŞ" }
+    fun legacyOrderAddsSeherAtTheBeginningAndKeepsExistingRelativeOrder() {
+        val legacy = PrayerScheduleOrder.defaultOrder.filterNot { it == "SEHER" }
         val normalized = PrayerScheduleOrder.normalize(legacy)
 
-        assertEquals("GÜNEŞ", normalized.first())
+        assertEquals("SEHER", normalized.first())
         assertEquals(legacy, normalized.drop(1))
         assertEquals(18, normalized.distinct().size)
     }
@@ -39,6 +40,6 @@ class PrayerScheduleOrderTest {
         val normalized = PrayerScheduleOrder.normalize(listOf("İMSAK", "SABAH", "SABAH", "BOGUS"))
         assertEquals(18, normalized.size)
         assertEquals(18, normalized.toSet().size)
-        assertEquals("GÜNEŞ", normalized.first())
+        assertEquals("SEHER", normalized.first())
     }
 }
