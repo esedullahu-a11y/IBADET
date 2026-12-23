@@ -70,6 +70,11 @@ object PrayerTimeEngine {
             else -> KerahatCountdown("Kerahat vakti sona erdi.", 0L, false)
         }
 
+    fun nextKerahatBoundary(periods: List<KerahatPeriod>, nowMillis: Long): Long? =
+        periods.flatMap { listOf(it.startMillis, it.endMillis) }
+            .filter { it > nowMillis }
+            .minOrNull()
+
     fun kerahatPeriods(sunriseMillis: Long, dhuhrMillis: Long, maghribMillis: Long): List<KerahatPeriod> =
         listOf(
             KerahatPeriod("GÜNEŞ KERAHATİ", sunriseMillis, sunriseMillis + KERAHAT_DURATION_MILLIS),
