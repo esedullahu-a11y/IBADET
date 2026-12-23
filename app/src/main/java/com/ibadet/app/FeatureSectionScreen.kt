@@ -102,6 +102,8 @@ fun FeatureSectionScreen(
         )
     }
     var newDhikrName by remember { mutableStateOf("") }
+    var showSectionSettings by remember { mutableStateOf(false) }
+    var sectionTargetInput by remember { mutableStateOf(prefs.getInt("target_general", 0).toString()) }
     var confirmDhikrReset by remember { mutableStateOf<String?>(null) }
     var confirmPrayerReset by remember { mutableStateOf<String?>(null) }
     var dhikrCounts by remember {
@@ -290,6 +292,7 @@ fun FeatureSectionScreen(
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
                     modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
                 Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                IconButton(onClick = { showSectionSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
             }
         }
 
@@ -840,5 +843,26 @@ fun FeatureSectionScreen(
                 )
             }
         }
+    if (showSectionSettings) {
+        AlertDialog(
+            onDismissRequest = { showSectionSettings = false },
+            title = { Text(title + " ayarları") },
+            text = {
+                OutlinedTextField(
+                    value = sectionTargetInput,
+                    onValueChange = { sectionTargetInput = it.filter(Char::isDigit).take(8) },
+                    label = { Text("Hedeflenen sayı") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    prefs.edit().putInt("target_general", sectionTargetInput.toIntOrNull() ?: 0).apply()
+                    showSectionSettings = false
+                }) { Text("Kaydet") }
+            },
+            dismissButton = { TextButton(onClick = { showSectionSettings = false }) { Text("Vazgeç") } }
+        )
+    }
     }
 }
