@@ -26,9 +26,9 @@ internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) 
 internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
 
 internal val prayerWidgetSlotKeys = listOf(
-    "seher", "gunes_vakti", "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
+    "seher", "imsak", "sabah", "gunes_vakti", "israk", "oglen_kerahat", "oglen",
     "ikindi", "aksam_kerahat", "aksam", "evvabin", "yatsi", "vitr",
-    "kabir_nur", "teheccud", "sahur", "iftar"
+    "kabir_nur", "teheccud"
 )
 
 internal fun prayerWidgetLayoutModeForSize(widthDp: Int, heightDp: Int): PrayerWidgetLayoutMode = when {
@@ -214,7 +214,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 )
                 val kerahatItems = items.filter { it.isKerahat }
                 val mediumKerahatIds = mapOf(
-                    "GÜNEŞ KERAHATİ" to "gunes",
+                    "GÜNEŞ" to "gunes",
                     "ÖĞLEN ÖNCESİ KERAHATİ" to "oglen",
                     "AKŞAM ÖNCESİ KERAHATİ" to "aksam"
                 )
@@ -224,7 +224,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     val timeId = context.resources.getIdentifier("widget_medium_${key}_time", "id", context.packageName)
                     val phaseId = context.resources.getIdentifier("widget_medium_${key}_phase", "id", context.packageName)
                     val timerId = context.resources.getIdentifier("widget_medium_${key}_timer", "id", context.packageName)
-                    if (nameId != 0) views.setTextViewText(nameId, item.name)
+                    if (nameId != 0) views.setTextViewText(nameId, PrayerScheduleOrder.displayName(context, item.name))
                     if (timeId != 0) views.setTextViewText(timeId, item.timeText)
                     val start = item.startMillis ?: now
                     val end = item.endMillis ?: now
@@ -232,6 +232,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (phaseId != 0) views.setTextViewText(phaseId, countdown.phaseText)
                     if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
                 }
+                views.setViewVisibility(R.id.widget_tile_gunes, View.GONE)
                 prayerWidgetSlotKeys.forEachIndexed { index, key ->
                     val item = items.getOrNull(index)
                     val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
@@ -250,7 +251,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     }
                     val textColor = if (item.isKerahat) 0xFFC62828.toInt() else palette[4]
                     if (nameId != 0) {
-                        views.setTextViewText(nameId, item.name)
+                        views.setTextViewText(nameId, PrayerScheduleOrder.displayName(context, item.name))
                         views.setTextColor(nameId, textColor)
                     }
                     if (timeId != 0) {
