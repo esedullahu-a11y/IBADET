@@ -73,6 +73,11 @@ class PrayerWidgetSizeTest {
             assertTrue("Kerahat timer must count down, not up: $key", chronometer.isCountDown)
         }
         listOf("gunes", "oglen", "aksam").forEach { key ->
+            val mediumDetailId = context.resources.getIdentifier("widget_medium_" + key + "_detail", "id", context.packageName)
+            assertTrue("Missing medium widget six-line kerahat detail for " + key, mediumDetailId != 0)
+            val mediumDetail = root.findViewById<TextView>(mediumDetailId)
+            assertNotNull(mediumDetail)
+            assertTrue("Medium widget detail must allow six lines: $key", mediumDetail.maxLines >= 6)
             val mediumTimerId = context.resources.getIdentifier("widget_medium_" + key + "_timer", "id", context.packageName)
             val mediumPhaseId = context.resources.getIdentifier("widget_medium_" + key + "_phase", "id", context.packageName)
             assertTrue("Missing medium widget kerahat phase for " + key, mediumPhaseId != 0)
@@ -105,8 +110,13 @@ class PrayerWidgetSizeTest {
         }
         visit(schedule)
         assertEquals(prayerWidgetSlotKeys, found)
-        val sunriseDetail = root.findViewById<TextView>(R.id.widget_item_gunes_vakti_detail)
-        assertTrue(sunriseDetail.text.toString().startsWith("Kerahat vakti"))
+        listOf("gunes_vakti", "oglen_kerahat", "aksam_kerahat").forEach { key ->
+            val detailId = context.resources.getIdentifier("widget_item_${key}_detail", "id", context.packageName)
+            assertTrue("Missing six-line schedule kerahat detail for $key", detailId != 0)
+            val detail = root.findViewById<TextView>(detailId)
+            assertNotNull(detail)
+            assertTrue("Schedule kerahat detail must allow all six requested lines: $key", detail.maxLines >= 6)
+        }
     }
 
     @Test
