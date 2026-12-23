@@ -310,17 +310,6 @@ fun FeatureSectionScreen(
                                 Text("Tamamlanan sayı: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
                                 Text("Hedeflenen sayı: $target • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
                                 Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
-                                OutlinedTextField(
-                                    value = target.toString(),
-                                    onValueChange = { raw ->
-                                        val nextTarget = raw.filter(Char::isDigit).toIntOrNull() ?: 0
-                                        dhikrTargets = dhikrTargets + (dhikr to nextTarget)
-                                        prefs.edit().putInt("target_dhikr_" + dhikr, nextTarget).apply()
-                                    },
-                                    label = { Text("Hedeflenen sayı") },
-                                    singleLine = true,
-                                    modifier = Modifier.width(150.dp)
-                                )
                             }
                             OutlinedButton(onClick = {
                                 val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
@@ -456,30 +445,7 @@ fun FeatureSectionScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = newDhikrName,
-                        onValueChange = { newDhikrName = it.take(50) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Kendi zikrini ekle") },
-                        singleLine = true
-                    )
-                    Button(
-                        onClick = {
-                            val name = newDhikrName.trim()
-                            if (name.isNotEmpty() && dhikrNames.none { it.equals(name, ignoreCase = true) }) {
-                                dhikrNames = dhikrNames + name
-                                dhikrCounts = dhikrCounts + (name to ALLAH_DHIKR_BASELINE)
-                                prefs.edit()
-                                    .putString("dhikr_names", dhikrNames.joinToString("\n"))
-                                    .putInt("dhikr_" + name, ALLAH_DHIKR_BASELINE)
-                                    .apply()
-                                newDhikrName = ""
-                            }
-                        },
-                        enabled = newDhikrName.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Zikir listeme ekle") }
+
                 }
 
             }
@@ -698,17 +664,7 @@ fun FeatureSectionScreen(
                                 Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text("Tamamlanan sayı: $count • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 12.sp)
                                 Text("Hedeflenen sayı: $target • Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
-                                OutlinedTextField(
-                                    value = target.toString(),
-                                    onValueChange = { raw ->
-                                        val nextTarget = raw.filter(Char::isDigit).toIntOrNull() ?: 0
-                                        prayerTargets = prayerTargets + (prayer to nextTarget)
-                                        prefs.edit().putInt("target_counter_" + prayer, nextTarget).apply()
-                                    },
-                                    label = { Text("Hedeflenen sayı") },
-                                    singleLine = true,
-                                    modifier = Modifier.width(150.dp)
-                                )
+                                
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
