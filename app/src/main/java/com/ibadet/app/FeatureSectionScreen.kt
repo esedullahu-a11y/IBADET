@@ -236,8 +236,13 @@ fun FeatureSectionScreen(
         prefs.edit().putStringSet("deleted_notes", deletedNotes).apply()
     }
     fun saveDays(next: Set<String>) {
+        val before = selectedDays.size
+        val after = next.size
         selectedDays = next
         prefs.edit().putStringSet("days", next).apply()
+        CounterHistoryStore.recordChange(context, title, "Genel", before, after, source = "APP")
+        sessionRevision++
+        AllahDhikrWidgetProvider.refreshAll(context)
     }
 
     LazyColumn(
@@ -533,6 +538,19 @@ fun FeatureSectionScreen(
                 val doneCount = selectedDays.size
                 item {
                     Text("Hicrî $ramadanYear • Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
+                    val activeSession = CounterHistoryStore.session(context, title, "Genel")
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                            Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            if (activeSession != null) {
+                                Text("Başlangıç: ${activeSession.startValue} • Şu an: ${activeSession.currentValue}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                                Text("Toplam + ${activeSession.plusTotal} • Toplam − ${activeSession.minusTotal}", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                                TextButton(onClick = { CounterHistoryStore.finishSession(context, title, "Genel"); sessionRevision++ }) { Text("Oturumu bitir") }
+                            } else {
+                                TextButton(onClick = { CounterHistoryStore.startSession(context, title, "Genel", doneCount); sessionRevision++ }) { Text("Oturumu başlat / sürdür") }
+                            }
+                        }
+                    }
                     Text("$doneCount / 30 gün", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = doneCount / 30f, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(
@@ -541,9 +559,13 @@ fun FeatureSectionScreen(
                                 ramadanArchives = ramadanArchives + "$ramadanYear|${selectedDays.size}|${selectedDays.sorted().joinToString(",")}"
                                 prefs.edit().putStringSet("ramadan_archives", ramadanArchives).apply()
                             }
+                            val beforeDays = selectedDays.size
                             selectedDays = emptySet()
                             ramadanYear += 1
                             prefs.edit().putStringSet("days", emptySet()).putInt("ramadan_year", ramadanYear).apply()
+                            CounterHistoryStore.recordChange(context, title, "Genel", beforeDays, 0, source = "RESET")
+                            sessionRevision++
+                            AllahDhikrWidgetProvider.refreshAll(context)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Yeni Ramazan başlat ve mevcut dönemi arşivle") }
