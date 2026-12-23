@@ -13,6 +13,8 @@ import java.util.Locale
 
 data class PrayerMoment(val name: String, val epochMillis: Long)
 
+data class KerahatPeriod(val name: String, val startMillis: Long, val endMillis: Long)
+
 data class PrayerDisplayItem(
     val name: String,
     val timeText: String,
@@ -44,6 +46,16 @@ data class PrayerDashboardState(
 }
 
 object PrayerTimeEngine {
+    const val KERAHAT_DURATION_MINUTES = 60L
+    private const val KERAHAT_DURATION_MILLIS = KERAHAT_DURATION_MINUTES * 60_000L
+
+    fun kerahatPeriods(sunriseMillis: Long, dhuhrMillis: Long, maghribMillis: Long): List<KerahatPeriod> =
+        listOf(
+            KerahatPeriod("GÜNEŞ KERAHATİ", sunriseMillis, sunriseMillis + KERAHAT_DURATION_MILLIS),
+            KerahatPeriod("ÖĞLEN ÖNCESİ KERAHATİ", dhuhrMillis - KERAHAT_DURATION_MILLIS, dhuhrMillis),
+            KerahatPeriod("AKŞAM ÖNCESİ KERAHATİ", maghribMillis - KERAHAT_DURATION_MILLIS, maghribMillis)
+        )
+
     private val labels = listOf("Sabah", "Güneş", "Öğlen", "İkindi", "Akşam", "Yatsı")
 
     /**
@@ -106,10 +118,11 @@ object PrayerTimeEngine {
     }
 
     fun dailyDisplayItems(state: PrayerDashboardState, nowMillis: Long = System.currentTimeMillis()): List<PrayerDisplayItem> {
-        val ishraq = state.sunriseMillis + 55L * 60_000L
-        val sunriseKerahatEnd = state.sunriseMillis + 55L * 60_000L
-        val noonKerahatStart = state.dhuhrMillis - 15L * 60_000L
-        val sunsetKerahatStart = state.maghribMillis - 55L * 60_000L
+        val kerahatPeriods = kerahatPeriods(state.sunriseMillis, state.dhuhrMillis, state.maghribMillis)
+        val sunriseKerahat = kerahatPeriods[0]
+        val noonKerahat = kerahatPeriods[1]
+        val sunsetKerahat = kerahatPeriods[2]
+        val ishraq = sunriseKerahat.endMillis
         val evvabinStart = state.maghribMillis
         val evvabinEnd = state.ishaMillis
         val nightThirdStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
@@ -133,12 +146,12 @@ object PrayerTimeEngine {
         return listOf(
             PrayerDisplayItem("İMSAK", formatClock(state.fajrMillis)),
             PrayerDisplayItem("SABAH", formatClock(state.fajrMillis)),
-            kerahat("GÜNEŞ KERAHATİ", state.sunriseMillis, sunriseKerahatEnd),
+            kerahat(sunriseKerahat.name, sunriseKerahat.startMillis, sunriseKerahat.endMillis),
             PrayerDisplayItem("İŞRAK", formatClock(ishraq), "Güneş kerahatinin bitiminden sonra"),
-            kerahat("ÖĞLEN ÖNCESİ KERAHATİ", noonKerahatStart, state.dhuhrMillis),
+            kerahat(noonKerahat.name, noonKerahat.startMillis, noonKerahat.endMillis),
             PrayerDisplayItem("ÖĞLEN", formatClock(state.dhuhrMillis)),
             PrayerDisplayItem("İKİNDİ", formatClock(state.asrMillis)),
-            kerahat("AKŞAM ÖNCESİ KERAHATİ", sunsetKerahatStart, state.maghribMillis),
+            kerahat(sunsetKerahat.name, sunsetKerahat.startMillis, sunsetKerahat.endMillis),
             PrayerDisplayItem("AKŞAM", formatClock(state.maghribMillis)),
             PrayerDisplayItem("EVVABİN", formatClock(evvabinStart) + " – " + formatClock(evvabinEnd), "Akşam namazından sonra, yatsı vaktine kadar"),
             PrayerDisplayItem("YATSI", formatClock(state.ishaMillis)),
