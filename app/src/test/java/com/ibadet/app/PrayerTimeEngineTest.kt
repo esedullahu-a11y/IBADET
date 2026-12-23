@@ -52,12 +52,12 @@ class PrayerTimeEngineTest {
         val kerahat = entries.filter { it.isKerahat }
         assertEquals(3, kerahat.size)
         assertTrue(kerahat.all { it.timeText.contains(" – ") })
-        assertEquals(50L * 60_000L, kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.startMillis!!)
+        assertEquals(55L * 60_000L, kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.startMillis!!)
         assertEquals(15L * 60_000L, kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.startMillis!!)
         assertEquals(55L * 60_000L, kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.startMillis!!)
         assertEquals("UYUMADAN ÖNCE", entries.first { it.name == "KABİR NUR" }.timeText)
         assertTrue(entries.none { it.name == "GÜNEŞ" })
-        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 50L * 60_000L), entries.first { it.name == "İŞRAK" }.timeText)
+        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 55L * 60_000L), entries.first { it.name == "İŞRAK" }.timeText)
         assertEquals(
             PrayerTimeEngine.formatClock(state.maghribMillis) + " – " + PrayerTimeEngine.formatClock(state.ishaMillis),
             entries.first { it.name == "EVVABİN" }.timeText
