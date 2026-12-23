@@ -211,83 +211,12 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     }
 
     fun applyWidgetAction(action: PendingWidgetAction) {
-        // Counter actions share one tested path with the widget-to-app sync layer.
         if (applyApprovedWidgetCounterAction(context, action)) return
-        if (WidgetActionStore.action(context, action.id)?.decision != "BEKLIYOR") return
-        if (action.operation == "RAMADAN_PLUS" || action.operation == "RAMADAN_MINUS") {
-            val ramadanPrefs = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
-            val days = ramadanPrefs.getStringSet("days", emptySet())?.toMutableSet() ?: mutableSetOf()
-            val number = if (action.operation == "RAMADAN_PLUS") {
-                (1..30).firstOrNull { it.toString() !in days }
-            } else {
-                days.mapNotNull { it.toIntOrNull() }.maxOrNull()
-            }
-            if (number == null) {
-                WidgetActionStore.decide(context, action.id, "REDDEDILDI")
-                return
-            }
-            val dayKey = number.toString()
-            val wasPresent = dayKey in days
-            if (action.operation == "RAMADAN_PLUS") days.add(dayKey) else days.remove(dayKey)
-            ramadanPrefs.edit().putStringSet("days", days.toSet()).commit()
-            WidgetActionStore.markApplied(
-                context, action.id,
-                if (wasPresent) "PRESENT" else "ABSENT",
-                if (dayKey in days) "PRESENT" else "ABSENT",
-                "day:$dayKey"
-            )
-            val after = days.size
-            val before = if (dayKey in days) after - 1 else after + 1
-            CounterHistoryStore.recordChange(
-                context, "Ramazanlarım", "Genel", before, after, source = "WIDGET",
-                movement = if (dayKey in days) 1 else -1
-            )
-            AllahDhikrWidgetProvider.refreshAll(context)
+        if (applyApprovedWidgetTrackingAction(context, action)) {
+            completed = preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()
             return
         }
-        if (action.operation == "TRACK_PLUS" || action.operation == "TRACK_MINUS") {
-            val sectionKey = when (action.section) {
-                "Namazlarım" -> if (action.item == "Genel" || action.item.isBlank()) "Namazlarım" else "Namazlarım • ${action.item}"
-                else -> action.section
-            }
-            val current = preferences.getStringSet("completed", emptySet())?.toMutableSet() ?: mutableSetOf()
-            val existingNumbers = current.mapNotNull { entry ->
-                if (entry.startsWith("$sectionKey:")) entry.substringAfterLast(":").toIntOrNull() else null
-            }
-            val number = if (action.operation == "TRACK_PLUS") {
-                val limit = if (action.section == "Hatimlerim") 604 else 100000
-                (1..limit).firstOrNull { "$sectionKey:$it" !in current }
-            } else existingNumbers.maxOrNull()
-            if (number == null) {
-                // No matching record exists to remove (or the hatim is complete).
-                // Keep the source data untouched and retain a clear decision record.
-                WidgetActionStore.decide(context, action.id, "REDDEDILDI")
-                return
-            }
-            val recordKey = "$sectionKey:$number"
-            val wasPresent = recordKey in current
-            if (action.operation == "TRACK_PLUS") current.add(recordKey) else current.remove(recordKey)
-            preferences.edit().putStringSet("completed", current.toSet()).apply()
-            completed = current
-            WidgetActionStore.markApplied(
-                context, action.id,
-                if (wasPresent) "PRESENT" else "ABSENT",
-                if (recordKey in current) "PRESENT" else "ABSENT",
-                recordKey
-            )
-            val historyPrefs = context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE)
-            val history = historyPrefs.getStringSet("entries", emptySet())?.toMutableSet() ?: mutableSetOf()
-            val label = if (recordKey in current) "Tamamlandı" else "İşaret kaldırıldı"
-            history.add("${System.currentTimeMillis()}|$sectionKey • $number • $label")
-            historyPrefs.edit().putStringSet("entries", history.toSet()).apply()
-            val afterTrackCount = current.count { it.startsWith("$sectionKey:") }
-            val beforeTrackCount = if (recordKey in current) afterTrackCount - 1 else afterTrackCount + 1
-            CounterHistoryStore.recordChange(
-                context, sectionKey, "Genel", beforeTrackCount, afterTrackCount, source = "WIDGET",
-                movement = if (recordKey in current) 1 else -1
-            )
-            AllahDhikrWidgetProvider.refreshAll(context)
-        }
+        if (WidgetActionStore.action(context, action.id)?.decision != "BEKLIYOR") return
     }
 
     fun undoWidgetAction(action: PendingWidgetAction): Boolean {
