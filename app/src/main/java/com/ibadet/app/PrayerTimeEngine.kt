@@ -184,6 +184,8 @@ object PrayerTimeEngine {
 
         return listOf(
             PrayerDisplayItem("İMSAK", formatClock(state.fajrMillis)),
+            PrayerDisplayItem("GÜNEŞ", formatClock(state.sunriseMillis), "Güneş doğuş vakti"),
+            PrayerDisplayItem("İMSAK", formatClock(state.fajrMillis)),
             PrayerDisplayItem("SABAH", formatClock(state.fajrMillis)),
             kerahat(sunriseKerahat.name, sunriseKerahat.startMillis, sunriseKerahat.endMillis),
             PrayerDisplayItem("İŞRAK", formatClock(ishraq), "Güneş kerahatinin bitiminden sonra"),
