@@ -821,8 +821,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
-    val prayerNames = PrayerScheduleOrder.load(context)
-    var displayOrder by remember { mutableStateOf(PrayerScheduleOrder.load(context)) }
+    val prayerNames = PrayerAlarmScheduler.prayerNames()
     var displayNames by remember { mutableStateOf(PrayerScheduleOrder.defaultOrder.associateWith { PrayerScheduleOrder.displayName(context, it) }) }
     var enabledPrayers by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
@@ -1027,35 +1026,6 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                         appPreferences.edit().putString("grid_size", gridSize).apply()
                     })
                     Text("1–5 sırası", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
-                }
-            }
-        }
-        item {
-            Text("VAKİT SIRALAMASI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Okları kullanarak vakitleri istediğin sıraya taşı. Bu sıra uygulama cetveline, widget'a ve bildirim listesine uygulanır.", color = Muted, fontSize = 12.sp)
-            displayOrder.forEachIndexed { index, prayer ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("${index + 1}.  $prayer", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                    OutlinedButton(
-                        onClick = {
-                            displayOrder = PrayerScheduleOrder.move(displayOrder, index, -1)
-                            PrayerScheduleOrder.save(context, displayOrder)
-                        },
-                        enabled = index > 0,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                    ) { Text("↑") }
-                    Spacer(Modifier.width(6.dp))
-                    OutlinedButton(
-                        onClick = {
-                            displayOrder = PrayerScheduleOrder.move(displayOrder, index, 1)
-                            PrayerScheduleOrder.save(context, displayOrder)
-                        },
-                        enabled = index < displayOrder.lastIndex,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                    ) { Text("↓") }
                 }
             }
         }
