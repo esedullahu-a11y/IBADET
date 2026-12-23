@@ -10,11 +10,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class UniversalWidgetSizeTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun clearCounterHistory() {
+        context.getSharedPreferences("ibadet_counter_history", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("ibadet_widget_actions", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
     @Test
     fun launcherSizesUseResponsivePolicies() {
         val oneByOne = universalWidgetSizeFor(70, 70)
@@ -150,7 +159,7 @@ class UniversalWidgetSizeTest {
         assertFalse(WidgetActionStore.pending(context).any { it.id == id })
         assertEquals(
             java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR")).format(41),
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", item)
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", item).substringBefore("\nOturum:")
         )
         assertFalse(applyApprovedWidgetCounterAction(context, WidgetActionStore.action(context, id)!!))
         assertEquals(41, prefs.getInt("dhikr_" + item, -1))
@@ -178,7 +187,7 @@ class UniversalWidgetSizeTest {
             "Tamamlanan: 9",
             AllahDhikrWidgetProvider.widgetSummaryFor(
                 context, "Farz Namazlarımın Tesbihatları", item
-            )
+            ).substringBefore("\nOturum:")
         )
 
         prefs.edit().remove("counter_" + item).commit()
