@@ -53,14 +53,14 @@ jobs:
           script: |
             rm -f /tmp/ibadet-connected-tests-failed
             gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.ibadet.app.ManualDeviceLifecycleTest || touch /tmp/ibadet-connected-tests-failed
-            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeAppProcessStop com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \\([0-9]+ tests?\\)'
+            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeAppProcessStop com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \([0-9]+ tests?\)'
             adb shell am force-stop com.ibadet.app
-            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterAppProcessStop com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \\([0-9]+ tests?\\)'
-            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \\([0-9]+ tests?\\)'
+            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterAppProcessStop com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \([0-9]+ tests?\)'
+            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#writeBeforeDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \([0-9]+ tests?\)'
             adb reboot
             adb wait-for-device
-            while [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" != "1" ]; do sleep 2; done
-            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \\([0-9]+ tests?\\)'
+            while [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; do sleep 2; done
+            output=$(adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1); echo "$output"; echo "$output" | grep -Eq 'OK \([0-9]+ tests?\)'
             test ! -f /tmp/ibadet-connected-tests-failed
 
       - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
