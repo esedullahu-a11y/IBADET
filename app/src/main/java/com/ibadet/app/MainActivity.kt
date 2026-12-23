@@ -163,6 +163,7 @@ class MainActivity : ComponentActivity() {
                                 themeId = it
                                 preferences.edit().putString("theme_id", it).apply()
                                 PrayerWidgetProvider.refreshAll(applicationContext)
+                                AllahDhikrWidgetProvider.refreshAll(applicationContext)
                             },
                             initialSection = intent.getStringExtra(EXTRA_OPEN_SECTION),
                             initialItem = intent.getStringExtra(EXTRA_OPEN_ITEM)
