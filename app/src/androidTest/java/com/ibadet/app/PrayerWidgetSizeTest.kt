@@ -79,12 +79,12 @@ class PrayerWidgetSizeTest {
             val expectedDuration = when (item.name) {
                 "GÜNEŞ KERAHATİ" -> 60L * 60_000L
                 "ÖĞLEN ÖNCESİ KERAHATİ" -> 60L * 60_000L
-                "AKŞAM ÖNCESİ KERAHATİ" -> 55L * 60_000L
+                "AKŞAM ÖNCESİ KERAHATİ" -> 60L * 60_000L
                 else -> error("Unexpected kerahat item: ${item.name}")
             }
             assertEquals("${item.name} duration", expectedDuration, item.endMillis!! - item.startMillis!!)
         }
         assertEquals("Güneş kerahatinin bitiminden sonra", items.first { it.name == "İŞRAK" }.detailText)
-        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 55L * 60_000L), items.first { it.name == "İŞRAK" }.timeText)
+        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 60L * 60_000L), items.first { it.name == "İŞRAK" }.timeText)
     }
 }
