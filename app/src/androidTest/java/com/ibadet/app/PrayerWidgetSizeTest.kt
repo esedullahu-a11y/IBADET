@@ -47,7 +47,7 @@ class PrayerWidgetSizeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = LayoutInflater.from(context).inflate(R.layout.widget_prayer, null, false)
         val keys = prayerWidgetSlotKeys
-        assertEquals(17, keys.size)
+        assertEquals(18, keys.size)
         assertEquals(17, keys.distinct().size)
         keys.forEach { key ->
             val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
@@ -108,7 +108,8 @@ class PrayerWidgetSizeTest {
         val state = PrayerTimeEngine.calculate(41.0082, 28.9784, zone, now)
         val items = PrayerTimeEngine.dailyDisplayItems(state, now)
 
-        assertEquals(17, items.size)
+        assertEquals(18, items.size)
+        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis), items.first { it.name == "GÜNEŞ" }.timeText)
         assertEquals(
             listOf("GÜNEŞ KERAHATİ", "ÖĞLEN ÖNCESİ KERAHATİ", "AKŞAM ÖNCESİ KERAHATİ"),
             items.filter { it.isKerahat }.map { it.name }
