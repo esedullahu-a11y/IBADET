@@ -27,6 +27,9 @@ object PrayerScheduleOrder {
                 normalized.add(insertAt, item)
             }
         }
+        // SEHER is the user's required first item, including for existing saved orders.
+        normalized.remove("SEHER")
+        normalized.add(0, "SEHER")
         return normalized
     }
 
