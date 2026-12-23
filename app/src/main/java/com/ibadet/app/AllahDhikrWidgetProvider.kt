@@ -62,6 +62,13 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
         val section = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_section", "Zikirlerim") ?: "Zikirlerim" else "Zikirlerim"
         val item = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_item", "Allah") ?: "Allah" else "Allah"
+        if (intent.action == ACTION_SESSION_FINISH) {
+            val sessionSection = when (section) { "Allah" -> "Zikirlerim"; else -> section }
+            val sessionItem = if (sessionSection in setOf("Namazlarım", "Hatimlerim", "Oruçlarım")) "Genel" else item
+            CounterHistoryStore.finishSession(context, sessionSection, sessionItem)
+            refreshAll(context)
+            return
+        }
         val operation = widgetOperationFor(section, intent.action) ?: return
         WidgetActionStore.enqueue(context, section, operation, item)
         val open = Intent(context, MainActivity::class.java).apply {
@@ -84,6 +91,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val ACTION_PLUS = "com.ibadet.app.action.ALLAH_DHIKR_PLUS"
         private const val ACTION_MINUS = "com.ibadet.app.action.ALLAH_DHIKR_MINUS"
+        private const val ACTION_SESSION_FINISH = "com.ibadet.app.action.ALLAH_SESSION_FINISH"
 
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -194,6 +202,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.allah_widget_name, sectionPending)
             views.setOnClickPendingIntent(R.id.allah_widget_plus, actionIntent(context, ACTION_PLUS, id + 7100, id))
             views.setOnClickPendingIntent(R.id.allah_widget_minus, actionIntent(context, ACTION_MINUS, id + 7200, id))
+            views.setOnClickPendingIntent(R.id.allah_widget_count, actionIntent(context, ACTION_SESSION_FINISH, id + 7300, id))
             views.setOnClickPendingIntent(R.id.allah_widget_title, sectionPending)
             manager.updateAppWidget(id, views)
         }
