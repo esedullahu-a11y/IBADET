@@ -30,6 +30,15 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Sayaç metinleri ve zikir sesli okuma kaynak denetimi
+        run: |
+          if grep -R -n -E 'Toplam[[:space:]]*(\+|−|-)' app/src/main; then
+            echo "Kaldırılması istenen Toplam + / Toplam − metni kaynaklarda bulundu."
+            exit 1
+          fi
+          grep -R -n 'Sesli okuma' app/src/main/java/com/ibadet/app/FeatureSectionScreen.kt
+          grep -R -n 'target_' app/src/main/java/com/ibadet/app/MainActivity.kt app/src/main/java/com/ibadet/app/FeatureSectionScreen.kt
+
       - name: Birim testlerini çalıştır ve APK derle
         run: gradle :app:testDebugUnitTest :app:assembleDebug
 
