@@ -1389,9 +1389,14 @@ private fun TrackingScreen(
     }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     val mushafPreferences = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
-    val selectedMushaf = MushafEdition.fromStorage(mushafPreferences.getString("mushaf_edition", "TURKEY"))
+    val preferredMushaf = MushafEdition.fromStorage(mushafPreferences.getString("mushaf_edition", "TURKEY"))
     var selectedJuz by remember(title) { mutableIntStateOf(0) }
     var hatimCycle by remember { mutableIntStateOf(trackingPrefs.getInt("hatim_current_cycle", 1).coerceAtLeast(1)) }
+    // A hatim cycle keeps the Mushaf edition it started with. Changing Settings
+    // applies to the next cycle, so existing page marks are never reinterpreted. 
+    val hatimEdition = MushafEdition.fromStorage(
+        trackingPrefs.getString("hatim_edition_cycle_$hatimCycle", preferredMushaf.storageKey)
+    )
     var hatimPageMarks by remember(hatimCycle) {
         mutableStateOf(trackingPrefs.getStringSet("hatim_pages_cycle_$hatimCycle", emptySet())?.toSet() ?: emptySet())
     }
@@ -1401,12 +1406,12 @@ private fun TrackingScreen(
     val completedPagesByJuz = (1..MushafProgress.TOTAL_JUZ).associateWith { juz ->
         hatimPageMarks.filter { it.startsWith("$juz:") }.mapNotNull { it.substringAfter(":").toIntOrNull() }.toSet()
     }
-    val completedJuzCount = MushafProgress.completedJuzCount(selectedMushaf, completedPagesByJuz)
+    val completedJuzCount = MushafProgress.completedJuzCount(hatimEdition, completedPagesByJuz)
     val activeJuz = selectedJuz.takeIf { it in 1..30 }
         ?: (1..30).firstOrNull { juz -> hatimPageMarks.any { it.startsWith("$juz:") } }
         ?: 0
     val activeJuzReadPages = completedPagesByJuz[activeJuz].orEmpty().size
-    val activeJuzPageTotal = if (activeJuz in 1..30) MushafProgress.pageCount(activeJuz, selectedMushaf) else 0
+    val activeJuzPageTotal = if (activeJuz in 1..30) MushafProgress.pageCount(activeJuz, hatimEdition) else 0
     val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
     var showTargetSettings by remember { mutableStateOf(false) }
     var targetValue by remember(title) { mutableStateOf(trackingPrefs.getInt("target_" + title, 0).takeIf { it > 0 }?.toString() ?: "") }
@@ -1418,7 +1423,7 @@ private fun TrackingScreen(
     val pageTotal = (totalTarget - first + 1).coerceIn(0, 30)
     val numbers = if (title == "Hatimlerim") {
         if (selectedJuz == 0) (1..MushafProgress.TOTAL_JUZ).toList()
-        else MushafProgress.pagesForJuz(selectedJuz, selectedMushaf).toList()
+        else MushafProgress.pagesForJuz(selectedJuz, hatimEdition).toList()
     } else (first until (first + pageTotal)).toList()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1518,7 +1523,7 @@ private fun TrackingScreen(
         ) {
             items(numbers) { number ->
                 val done = if (title == "Hatimlerim") {
-                    if (selectedJuz == 0) MushafProgress.isJuzComplete(number, selectedMushaf, completedPagesByJuz[number].orEmpty())
+                    if (selectedJuz == 0) MushafProgress.isJuzComplete(number, hatimEdition, completedPagesByJuz[number].orEmpty())
                     else "$selectedJuz:$number" in hatimPageMarks
                 } else isDone(trackingKey, number)
                 Box(
@@ -1534,7 +1539,10 @@ private fun TrackingScreen(
                                     val updated = hatimPageMarks.toMutableSet()
                                     if (key in updated) updated.remove(key) else updated.add(key)
                                     hatimPageMarks = updated
-                                    trackingPrefs.edit().putStringSet("hatim_pages_cycle_$hatimCycle", updated.toSet()).apply()
+                                    trackingPrefs.edit()
+                                        .putString("hatim_edition_cycle_$hatimCycle", hatimEdition.storageKey)
+                                        .putStringSet("hatim_pages_cycle_$hatimCycle", updated.toSet())
+                                        .apply()
                                 }
                             } else onToggle(trackingKey, number)
                         },
@@ -1550,7 +1558,7 @@ private fun TrackingScreen(
                         if (done) Text("✓", color = Color.White, fontSize = 11.sp, lineHeight = 11.sp)
                         if (title == "Hatimlerim" && selectedJuz == 0) {
                             Text(
-                                MushafProgress.pageCount(number, selectedMushaf).toString() + " sayfa",
+                                MushafProgress.pageCount(number, hatimEdition).toString() + " sayfa",
                                 color = if (done) Color.White else Muted,
                                 fontSize = 9.sp
                             )
@@ -1567,7 +1575,7 @@ private fun TrackingScreen(
                     Text("$activeJuzReadPages / $activeJuzPageTotal sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                 }
             } else {
-                Text("Hatim dönemi: $hatimCycle • $completedJuzCount / 30 cüz tamamlandı", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                Text("Hatim dönemi: $hatimCycle • ${hatimEdition.displayName} • $completedJuzCount / 30 cüz tamamlandı", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             }
             if (completedJuzCount == 30) {
                 Button(
@@ -1577,6 +1585,7 @@ private fun TrackingScreen(
                         trackingPrefs.edit()
                             .putStringSet("hatim_completed_cycles", archived)
                             .putInt("hatim_current_cycle", hatimCycle + 1)
+                            .putString("hatim_edition_cycle_${hatimCycle + 1}", preferredMushaf.storageKey)
                             .apply()
                         hatimCycle += 1
                         hatimPageMarks = emptySet()
