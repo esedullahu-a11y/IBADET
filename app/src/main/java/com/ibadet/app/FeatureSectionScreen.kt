@@ -650,14 +650,6 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text("$count zikir", color = featureMuted, fontSize = 12.sp)
-                                val activeSession = remember(sessionRevision, prayer) { CounterHistoryStore.session(context, title, prayer) }
-                                if (activeSession != null) {
-                                    Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
-                                    Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
-                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, prayer); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                                } else {
-                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, prayer, count); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                                }
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
