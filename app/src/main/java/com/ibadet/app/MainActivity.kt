@@ -1470,6 +1470,7 @@ private fun TrackingScreen(
     }
     val completedJuzCount = MushafProgress.completedJuzCount(hatimEdition, completedPagesByJuz)
     val activeJuz = selectedJuz.takeIf { it in 1..30 }
+        ?: trackingPrefs.getInt("hatim_active_juz_$hatimCycle", 0).takeIf { it in 1..30 }
         ?: (1..30).firstOrNull { juz -> hatimPageMarks.any { it.startsWith("$juz:") } }
         ?: 0
     val activeJuzReadPages = completedPagesByJuz[activeJuz].orEmpty().size
@@ -1596,6 +1597,7 @@ private fun TrackingScreen(
                             if (title == "Hatimlerim") {
                                 if (selectedJuz == 0) {
                                     selectedJuz = number
+                                    trackingPrefs.edit().putInt("hatim_active_juz_$hatimCycle", number).apply()
                                 } else {
                                     val key = "$selectedJuz:$number"
                                     val updated = hatimPageMarks.toMutableSet()
@@ -1647,6 +1649,7 @@ private fun TrackingScreen(
                         trackingPrefs.edit()
                             .putStringSet("hatim_completed_cycles", archived)
                             .putInt("hatim_current_cycle", hatimCycle + 1)
+                            .putInt("hatim_active_juz_${hatimCycle + 1}", 0)
                             .putString("hatim_edition_cycle_${hatimCycle + 1}", preferredMushaf.storageKey)
                             .apply()
                         hatimCycle += 1
