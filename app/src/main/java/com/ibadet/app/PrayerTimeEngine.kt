@@ -106,8 +106,8 @@ object PrayerTimeEngine {
     }
 
     fun dailyDisplayItems(state: PrayerDashboardState, nowMillis: Long = System.currentTimeMillis()): List<PrayerDisplayItem> {
-        val ishraq = state.sunriseMillis + 50L * 60_000L
-        val sunriseKerahatEnd = state.sunriseMillis + 50L * 60_000L
+        val ishraq = state.sunriseMillis + 55L * 60_000L
+        val sunriseKerahatEnd = state.sunriseMillis + 55L * 60_000L
         val noonKerahatStart = state.dhuhrMillis - 15L * 60_000L
         val sunsetKerahatStart = state.maghribMillis - 55L * 60_000L
         val evvabinStart = state.maghribMillis
