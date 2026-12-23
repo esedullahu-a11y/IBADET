@@ -84,15 +84,16 @@ object PrayerAlarmScheduler {
 
             // KABİR NUR sabit bir astronomik vakit değildir; uyumadan önce kılınır.
             // Bu nedenle listede gösterilir ancak otomatik saatli alarm kurulmaz.
+            val kerahatPeriods = PrayerTimeEngine.kerahatPeriods(sunrise, dhuhr, maghrib)
             val events = listOf(
                 "İMSAK" to fajr,
                 "SABAH" to fajr,
-                "GÜNEŞ KERAHATİ" to sunrise,
-                "İŞRAK" to (sunrise + 55L * 60_000L),
-                "ÖĞLEN ÖNCESİ KERAHATİ" to (dhuhr - 15L * 60_000L),
+                kerahatPeriods[0].name to kerahatPeriods[0].startMillis,
+                "İŞRAK" to kerahatPeriods[0].endMillis,
+                kerahatPeriods[1].name to kerahatPeriods[1].startMillis,
                 "ÖĞLEN" to dhuhr,
                 "İKİNDİ" to asr,
-                "AKŞAM ÖNCESİ KERAHATİ" to (maghrib - 55L * 60_000L),
+                kerahatPeriods[2].name to kerahatPeriods[2].startMillis,
                 "AKŞAM" to maghrib,
                 "EVVABİN" to (maghrib + 10L * 60_000L),
                 "YATSI" to isha,
