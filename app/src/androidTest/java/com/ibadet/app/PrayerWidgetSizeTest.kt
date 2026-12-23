@@ -256,4 +256,39 @@ class PrayerWidgetSizeTest {
         assertEquals(0xFFF5F0E4.toInt(), prayerWidgetPaletteFor("gold")[4])
     }
 
+
+    @Test
+    fun androidLauncherDiscoversBothWidgetProvidersAndTheirLayouts() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        val providers = manager.getInstalledProvidersForPackage(
+            context.packageName,
+            android.os.Process.myUserHandle()
+        ).associateBy { it.provider.className }
+
+        val prayer = providers["com.ibadet.app.PrayerWidgetProvider"]
+        val universal = providers["com.ibadet.app.AllahDhikrWidgetProvider"]
+        assertNotNull("Prayer widget must be discoverable by Android launcher", prayer)
+        assertNotNull("Universal tracking widget must be discoverable by Android launcher", universal)
+        assertEquals(R.layout.widget_prayer, prayer!!.initialLayout)
+        assertEquals(R.layout.widget_allah, universal!!.initialLayout)
+
+        val packageManager = context.packageManager
+        val prayerReceiver = packageManager.getReceiverInfo(prayer.provider, 0)
+        val universalReceiver = packageManager.getReceiverInfo(universal.provider, 0)
+        assertTrue("Prayer widget receiver must be enabled", prayerReceiver.enabled)
+        assertTrue("Universal widget receiver must be enabled", universalReceiver.enabled)
+
+        val configure = packageManager.getActivityInfo(
+            android.content.ComponentName(context, ProgressWidgetConfigureActivity::class.java),
+            0
+        )
+        assertTrue("Widget configuration activity must be enabled", configure.enabled)
+        assertTrue("Widget configuration activity must be exported for the launcher", configure.exported)
+        assertEquals(
+            ProgressWidgetConfigureActivity::class.java.name,
+            universal.configure.className
+        )
+    }
+
 }
