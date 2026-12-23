@@ -936,6 +936,34 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }
         }
         item {
+            Text("TAKİP HEDEFLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Hedefleri buradan ilgili takip sekmesi için belirleyebilirsin.", color = Muted, fontSize = 12.sp)
+        }
+        items(listOf("Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Ramazanlarım")) { section ->
+            val targetPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            var targetInput by remember(section) {
+                mutableStateOf(targetPrefs.getInt("target_" + section, targetPrefs.getInt(if (section == "Oruçlarım") "fasting_target" else "target_" + section, 0)).takeIf { it > 0 }?.toString() ?: "")
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = targetInput,
+                        onValueChange = { targetInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("$section hedef sayısı") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = {
+                        val target = targetInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                        targetPrefs.edit().putInt("target_" + section, target).apply()
+                        if (section == "Oruçlarım") targetPrefs.edit().putInt("fasting_target", target).apply()
+                        Toast.makeText(context, "$section hedefi kaydedildi.", Toast.LENGTH_SHORT).show()
+                    }) { Text("Kaydet") }
+                }
+            }
+        }
+        item {
             Text("YAZI BOYUTU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Küçükten büyüğe: ${(textScale * 100).toInt()}% • Tüm sekmelere uygulanır.", color = Muted, fontSize = 12.sp)
             Slider(value = textScale, onValueChange = onTextScaleChange, valueRange = 0.8f..1.5f, steps = 13)
@@ -1285,7 +1313,6 @@ private fun TrackingScreen(
                 Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 if (activeTrackingSession != null) {
                     Text("Başlangıç: " + activeTrackingSession.startValue + " • Şu an: " + activeTrackingSession.currentValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                    Text("Toplam + " + activeTrackingSession.plusTotal + " • Toplam − " + activeTrackingSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                     TextButton(onClick = { CounterHistoryStore.finishSession(context, trackingKey, "Genel"); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
                 } else {
                     Text("Oturum henüz başlatılmadı. Ara versen de oturum açık kaldığı sürece devam eder.", color = Muted, fontSize = 11.sp)
@@ -1317,25 +1344,9 @@ private fun TrackingScreen(
             }
         }
         if (title == "Oruçlarım") {
-            Spacer(Modifier.height(8.dp))
-            Text("ORUÇ HEDEFİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = fastingTargetInput,
-                    onValueChange = { fastingTargetInput = it.filter { char -> char.isDigit() }.take(6) },
-                    modifier = Modifier.weight(1f),
-                    label = { Text("Toplam gün hedefi") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                Button(onClick = {
-                    val target = fastingTargetInput.toIntOrNull() ?: 0
-                    fastingTarget = target.coerceAtLeast(0)
-                    trackingPrefs.edit().putInt("fasting_target", fastingTarget).apply()
-                }, enabled = fastingTargetInput.isNotBlank()) { Text("Kaydet") }
-            }
+            val fastingTarget = trackingPrefs.getInt("target_Oruçlarım", trackingPrefs.getInt("fasting_target", 0))
             if (fastingTarget > 0) {
-                Text("İşaretlenen: ${completedCount.coerceAtMost(fastingTarget)} / $fastingTarget gün", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text("Hedeflenen sayı: $fastingTarget • Tamamlanan: ${completedCount.coerceAtMost(fastingTarget)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 LinearProgressIndicator(
                     progress = completedCount.coerceAtMost(fastingTarget) / fastingTarget.toFloat(),
                     modifier = Modifier.fillMaxWidth()
