@@ -32,7 +32,7 @@ class CounterHistoryStoreTest {
         assertEquals(158, session.currentValue)
         assertEquals(10, session.plusTotal)
         assertEquals(2, session.minusTotal)
-        assertEquals(2, CounterHistoryStore.history(context, "Zikirlerim", "Allahu Ekber").size)
+        assertEquals(2, CounterHistoryStore.history(context, "Zikirlerim", "Allahu Ekber").count { it.source != "SESSION_START" })
     }
 
     @Test
@@ -61,6 +61,6 @@ class CounterHistoryStoreTest {
         val totals = CounterHistoryStore.dailyTotals(context, "Namazlarım", "Genel", day, day + 86_400_000L)
         assertEquals(1, totals.first)
         assertEquals(2, totals.second)
-        assertEquals(2, CounterHistoryStore.history(context, from = day, until = day + 86_400_000L).size)
+        assertEquals(2, CounterHistoryStore.history(context, from = day, until = day + 86_400_000L).count { it.source != "SESSION_START" })
     }
 }
