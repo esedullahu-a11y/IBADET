@@ -587,50 +587,12 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
                 }
 
-                val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
-                val cards = listOf(
-                    Triple("ŞU ANKİ VAKİT • BAŞLANGIÇ SAATİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatClock(it.currentStartMillis) } ?: currentValue, "◷"),
-                    Triple("ŞU ANKİ VAKTİN GEÇEN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
-                    Triple("ŞU ANKİ VAKTİN KALAN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
-                    Triple("SONRAKİ VAKTİN ZAMANI", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
-                )
-                cards.chunked(2).forEach { rowCards ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowCards.forEach { (label, value, symbol) ->
-                            Card(
-                                modifier = Modifier.weight(1f).height(112.dp),
-                                shape = RoundedCornerShape(17.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                            ) {
-                                Column(
-                                    Modifier.fillMaxSize().padding(13.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(label, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.sp, lineHeight = 10.sp)
-                                    }
-                                    Text(
-                                        value,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontSize = if (value.length > 15) 13.sp else 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        lineHeight = 20.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
                 prayerState?.let { state ->
                     val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
-                    val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
+                    val schedule = PrayerScheduleOrder.visibleItems(context).mapNotNull { scheduleByName[it] }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        schedule.chunked(3).forEach { rowItems ->
+                        schedule.chunked(7).forEach { rowItems ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 rowItems.forEach { item ->
                                     val accent = if (item.isKerahat) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
@@ -642,13 +604,13 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                         shape = RoundedCornerShape(11.dp)
                                     ) {
                                         Column(
-                                            Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 8.dp),
+                                            Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 7.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(PrayerScheduleOrder.displayName(context, item.name), color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
-                                            Text(item.timeText, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+                                            Text(PrayerScheduleOrder.displayName(context, item.name), color = accent, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 8.sp)
+                                            Text(item.timeText, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
                                             if (item.detailText.isNotBlank()) {
-                                                Text(item.detailText, color = accent, fontSize = if (item.isKerahat) 8.sp else 7.sp, lineHeight = if (item.isKerahat) 10.sp else 9.sp)
+                                                Text(item.detailText, color = accent, fontSize = 5.5.sp, lineHeight = 7.sp)
                                             }
                                         }
                                     }
@@ -1289,21 +1251,39 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         }
         item {
             Spacer(Modifier.height(10.dp))
-            Text("VAKİT İSİMLERİNİ DÜZENLE", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Buradaki değişiklikler yalnızca uygulama ve widget üzerindeki görünen isimleri değiştirir. Hesaplanan vakit saatleri, konum, sıralama ve bildirim zamanları değişmez. Varsayılan isme dönmek için alanı boş bırak.", color = Muted, fontSize = 11.sp, lineHeight = 15.sp)
+            Text("VAKİT KARTLARINI YÖNET", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Vakit adını düzenleyebilir, kartı kaldırabilir veya yeniden ekleyebilirsin. Değişiklikler vakit hesaplamasını etkilemez.", color = Muted, fontSize = 11.sp, lineHeight = 15.sp)
             PrayerScheduleOrder.defaultOrder.forEach { canonicalName ->
-                OutlinedTextField(
-                    value = displayNames[canonicalName] ?: canonicalName,
-                    onValueChange = { value ->
-                        val safeValue = value.take(24)
-                        displayNames = displayNames + (canonicalName to safeValue)
-                        PrayerScheduleOrder.saveDisplayName(context, canonicalName, safeValue)
-                    },
-                    label = { Text(canonicalName) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                var included by remember(canonicalName) { mutableStateOf(PrayerScheduleOrder.isVisible(context, canonicalName)) }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(canonicalName, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(if (included) "Gösteriliyor" else "Kaldırıldı", color = Muted, fontSize = 10.sp)
+                            Switch(checked = included, onCheckedChange = { checked ->
+                                included = checked
+                                PrayerScheduleOrder.setVisible(context, canonicalName, checked)
+                            })
+                        }
+                        OutlinedTextField(
+                            value = displayNames[canonicalName] ?: canonicalName,
+                            onValueChange = { value ->
+                                val safeValue = value.take(24)
+                                displayNames = displayNames + (canonicalName to safeValue)
+                                PrayerScheduleOrder.saveDisplayName(context, canonicalName, safeValue)
+                            },
+                            label = { Text("Kartta görünecek isim") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
+            OutlinedButton(onClick = {
+                PrayerScheduleOrder.restoreAllVisible(context)
+                displayNames = PrayerScheduleOrder.defaultOrder.associateWith { it }
+                PrayerScheduleOrder.defaultOrder.forEach { PrayerScheduleOrder.saveDisplayName(context, it, "") }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Tüm vakit kartlarını geri ekle ve isimleri sıfırla") }
         }
         item {
             Spacer(Modifier.height(10.dp))

@@ -24,7 +24,7 @@ object PrayerScheduleOrder {
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD", "SAHUR", "İFTAR"
     )
 
-    private const val DISPLAY_NAME_PREFIX = "prayer_display_name_"
+    private const val DISPLAY_NAME_PREFIX = "prayer_display_name_"\n    private const val VISIBLE_NAMES_KEY = "prayer_visible_names"
 
     fun displayName(context: Context, canonicalName: String): String =
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -39,6 +39,30 @@ object PrayerScheduleOrder {
         if (value.isEmpty() || value == canonicalName) editor.remove(DISPLAY_NAME_PREFIX + canonicalName)
         else editor.putString(DISPLAY_NAME_PREFIX + canonicalName, value)
         editor.apply()
+        PrayerWidgetProvider.refreshAll(context)
+    }
+
+    fun visibleItems(context: Context): List<String> {
+        val prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        val stored = prefs.getString(VISIBLE_NAMES_KEY, null) ?: return defaultOrder
+        val visible = stored.split("|").filter { it in defaultOrder }.toSet()
+        return defaultOrder.filter { it in visible }
+    }
+
+    fun isVisible(context: Context, name: String): Boolean = name in visibleItems(context)
+
+    fun setVisible(context: Context, name: String, visible: Boolean) {
+        require(name in defaultOrder)
+        val updated = visibleItems(context).toMutableSet()
+        if (visible) updated.add(name) else updated.remove(name)
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putString(VISIBLE_NAMES_KEY, defaultOrder.filter { it in updated }.joinToString("|"))
+            .apply()
+        PrayerWidgetProvider.refreshAll(context)
+    }
+
+    fun restoreAllVisible(context: Context) {
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().remove(VISIBLE_NAMES_KEY).apply()
         PrayerWidgetProvider.refreshAll(context)
     }
 
