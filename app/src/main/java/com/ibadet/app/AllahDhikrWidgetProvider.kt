@@ -219,7 +219,19 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         internal fun widgetSummaryFor(context: Context, section: String, item: String): String {
             val zikirCount = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
                 .getInt("dhikr_" + item, ALLAH_DHIKR_BASELINE)
-            return widgetSummary(context, section, item, zikirCount)
+            val summary = widgetSummary(context, section, item, zikirCount)
+            val sessionSection = when (section) {
+                "Allah" -> "Zikirlerim"
+                else -> section
+            }
+            val session = when (sessionSection) {
+                "Zikirlerim", "Farz Namazlarımın Tesbihatları" ->
+                    CounterHistoryStore.session(context, sessionSection, item)
+                else -> null
+            }
+            return if (session == null) summary else summary + "\nOturum: " +
+                session.startValue + " → " + session.currentValue +
+                " • +" + session.plusTotal + " / −" + session.minusTotal
         }
 
         private fun widgetSummary(context: Context, section: String, item: String, zikirCount: Int): String {
