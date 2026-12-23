@@ -1,0 +1,40 @@
+name: Mustafa Ismail Alafasy fallback audit
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/quran_audio_audit.py"
+      - "app/src/androidTest/java/com/ibadet/app/QuranAudioPlaybackTest.kt"
+      - "app/src/main/java/com/ibadet/app/QuranAudioSources.kt"
+      - "app/src/main/assets/quran-data.xml"
+      - ".github/workflows/mustafa-fallback-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mustafa-alafasy-fallback-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  fallback-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Kaynak kodunu al
+        uses: actions/checkout@v5
+      - name: Python kur
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Eksik 4.220 ayetin Alafasy yedeklerini denetle
+        run: python scripts/quran_audio_audit.py --mustafa-fallback-only
+      - name: Ayrıntılı yedek ses raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: mustafa-alafasy-fallback-audit
+          path: mustafa-alafasy-fallback-audit.csv
+          if-no-files-found: warn
+          retention-days: 30
