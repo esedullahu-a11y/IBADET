@@ -205,28 +205,9 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     }
 
     fun applyWidgetAction(action: PendingWidgetAction) {
-        // Protect against rapid double taps and stale approval cards.
+        // Counter actions share one tested path with the widget-to-app sync layer.
+        if (applyApprovedWidgetCounterAction(context, action)) return
         if (WidgetActionStore.action(context, action.id)?.decision != "BEKLIYOR") return
-        if (action.operation == "ZIKIR_PLUS" || action.operation == "ZIKIR_MINUS") {
-            val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
-            val key = "dhikr_" + action.item
-            val before = zikirPrefs.getInt(key, ALLAH_DHIKR_BASELINE)
-            val after = if (action.operation == "ZIKIR_PLUS") before + 1 else (before - 1).coerceAtLeast(0)
-            zikirPrefs.edit().putInt(key, after).apply()
-            WidgetActionStore.markApplied(context, action.id, before.toString(), after.toString(), key)
-            AllahDhikrWidgetProvider.refreshAll(context)
-            return
-        }
-        if (action.operation == "COUNTER_PLUS" || action.operation == "COUNTER_MINUS") {
-            val counterPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
-            val key = "counter_" + action.item
-            val before = counterPrefs.getInt(key, 0)
-            val after = if (action.operation == "COUNTER_PLUS") before + 1 else (before - 1).coerceAtLeast(0)
-            counterPrefs.edit().putInt(key, after).apply()
-            WidgetActionStore.markApplied(context, action.id, before.toString(), after.toString(), key)
-            AllahDhikrWidgetProvider.refreshAll(context)
-            return
-        }
         if (action.operation == "TRACK_PLUS" || action.operation == "TRACK_MINUS") {
             val sectionKey = when (action.section) {
                 "Namazlarım" -> if (action.item == "Genel" || action.item.isBlank()) "Namazlarım" else "Namazlarım • ${action.item}"
