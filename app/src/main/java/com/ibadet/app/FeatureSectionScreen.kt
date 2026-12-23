@@ -295,6 +295,53 @@ fun FeatureSectionScreen(
 
         when (title) {
             "Zikirlerim" -> {
+                items(dhikrNames, key = { it }) { dhikr ->
+                    val count = dhikrCounts[dhikr] ?: ALLAH_DHIKR_BASELINE
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                val visit = CounterHistoryStore.visit(context, title, dhikr)
+                                val target = dhikrTargets[dhikr] ?: 0
+                                Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                                Text("Tamamlanan sayı: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
+                                Text("Hedeflenen sayı: $target • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
+                                Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
+                                OutlinedTextField(
+                                    value = target.toString(),
+                                    onValueChange = { raw ->
+                                        val nextTarget = raw.filter(Char::isDigit).toIntOrNull() ?: 0
+                                        dhikrTargets = dhikrTargets + (dhikr to nextTarget)
+                                        prefs.edit().putInt("target_dhikr_" + dhikr, nextTarget).apply()
+                                    },
+                                    label = { Text("Hedeflenen sayı") },
+                                    singleLine = true,
+                                    modifier = Modifier.width(150.dp)
+                                )
+                            }
+                            OutlinedButton(onClick = {
+                                val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
+                                val next = (current - 1).coerceAtLeast(0)
+                                dhikrCounts = dhikrCounts + (dhikr to next)
+                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                                CounterHistoryStore.recordChange(context, title, dhikr, current, next)
+                                sessionRevision++
+                            }) { Text("−") }
+                            Button(onClick = {
+                                val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
+                                val next = current + 1
+                                dhikrCounts = dhikrCounts + (dhikr to next)
+                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                                CounterHistoryStore.recordChange(context, title, dhikr, current, next)
+                                sessionRevision++
+                            }) { Text("+") }
+                            TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
+                        }
+                    }
+                }
                 item {
                     Text("Zikir sayaçların ayrı ayrı saklanır. Her dokunuş bir artırır; eksi ile geri alabilirsin.", color = featureMuted, fontSize = 12.sp)
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -434,53 +481,7 @@ fun FeatureSectionScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Zikir listeme ekle") }
                 }
-                items(dhikrNames, key = { it }) { dhikr ->
-                    val count = dhikrCounts[dhikr] ?: ALLAH_DHIKR_BASELINE
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                val visit = CounterHistoryStore.visit(context, title, dhikr)
-                                val target = dhikrTargets[dhikr] ?: 0
-                                Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                Text("Tamamlanan sayı: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
-                                Text("Hedeflenen sayı: $target • Tamamlanmayan sayı: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
-                                Text("Şu an okunan sayı: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
-                                OutlinedTextField(
-                                    value = target.toString(),
-                                    onValueChange = { raw ->
-                                        val nextTarget = raw.filter(Char::isDigit).toIntOrNull() ?: 0
-                                        dhikrTargets = dhikrTargets + (dhikr to nextTarget)
-                                        prefs.edit().putInt("target_dhikr_" + dhikr, nextTarget).apply()
-                                    },
-                                    label = { Text("Hedeflenen sayı") },
-                                    singleLine = true,
-                                    modifier = Modifier.width(150.dp)
-                                )
-                            }
-                            OutlinedButton(onClick = {
-                                val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
-                                val next = (current - 1).coerceAtLeast(0)
-                                dhikrCounts = dhikrCounts + (dhikr to next)
-                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
-                                CounterHistoryStore.recordChange(context, title, dhikr, current, next)
-                                sessionRevision++
-                            }) { Text("−") }
-                            Button(onClick = {
-                                val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
-                                val next = current + 1
-                                dhikrCounts = dhikrCounts + (dhikr to next)
-                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
-                                CounterHistoryStore.recordChange(context, title, dhikr, current, next)
-                                sessionRevision++
-                            }) { Text("+") }
-                            TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
-                        }
-                    }
-                }
+
             }
             "Notlarım" -> {
                 item {
