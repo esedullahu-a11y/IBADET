@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILE = ROOT / "app/src/main/java/com/ibadet/app/QuranAudioSources.kt"
 QURAN_XML = ROOT / "app/src/main/assets/quran-data.xml"
 OUTPUT = ROOT / "quran-audio-audit.csv"
+FALLBACK_OUTPUT = ROOT / "mustafa-alafasy-fallback-audit.csv"
+ALAFASY_FOLDER = "Alafasy_128kbps"
 BASE = "https://everyayah.com/data"
 WORKERS = 12
 RANGE_BYTES = 4095
@@ -96,6 +98,8 @@ def main():
     ]
     totals = {}
     bad = []
+    fallback_jobs = []
+    fallback_rows = []
     done = 0
     fields = ["reciter", "surah_number", "surah_name", "ayah_number", "url", "result", "http_status", "content_type_or_error", "prefix_bytes"]
     with OUTPUT.open("w", newline="", encoding="utf-8") as handle:
@@ -108,9 +112,29 @@ def main():
                 totals[row[5]] = totals.get(row[5], 0) + 1
                 if row[5] != "AVAILABLE_MP3_PREFIX":
                     bad.append(row)
+                    if row[0] == "Mustafa Ismail (kısmi kayıt)":
+                        fallback_jobs.append((
+                            "Mustafa Ismail -> Alafasy",
+                            ALAFASY_FOLDER,
+                            row[1],
+                            row[3],
+                            row[2],
+                        ))
                 if done % 1000 == 0:
                     print(f"Checked {done}/{len(jobs)} audio files", flush=True)
+            if fallback_jobs:
+                with FALLBACK_OUTPUT.open("w", newline="", encoding="utf-8") as fallback_handle:
+                    fallback_writer = csv.writer(fallback_handle)
+                    fallback_writer.writerow(fields)
+                    for row in pool.map(check_one, fallback_jobs):
+                        fallback_writer.writerow(row)
+                        fallback_rows.append(row)
+    fallback_ok = sum(row[5] == "AVAILABLE_MP3_PREFIX" for row in fallback_rows)
+    fallback_failed = len(fallback_rows) - fallback_ok
     print(f"RECITERS={len(reciters)} SURAHS={len(surahs)} AYAH_PER_RECITER={sum(x[1] for x in surahs)} TOTAL_FILES={len(jobs)}")
+    print(f"MUSTAFA_MISSING_FILES={len(fallback_jobs)}")
+    print(f"MUSTAFA_ALAFASY_FALLBACK_AVAILABLE={fallback_ok}")
+    print(f"MUSTAFA_ALAFASY_FALLBACK_FAILED={fallback_failed}")
     for key, value in sorted(totals.items()):
         print(f"{key}={value}")
     print(f"CSV={OUTPUT}")
@@ -122,9 +146,9 @@ def main():
             summary.write("| Result | Count |\n|---|---:|\n")
             for key, value in sorted(totals.items()):
                 summary.write(f"| {key} | {value} |\n")
-            summary.write("\nThis is a URL/MP3-prefix availability check, not a tajwid or correct-recitation assessment. A valid MP3 can still contain the wrong ayah or an incorrect reading.\n")
-    # Findings are recorded in the report; don't suppress artifact upload by failing the job.
-    return 0
+            summary.write(f"\n## Mustafa Ismail -> Alafasy fallback\n\n- Mustafa missing files: **{len(fallback_jobs)}**\n- Alafasy fallback MP3 prefixes available: **{fallback_ok}**\n- Fallback failures: **{fallback_failed}**\n")
+            summary.write("\nThis is a URL/MP3-prefix availability check, not a tajwid or correct-recitation assessment. Android instrumentation separately decodes and starts playback samples in every affected surah.\n")
+    return 1 if fallback_failed else 0
 
 if __name__ == "__main__":
     sys.exit(main())
