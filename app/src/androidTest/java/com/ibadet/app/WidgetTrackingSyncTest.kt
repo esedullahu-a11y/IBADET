@@ -155,4 +155,73 @@ class WidgetTrackingSyncTest {
             .count { it.source == "WIDGET" })
     }
 
+    @Test
+    fun widgetMinusAtZeroIsRejectedWithoutCreatingNegativeProgress() {
+        val id = WidgetActionStore.enqueue(context, "Oruçlarım", "TRACK_MINUS", "Genel")
+        val action = WidgetActionStore.action(context, id)!!
+
+        assertTrue(applyApprovedWidgetTrackingAction(context, action))
+        assertEquals("REDDEDILDI", WidgetActionStore.action(context, id)?.decision)
+        assertTrue(context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            .getStringSet("completed", emptySet()).orEmpty().isEmpty())
+        assertTrue(CounterHistoryStore.history(context, "Oruçlarım", "Genel").isEmpty())
+        assertEquals(null, CounterHistoryStore.session(context, "Oruçlarım", "Genel"))
+    }
+
+    @Test
+    fun hatimWidgetCannotExceed604PageLimit() {
+        val completed = (1..604).map { "Hatimlerim:$it" }.toSet()
+        context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE).edit()
+            .putStringSet("completed", completed).commit()
+        val id = WidgetActionStore.enqueue(context, "Hatimlerim", "TRACK_PLUS", "Genel")
+
+        assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+        assertEquals("REDDEDILDI", WidgetActionStore.action(context, id)?.decision)
+        assertEquals(completed, context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            .getStringSet("completed", emptySet()))
+        assertTrue(CounterHistoryStore.history(context, "Hatimlerim", "Genel").isEmpty())
+    }
+
+    @Test
+    fun ramadanWidgetRejectsPlusWhenAllThirtyDaysAreAlreadyMarked() {
+        val allDays = (1..30).map { it.toString() }.toSet()
+        val prefs = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
+        prefs.edit().putStringSet("days", allDays).commit()
+        val id = WidgetActionStore.enqueue(context, "Ramazanlarım", "RAMADAN_PLUS", "Genel")
+
+        assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+        assertEquals("REDDEDILDI", WidgetActionStore.action(context, id)?.decision)
+        assertEquals(allDays, prefs.getStringSet("days", emptySet()))
+        assertTrue(CounterHistoryStore.history(context, "Ramazanlarım", "Genel").isEmpty())
+    }
+
+    @Test
+    fun ramadanWidgetRejectsMinusWhenNoDayIsMarked() {
+        val prefs = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
+        prefs.edit().putStringSet("days", emptySet()).commit()
+        val id = WidgetActionStore.enqueue(context, "Ramazanlarım", "RAMADAN_MINUS", "Genel")
+
+        assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+        assertEquals("REDDEDILDI", WidgetActionStore.action(context, id)?.decision)
+        assertTrue(prefs.getStringSet("days", emptySet()).orEmpty().isEmpty())
+        assertTrue(CounterHistoryStore.history(context, "Ramazanlarım", "Genel").isEmpty())
+    }
+
+    @Test
+    fun rejectedWidgetActionCanBeReopenedAndApprovedOnlyOnce() {
+        val id = WidgetActionStore.enqueue(context, "Hatimlerim", "TRACK_PLUS", "Genel")
+        WidgetActionStore.decide(context, id, "REDDEDILDI")
+        WidgetActionStore.reopen(context, id)
+
+        assertEquals("BEKLIYOR", WidgetActionStore.action(context, id)?.decision)
+        assertEquals(1, WidgetActionStore.pending(context).count { it.id == id })
+        assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+        assertTrue(!applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, id)!!))
+        assertEquals("ONAYLANDI", WidgetActionStore.action(context, id)?.decision)
+        assertEquals(1, context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            .getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("Hatimlerim:") })
+        assertEquals(1, CounterHistoryStore.history(context, "Hatimlerim", "Genel")
+            .count { it.source == "WIDGET" })
+    }
+
 }
