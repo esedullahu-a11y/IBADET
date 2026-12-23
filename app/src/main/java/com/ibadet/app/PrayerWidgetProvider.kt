@@ -187,6 +187,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 }
                 // Konum izni kaldırılırsa önceki konuma ait 17 vakit kartı
                 // widget üzerinde görünmeye devam etmemeli.
+                views.setViewVisibility(R.id.widget_tile_gunes, View.GONE)
                 prayerWidgetSlotKeys.forEach { key ->
                     val tileId = context.resources.getIdentifier("widget_tile_${key}", "id", context.packageName)
                     if (tileId != 0) views.setViewVisibility(tileId, View.GONE)
