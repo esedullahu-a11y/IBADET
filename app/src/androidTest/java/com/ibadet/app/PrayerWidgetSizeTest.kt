@@ -127,4 +127,16 @@ class PrayerWidgetSizeTest {
         assertEquals("Güneş kerahatinin bitiminden sonra", items.first { it.name == "İŞRAK" }.detailText)
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 60L * 60_000L), items.first { it.name == "İŞRAK" }.timeText)
     }
+    @Test
+    fun prayerWidgetPaletteMatchesAllSixAppThemes() {
+        val ids = listOf("emerald", "mint", "night", "purple", "gold", "ocean")
+        val palettes = ids.map { prayerWidgetPaletteFor(it).toList() }
+        assertEquals(6, palettes.distinct().size)
+        assertEquals(prayerWidgetPaletteFor("emerald").toList(), prayerWidgetPaletteFor("unknown").toList())
+        assertEquals(0xFF101B2A.toInt(), prayerWidgetPaletteFor("night")[0])
+        assertEquals(0xFF1B2A3D.toInt(), prayerWidgetPaletteFor("night")[1])
+        assertEquals(0xFFEAF1FA.toInt(), prayerWidgetPaletteFor("night")[4])
+        assertEquals(0xFFF5F0E4.toInt(), prayerWidgetPaletteFor("gold")[4])
+    }
+
 }
