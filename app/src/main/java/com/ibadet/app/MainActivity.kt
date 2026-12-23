@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -38,6 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -133,7 +135,7 @@ class MainActivity : ComponentActivity() {
             var textScale by remember { mutableFloatStateOf(preferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)) }
             var imageScale by remember { mutableFloatStateOf(preferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)) }
             val baseDensity = LocalDensity.current
-            val scaledDensity = Density(baseDensity.density * imageScale, baseDensity.fontScale * textScale)
+            val scaledDensity = Density(baseDensity.density * imageScale * 0.90f, baseDensity.fontScale * textScale)
             val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first()
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
                 MaterialTheme(colorScheme = lightColorScheme(
@@ -179,6 +181,22 @@ class MainActivity : ComponentActivity() {
 private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit, initialSection: String? = null, initialItem: String? = null) {
     var selectedSection by remember { mutableStateOf(initialSection ?: WidgetActionStore.pending(context).firstOrNull()?.section) }
     var page by remember { mutableIntStateOf(0) }
+    var lastHomeBackPress by remember { mutableLongStateOf(0L) }
+    val screenStateHolder = rememberSaveableStateHolder()
+
+    BackHandler {
+        if (selectedSection != null) {
+            selectedSection = null
+        } else {
+            val now = System.currentTimeMillis()
+            if (now - lastHomeBackPress <= 2_000L) {
+                (context as? android.app.Activity)?.finish()
+            } else {
+                lastHomeBackPress = now
+                Toast.makeText(context, "Çıkmak için geri tuşuna tekrar bas.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     var completed by remember { mutableStateOf(preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()) }
     var pendingWidgetActions by remember { mutableStateOf(WidgetActionStore.pending(context)) }
@@ -287,6 +305,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         return true
     }
 
+    screenStateHolder.SaveableStateProvider(if (pendingWidgetActions.isNotEmpty()) "__widget_pending__" else selectedSection ?: "__home__") {
     if (pendingWidgetActions.isNotEmpty()) {
         WidgetApprovalScreen(
             pending = pendingWidgetActions,
@@ -367,6 +386,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             onBack = { selectedSection = null }
         )
         else -> FeatureSectionScreen(context, selectedSection!!, onBack = { selectedSection = null })
+    }
     }
 }
 
