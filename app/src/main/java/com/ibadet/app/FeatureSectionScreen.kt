@@ -363,6 +363,13 @@ fun FeatureSectionScreen(
         }
     }
 
+    LaunchedEffect(hasMicPermission, activeVoiceDhikr) {
+        val requestedDhikr = activeVoiceDhikr
+        if (hasMicPermission && !requestedDhikr.isNullOrBlank() && !voiceListening) {
+            startVoiceForDhikr(requestedDhikr)
+        }
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().testTag("feature-section-list"),
