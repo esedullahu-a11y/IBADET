@@ -17,6 +17,13 @@ object PrayerScheduleOrder {
         "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD"
     )
 
+    val notificationOrder = listOf(
+        "SEHER", "GÜNEŞ", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
+        "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
+        "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
+        "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD", "SAHUR", "İFTAR"
+    )
+
     private const val DISPLAY_NAME_PREFIX = "prayer_display_name_"
 
     fun displayName(context: Context, canonicalName: String): String =
