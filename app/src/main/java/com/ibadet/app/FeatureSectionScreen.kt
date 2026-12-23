@@ -843,6 +843,7 @@ fun FeatureSectionScreen(
                 )
             }
         }
+    }
     if (showSectionSettings) {
         AlertDialog(
             onDismissRequest = { showSectionSettings = false },
@@ -900,6 +901,5 @@ fun FeatureSectionScreen(
             },
             dismissButton = { TextButton(onClick = { showSectionSettings = false }) { Text("Vazgeç") } }
         )
-    }
     }
 }
