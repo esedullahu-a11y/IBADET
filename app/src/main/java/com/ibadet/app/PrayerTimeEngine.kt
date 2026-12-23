@@ -55,6 +55,24 @@ object PrayerTimeEngine {
     const val KERAHAT_DURATION_MINUTES = 60L
     private const val KERAHAT_DURATION_MILLIS = KERAHAT_DURATION_MINUTES * 60_000L
 
+    fun kerahatDetails(startMillis: Long, endMillis: Long, nowMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String {
+        val countdown = kerahatCountdown(startMillis, endMillis, nowMillis)
+        val currentTime = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
+            .format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale("tr", "TR")))
+        val elapsed = when {
+            nowMillis < startMillis -> 0L
+            nowMillis >= endMillis -> (endMillis - startMillis).coerceAtLeast(0L)
+            else -> nowMillis - startMillis
+        }
+        return listOf(
+            "KERA HATE KALAN ZAMAN: " + countdown.phaseText + " " + formatDuration(countdown.remainingMillis),
+            "KERAHAT BAŞLANGICI: " + formatClock(startMillis, zoneId),
+            "KERAHAT BİTİŞİ: " + formatClock(endMillis, zoneId),
+            "CANLI ZAMAN: " + currentTime,
+            "GEÇEN ZAMAN: " + formatDuration(elapsed)
+        ).joinToString("\\n")
+    }
+
     fun kerahatCountdown(startMillis: Long, endMillis: Long, nowMillis: Long): KerahatCountdown =
         when {
             nowMillis < startMillis -> KerahatCountdown(
@@ -166,28 +184,17 @@ object PrayerTimeEngine {
         val nightThirdStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
 
         fun kerahat(name: String, start: Long, end: Long): PrayerDisplayItem {
-            val countdown = kerahatCountdown(start, end, nowMillis)
-            val detail = if (countdown.isCounting) {
-                countdown.phaseText + ": " + formatDuration(countdown.remainingMillis)
-            } else {
-                countdown.phaseText
-            }
             return PrayerDisplayItem(
                 name = name,
                 timeText = formatClock(start) + " – " + formatClock(end),
-                detailText = detail,
+                detailText = kerahatDetails(start, end, nowMillis),
                 isKerahat = true,
                 startMillis = start,
                 endMillis = end
             )
         }
 
-        val sunriseCountdown = kerahatCountdown(sunriseKerahat.startMillis, sunriseKerahat.endMillis, nowMillis)
-        val sunriseDetail = if (sunriseCountdown.isCounting) {
-            "Kerahat vakti • " + sunriseCountdown.phaseText + ": " + formatDuration(sunriseCountdown.remainingMillis)
-        } else {
-            "Kerahat vakti sona erdi."
-        }
+        val sunriseDetail = kerahatDetails(sunriseKerahat.startMillis, sunriseKerahat.endMillis, nowMillis)
 
         return listOf(
             PrayerDisplayItem("SEHER", formatClock(nightThirdStart) + " – " + formatClock(state.tomorrowFajrMillis), "Gecenin son üçte biri"),
