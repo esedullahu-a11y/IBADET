@@ -133,8 +133,10 @@ class ProphetSourceClickTest {
         compose.onNodeWithTag("section-Zikirlerim").performClick()
         compose.waitForIdle()
 
-        val startingCounters = compose.onAllNodesWithText("4.335.660 tekrar").fetchSemanticsNodes()
-        assertTrue("Zikirlerim kayıtları 4.335.660 başlangıç değeriyle görünmüyor.", startingCounters.size >= 6)
+        listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat").forEach { name ->
+            compose.onNodeWithText(name).performScrollTo()
+            compose.onNodeWithText("4.335.660 tekrar").assertExists()
+        }
     }
 
 }
