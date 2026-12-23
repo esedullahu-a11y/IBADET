@@ -26,25 +26,20 @@ class QuranAudioPlaybackTest {
     }
 
     @Test
-    fun missingMustafaIsmailVerseFallsBackToPlayableAlafasyAudio() {
-        // Do not wait for a known-missing remote Mustafa file: some hosts
-        // leave failed requests hanging instead of returning an HTTP error.
-        // Exercise the same fallback decision used after a playback error,
-        // then verify that the corresponding Alafasy verse really plays.
+    fun everyAffectedMustafaSurahFallsBackToPlayableAlafasyAudio() {
+        // Mustafa's absent files are all ayahs in surahs 3-45, plus 74:55-56 and 78:5.
+        // Decode and start one missing ayah in each affected surah.
+        val missingVersePerSurah = (3..45).map { it to 1 } + listOf(74 to 55, 78 to 5)
+        assertEquals("Unexpected affected-surah coverage", 45, missingVersePerSurah.size)
         val mustafa = quranReciters.single { it.folder == "Mustafa_Ismail_48kbps" }
-        val fallbackFolder = quranAudioFallbackFolder(
-            mustafa.folder,
-            allowFallback = true
-        )
-        assertEquals(
-            "Missing Mustafa Ismail 3:1 must select Alafasy",
-            DEFAULT_QURAN_AUDIO_FOLDER,
-            fallbackFolder
-        )
-        assertAudioPreparesAndStarts(
-            "Alafasy fallback for Mustafa Ismail 3:1",
-            quranVerseAudioUrl(fallbackFolder!!, 3, 1)
-        )
+        val fallbackFolder = quranAudioFallbackFolder(mustafa.folder, allowFallback = true)
+        assertEquals(DEFAULT_QURAN_AUDIO_FOLDER, fallbackFolder)
+        missingVersePerSurah.forEach { (surah, ayah) ->
+            assertAudioPreparesAndStarts(
+                "Alafasy fallback for Mustafa Ismail $surah:$ayah",
+                quranVerseAudioUrl(fallbackFolder!!, surah, ayah)
+            )
+        }
     }
 
     @Test
