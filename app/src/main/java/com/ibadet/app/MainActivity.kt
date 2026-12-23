@@ -726,13 +726,13 @@ private fun ConfigurableSectionCard(
     if (visible) {
         val title = prefs.getString("title_$sectionId", defaultTitle) ?: defaultTitle
         val subtitle = prefs.getString("content_$sectionId", "")?.takeIf { it.isNotBlank() } ?: defaultSubtitle
-        SectionCard(title, subtitle, onClick)
+        SectionCard(title, subtitle, onClick, sectionId)
     }
 }
 
 @Composable
-private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
-    val symbol = when (title) {
+private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit, sectionId: String = title) {
+    val symbol = when (sectionId) {
         "Namazlarım" -> "۞"
         "Oruçlarım" -> "☾"
         "Zikirlerim" -> "ت"
@@ -750,7 +750,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
         else -> "•"
     }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("section-$title"),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("section-$sectionId"),
         shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
