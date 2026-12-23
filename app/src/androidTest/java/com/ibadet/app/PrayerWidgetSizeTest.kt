@@ -144,6 +144,29 @@ class PrayerWidgetSizeTest {
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 60L * 60_000L), items.first { it.name == "İŞRAK" }.timeText)
     }
     @Test
+    fun editablePrayerNamesUpdateDisplayOnlyAndLeaveTimesAndCanonicalOrderUntouched() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val originalOrder = PrayerScheduleOrder.load(context)
+        val state = PrayerTimeEngine.calculate(
+            41.0082,
+            28.9784,
+            ZoneId.of("Europe/Istanbul"),
+            ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, ZoneId.of("Europe/Istanbul")).toInstant().toEpochMilli()
+        )
+        val originalSunrise = PrayerTimeEngine.formatClock(state.sunriseMillis)
+
+        try {
+            PrayerScheduleOrder.saveDisplayName(context, "GÜNEŞ", "DOĞUŞ VAKTİ")
+            assertEquals("DOĞUŞ VAKTİ", PrayerScheduleOrder.displayName(context, "GÜNEŞ"))
+            assertEquals(originalOrder, PrayerScheduleOrder.load(context))
+            assertEquals(originalSunrise, PrayerTimeEngine.formatClock(state.sunriseMillis))
+        } finally {
+            PrayerScheduleOrder.saveDisplayName(context, "GÜNEŞ", "GÜNEŞ")
+        }
+        assertEquals("GÜNEŞ", PrayerScheduleOrder.displayName(context, "GÜNEŞ"))
+    }
+
+    @Test
     fun prayerWidgetPaletteMatchesAllSixAppThemes() {
         val ids = listOf("emerald", "mint", "night", "purple", "gold", "ocean")
         val palettes = ids.map { prayerWidgetPaletteFor(it).toList() }
