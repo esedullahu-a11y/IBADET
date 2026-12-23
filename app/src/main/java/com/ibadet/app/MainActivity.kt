@@ -635,7 +635,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             }
                         }
                         Text(
-                            "Kerahat aralıkları Diyanet Hanefî ölçülerine 5 dakika ihtiyat eklenerek gösterilir: güneş sonrası 60 dakika, öğle öncesi 60 dakika, akşam öncesi 60 dakika. Kırmızı kartlarda kalan süre saniye saniye güncellenir. Kabir Nur için sabit saat gösterilmez.",
+                            "Uygulamada üç kerahat aralığının her biri 60 dakika olarak gösterilir; bildirim saatleri bu aralıkların başlangıçlarına göre hesaplanır. Kırmızı kartlarda kalan süre saniye saniye güncellenir. Kabir Nur için sabit saat gösterilmez.",
                             color = Muted, fontSize = 9.sp, lineHeight = 13.sp
                         )
                     }
