@@ -209,6 +209,18 @@ fun FeatureSectionScreen(
             CounterHistoryStore.history(context, from = from, until = calendar.timeInMillis)
         }
     }
+    val historyEntriesForDay = remember(historyEntries, historyDateInput) {
+        val parsed = runCatching { SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).apply { isLenient = false }.parse(historyDateInput)?.time }.getOrNull()
+        if (parsed == null) emptyList() else {
+            val calendar = java.util.Calendar.getInstance().apply { timeInMillis = parsed; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
+            val from = calendar.timeInMillis
+            calendar.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            historyEntries.filter { entry ->
+                val timestamp = entry.substringBefore("|").toLongOrNull() ?: 0L
+                timestamp >= from && timestamp < calendar.timeInMillis
+            }
+        }
+    }
     val hijriLabel = remember(title) {
         runCatching {
             HijrahDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("tr", "TR")))
@@ -498,8 +510,8 @@ fun FeatureSectionScreen(
                         }
                     }
                 }
-                if (historyEntries.isEmpty()) item { Text("Eski takip geçmişinde başka kayıt yok.", color = featureMuted) }
-                items(historyEntries, key = { it }) { entry ->
+                if (historyEntriesForDay.isEmpty()) item { Text("Seçilen günde eski takip kaydı yok.", color = featureMuted) }
+                items(historyEntriesForDay, key = { it }) { entry ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(entry.substringAfter("|"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
