@@ -939,7 +939,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             Text("TAKİP HEDEFLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Hedefleri buradan ilgili takip sekmesi için belirleyebilirsin.", color = Muted, fontSize = 12.sp)
         }
-        items(listOf("Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Ramazanlarım")) { section ->
+        items(listOf("Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Ramazanlarım", "Farz Namazlarımın Tesbihatları")) { section ->
             val targetPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
             var targetInput by remember(section) {
                 mutableStateOf(targetPrefs.getInt("target_" + section, targetPrefs.getInt(if (section == "Oruçlarım") "fasting_target" else "target_" + section, 0)).takeIf { it > 0 }?.toString() ?: "")
