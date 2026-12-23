@@ -170,7 +170,9 @@ object CounterHistoryStore {
                 )
                 all.add(sessionEventEntry(newSnapshot, "SESSION_START", sessionId, timestamp))
             }
-            val saved = p.edit()
+            val visitPrefix = VISIT_PREFIX + id
+            val visitActive = p.getBoolean(visitPrefix + "_active", false)
+            val editor = p.edit()
                 .putStringSet(ENTRIES, all)
                 .putBoolean(prefix + "_active", true)
                 .putString(prefix + "_id", sessionId)
@@ -179,7 +181,11 @@ object CounterHistoryStore {
                 .putInt(prefix + "_current", after)
                 .putInt(prefix + "_plus", nextPlus)
                 .putInt(prefix + "_minus", nextMinus)
-                .commit()
+            if (visitActive) {
+                editor.putInt(visitPrefix + "_current",
+                    (p.getInt(visitPrefix + "_current", 0) + delta).coerceAtLeast(0))
+            }
+            val saved = editor.commit()
             check(saved) { "Sayaç geçmişi ve oturum diske kaydedilemedi." }
         }
     }
