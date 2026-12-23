@@ -156,7 +156,9 @@ class ProphetSourceClickTest {
         compose.waitForIdle()
 
         listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat").forEach { name ->
-            compose.onNodeWithTag("zikir-count-$name").performScrollTo()
+            compose.onNodeWithTag("feature-section-list")
+                .performScrollToNode(hasTestTag("zikir-count-$name"))
+            compose.onNodeWithTag("zikir-count-$name")
                 .assertExists()
                 .assertTextEquals("4.335.660 tekrar")
         }
