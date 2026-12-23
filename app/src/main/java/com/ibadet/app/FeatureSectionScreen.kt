@@ -107,6 +107,22 @@ fun FeatureSectionScreen(
     var dhikrCounts by remember {
         mutableStateOf(dhikrNames.associateWith { prefs.getInt("dhikr_" + it, ALLAH_DHIKR_BASELINE) })
     }
+    var dhikrTargets by remember {
+        mutableStateOf(dhikrNames.associateWith { prefs.getInt("target_dhikr_" + it, 0) })
+    }
+    var prayerTargets by remember {
+        mutableStateOf(listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
+            .associateWith { prefs.getInt("target_counter_" + it, 0) })
+    }
+    LaunchedEffect(title, dhikrNames) {
+        if (title == "Zikirlerim") dhikrNames.forEach { CounterHistoryStore.beginVisit(context, title, it) }
+    }
+    LaunchedEffect(title) {
+        if (title == "Farz Namazlarımın Tesbihatları") {
+            listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
+                .forEach { CounterHistoryStore.beginVisit(context, title, it) }
+        }
+    }
     LaunchedEffect(title) {
         if (title == "Zikirlerim" && prefs.getInt("dhikr_baseline_version", 0) < 2) {
             val editor = prefs.edit()
@@ -416,8 +432,23 @@ fun FeatureSectionScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(Modifier.weight(1f)) {
+                                val visit = CounterHistoryStore.visit(context, title, dhikr)
+                                val target = dhikrTargets[dhikr] ?: 0
                                 Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
+                                Text("Okunan toplam: " + NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count), color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
+                                Text("Hedef: $target • Kalan: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 11.sp)
+                                Text("Önceki geliş: ${visit.previousVisitCount} • Bu geliş: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
+                                OutlinedTextField(
+                                    value = target.toString(),
+                                    onValueChange = { raw ->
+                                        val nextTarget = raw.filter(Char::isDigit).toIntOrNull() ?: 0
+                                        dhikrTargets = dhikrTargets + (dhikr to nextTarget)
+                                        prefs.edit().putInt("target_dhikr_" + dhikr, nextTarget).apply()
+                                    },
+                                    label = { Text("Hedeflenen toplam") },
+                                    singleLine = true,
+                                    modifier = Modifier.width(150.dp)
+                                )
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
@@ -648,8 +679,22 @@ fun FeatureSectionScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(Modifier.weight(1f)) {
+                                val visit = CounterHistoryStore.visit(context, title, prayer)
+                                val target = prayerTargets[prayer] ?: 0
                                 Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text("$count zikir", color = featureMuted, fontSize = 12.sp)
+                                Text("Okunan toplam: $count • Kalan: ${(target - count).coerceAtLeast(0)}", color = featureMuted, fontSize = 12.sp)
+                                Text("Hedef: $target • Önceki geliş: ${visit.previousVisitCount} • Bu geliş: ${visit.currentVisitCount}", color = featureMuted, fontSize = 11.sp)
+                                OutlinedTextField(
+                                    value = target.toString(),
+                                    onValueChange = { raw ->
+                                        val nextTarget = raw.filter(Char::isDigit).toIntOrNull() ?: 0
+                                        prayerTargets = prayerTargets + (prayer to nextTarget)
+                                        prefs.edit().putInt("target_counter_" + prayer, nextTarget).apply()
+                                    },
+                                    label = { Text("Hedeflenen toplam") },
+                                    singleLine = true,
+                                    modifier = Modifier.width(150.dp)
+                                )
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
