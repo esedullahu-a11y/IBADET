@@ -1,0 +1,71 @@
+package com.ibadet.app
+
+import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class WidgetTrackingSyncTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun clearTrackingState() {
+        listOf("ibadet_widget_actions", "ibadet_tracking", "ibadet_feature_Ramazanlarım",
+            "ibadet_counter_history", "ibadet_history").forEach {
+            context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun approvedWidgetTrackActionUpdatesNamazHatimAndOruçAppRecordsAndHistory() {
+        listOf("Namazlarım", "Hatimlerim", "Oruçlarım").forEach { section ->
+            val id = WidgetActionStore.enqueue(context, section, "TRACK_PLUS", "Genel")
+            val action = WidgetActionStore.action(context, id)!!
+            assertTrue(applyApprovedWidgetTrackingAction(context, action))
+            val stored = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+                .getStringSet("completed", emptySet()).orEmpty()
+            assertTrue(stored.any { it.startsWith("$section:") })
+            assertEquals("ONAYLANDI", WidgetActionStore.action(context, id)?.decision)
+            val session = CounterHistoryStore.session(context, section, "Genel")
+            assertEquals(1, session?.currentValue)
+            assertEquals(1, session?.plusTotal)
+        }
+    }
+
+    @Test
+    fun approvedWidgetRamadanActionsUpdateSameDaysAsAppAndRecordUndoableHistory() {
+        val id = WidgetActionStore.enqueue(context, "Ramazanlarım", "RAMADAN_PLUS", "Genel")
+        val action = WidgetActionStore.action(context, id)!!
+        assertTrue(applyApprovedWidgetTrackingAction(context, action))
+
+        val prefs = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
+        assertEquals(setOf("1"), prefs.getStringSet("days", emptySet()))
+        assertEquals("ONAYLANDI", WidgetActionStore.action(context, id)?.decision)
+        assertEquals(1, CounterHistoryStore.session(context, "Ramazanlarım", "Genel")?.plusTotal)
+        assertTrue(CounterHistoryStore.history(context, "Ramazanlarım", "Genel").isNotEmpty())
+
+        val minusId = WidgetActionStore.enqueue(context, "Ramazanlarım", "RAMADAN_MINUS", "Genel")
+        assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, minusId)!!))
+        assertTrue(prefs.getStringSet("days", emptySet()).orEmpty().isEmpty())
+        val session = CounterHistoryStore.session(context, "Ramazanlarım", "Genel")
+        assertEquals(1, session?.plusTotal)
+        assertEquals(1, session?.minusTotal)
+    }
+
+    @Test
+    fun checklistReplacementWithSameTotalStillRecordsBothMovements() {
+        CounterHistoryStore.recordChange(context, "Namazlarım", "Genel", 3, 4, movement = 1)
+        CounterHistoryStore.recordChange(context, "Namazlarım", "Genel", 4, 4, movement = -1)
+
+        val session = CounterHistoryStore.session(context, "Namazlarım", "Genel")!!
+        assertEquals(4, session.currentValue)
+        assertEquals(1, session.plusTotal)
+        assertEquals(1, session.minusTotal)
+        assertEquals(2, CounterHistoryStore.history(context, "Namazlarım", "Genel").size)
+    }
+}
