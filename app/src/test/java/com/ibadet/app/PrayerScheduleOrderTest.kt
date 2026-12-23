@@ -6,8 +6,8 @@ import org.junit.Test
 class PrayerScheduleOrderTest {
     @Test
     fun defaultOrderContainsEveryDisplayedEntryIncludingKerahatWindows() {
-        assertEquals(17, PrayerScheduleOrder.defaultOrder.size)
-        assertEquals("İMSAK", PrayerScheduleOrder.defaultOrder.first())
+        assertEquals(18, PrayerScheduleOrder.defaultOrder.size)
+        assertEquals("GÜNEŞ", PrayerScheduleOrder.defaultOrder.first())
         assertEquals(
             listOf("GÜNEŞ KERAHATİ", "ÖĞLEN ÖNCESİ KERAHATİ", "AKŞAM ÖNCESİ KERAHATİ"),
             PrayerScheduleOrder.defaultOrder.filter { it.contains("KERAHATİ") }
