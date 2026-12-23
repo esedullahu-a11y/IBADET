@@ -387,9 +387,9 @@ fun FeatureSectionScreen(
                                 if (activeSession != null) {
                                     Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
                                     Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
-                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, dhikr); sessionRevision++ }) { Text("Oturumu bitir") }
+                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, dhikr); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
                                 } else {
-                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, dhikr, count); sessionRevision++ }) { Text("Oturumu başlat / sürdür") }
+                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, dhikr, count); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
                                 }
                             }
                             OutlinedButton(onClick = {
@@ -551,9 +551,9 @@ fun FeatureSectionScreen(
                             if (activeSession != null) {
                                 Text("Başlangıç: ${activeSession.startValue} • Şu an: ${activeSession.currentValue}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
                                 Text("Toplam + ${activeSession.plusTotal} • Toplam − ${activeSession.minusTotal}", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                                TextButton(onClick = { CounterHistoryStore.finishSession(context, title, "Genel"); sessionRevision++ }) { Text("Oturumu bitir") }
+                                TextButton(onClick = { CounterHistoryStore.finishSession(context, title, "Genel"); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
                             } else {
-                                TextButton(onClick = { CounterHistoryStore.startSession(context, title, "Genel", doneCount); sessionRevision++ }) { Text("Oturumu başlat / sürdür") }
+                                TextButton(onClick = { CounterHistoryStore.startSession(context, title, "Genel", doneCount); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
                             }
                         }
                     }
@@ -619,9 +619,9 @@ fun FeatureSectionScreen(
                                 if (activeSession != null) {
                                     Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
                                     Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
-                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, prayer); sessionRevision++ }) { Text("Oturumu bitir") }
+                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, prayer); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
                                 } else {
-                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, prayer, count); sessionRevision++ }) { Text("Oturumu başlat / sürdür") }
+                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, prayer, count); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
                                 }
                             }
                             OutlinedButton(onClick = {
