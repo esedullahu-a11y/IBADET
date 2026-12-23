@@ -77,7 +77,7 @@ class PrayerWidgetSizeTest {
             assertNotNull("${item.name} start missing", item.startMillis)
             assertNotNull("${item.name} end missing", item.endMillis)
             val expectedDuration = when (item.name) {
-                "GÜNEŞ KERAHATİ" -> 50L * 60_000L
+                "GÜNEŞ KERAHATİ" -> 55L * 60_000L
                 "ÖĞLEN ÖNCESİ KERAHATİ" -> 15L * 60_000L
                 "AKŞAM ÖNCESİ KERAHATİ" -> 55L * 60_000L
                 else -> error("Unexpected kerahat item: ${item.name}")
@@ -85,6 +85,6 @@ class PrayerWidgetSizeTest {
             assertEquals("${item.name} duration", expectedDuration, item.endMillis!! - item.startMillis!!)
         }
         assertEquals("Güneş kerahatinin bitiminden sonra", items.first { it.name == "İŞRAK" }.detailText)
-        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 50L * 60_000L), items.first { it.name == "İŞRAK" }.timeText)
+        assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 55L * 60_000L), items.first { it.name == "İŞRAK" }.timeText)
     }
 }
