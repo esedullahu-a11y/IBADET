@@ -1052,6 +1052,26 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }, modifier = Modifier.fillMaxWidth()) { Text("Sekme ve kart ayarlarını kaydet") }
         }
         item {
+            val counterPermissionPrefs = context.getSharedPreferences("ibadet_counter_permissions", Context.MODE_PRIVATE)
+            var allowAddCounters by remember { mutableStateOf(counterPermissionPrefs.getBoolean("allow_add", true)) }
+            var allowRemoveCounters by remember { mutableStateOf(counterPermissionPrefs.getBoolean("allow_remove", true)) }
+            var allowRenameCounters by remember { mutableStateOf(counterPermissionPrefs.getBoolean("allow_rename", true)) }
+            Text("SAYAÇ YÖNETİM İZİNLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Sayaç oluşturma, kaldırma ve ad değiştirme işlemlerini ayrı ayrı kontrol et.", color = Muted, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sayaç eklemeye izin ver", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = allowAddCounters, onCheckedChange = { allowAddCounters = it; counterPermissionPrefs.edit().putBoolean("allow_add", it).apply() })
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sayaç kaldırmaya izin ver", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = allowRemoveCounters, onCheckedChange = { allowRemoveCounters = it; counterPermissionPrefs.edit().putBoolean("allow_remove", it).apply() })
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sayaç adını değiştirmeye izin ver", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = allowRenameCounters, onCheckedChange = { allowRenameCounters = it; counterPermissionPrefs.edit().putBoolean("allow_rename", it).apply() })
+            }
+        }
+        item {
             Text("TAKİP HEDEFLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Hedefleri buradan ilgili takip sekmesi için belirleyebilirsin.", color = Muted, fontSize = 12.sp)
         }
@@ -1522,17 +1542,16 @@ private fun TrackingScreen(
                         "HEDEFLENEN HATİMLERİM" to if (hatimTarget > 0) hatimTarget.toString() else "BELİRLENMEDİ",
                         "TAMAMLANAN HATİMLERİM" to completedHatims.toString(),
                         "TAMAMLANMAYAN HATİMLERİM" to if (hatimTarget > 0) (hatimTarget - completedHatims).coerceAtLeast(0).toString() else "—",
-                        "OKUDUĞUM CÜZ SAYISI" to completedJuzCount.toString(),
-                        "OKUDUĞUM CÜZÜN SAYFA SAYISI" to "$activeJuzReadPages / $activeJuzPageTotal",
-                        "BAŞLADIĞIM CÜZ SAYISI" to if (activeJuz > 0) activeJuz.toString() else "—",
+                        "OKUDUĞUM CÜZÜN SAYISI" to completedJuzCount.toString(),
+                        "BAŞLADIĞIM CÜZÜN SAYISI" to if (activeJuz > 0) activeJuz.toString() else "—",
                         "BAŞLADIĞIM CÜZÜN SAYFA SAYISI" to "$activeJuzReadPages / $activeJuzPageTotal"
                     )
                     metrics.chunked(3).forEach { rowMetrics ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             rowMetrics.forEach { (label, value) ->
                                 Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.background, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(label, color = Muted, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                                    Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                                    Text(label, color = Muted, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                                    Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
                                 }
                             }
                             repeat(3 - rowMetrics.size) { Spacer(Modifier.weight(1f)) }

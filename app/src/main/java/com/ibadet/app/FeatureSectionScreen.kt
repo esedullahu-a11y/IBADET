@@ -109,6 +109,11 @@ fun FeatureSectionScreen(
     var newDhikrName by remember { mutableStateOf("") }
     var showSectionSettings by remember { mutableStateOf(false) }
     val sharedTrackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
+    val counterPermissionPrefs = remember(context) { context.getSharedPreferences("ibadet_counter_permissions", Context.MODE_PRIVATE) }
+    val canAddCounters = counterPermissionPrefs.getBoolean("allow_add", true)
+    val canRemoveCounters = counterPermissionPrefs.getBoolean("allow_remove", true)
+    val canRenameCounters = counterPermissionPrefs.getBoolean("allow_rename", true)
+
     var sectionTargetInput by remember { mutableStateOf(sharedTrackingPrefs.getInt("target_" + title, prefs.getInt("target_general", 0)).toString()) }
     var confirmDhikrReset by remember { mutableStateOf<String?>(null) }
     var confirmPrayerReset by remember { mutableStateOf<String?>(null) }
@@ -419,7 +424,7 @@ fun FeatureSectionScreen(
                                     }) { Text("+") }
                                 }
                             }
-                            OutlinedButton(onClick = {
+                            if (canRemoveCounters) OutlinedButton(onClick = {
                                 val current = dhikrCounts[dhikr] ?: prefs.getInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE)
                                 val next = (current - 1).coerceAtLeast(0)
                                 dhikrCounts = dhikrCounts + (dhikr to next)
@@ -871,6 +876,7 @@ fun FeatureSectionScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 420.dp)) {
                     if (title == "Zikirlerim") {
+                        if (canAddCounters) {
                         Text("ZİKİR EKLE", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         OutlinedTextField(value = newDhikrName, onValueChange = { newDhikrName = it.take(50) }, label = { Text("Yeni zikir adı") }, singleLine = true)
                         Button(onClick = {
@@ -883,6 +889,7 @@ fun FeatureSectionScreen(
                                 newDhikrName = ""
                             }
                         }, enabled = newDhikrName.isNotBlank()) { Text("Zikir ekle") }
+                        }
                         Text("ZİKİR HEDEFLERİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         dhikrNames.forEach { name ->
                             var value by remember(name) { mutableStateOf((dhikrTargets[name] ?: 0).toString()) }
