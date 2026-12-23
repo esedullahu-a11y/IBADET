@@ -593,7 +593,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                 rowItems.forEach { item ->
                                     val accent = if (item.isKerahat) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
                                     Card(
-                                        modifier = Modifier.weight(1f).heightIn(min = 76.dp),
+                                        modifier = Modifier.weight(1f).heightIn(min = if (item.isKerahat) 112.dp else 76.dp),
                                         colors = CardDefaults.cardColors(
                                             containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else MaterialTheme.colorScheme.surface
                                         ),
@@ -606,7 +606,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                             Text(PrayerScheduleOrder.displayName(context, item.name), color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
                                             Text(item.timeText, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
                                             if (item.detailText.isNotBlank()) {
-                                                Text(item.detailText, color = accent, fontSize = 7.sp, lineHeight = 9.sp)
+                                                Text(item.detailText, color = accent, fontSize = if (item.isKerahat) 8.sp else 7.sp, lineHeight = if (item.isKerahat) 10.sp else 9.sp)
                                             }
                                         }
                                     }
