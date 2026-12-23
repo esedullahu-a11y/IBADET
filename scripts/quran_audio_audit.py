@@ -150,5 +150,48 @@ def main():
             summary.write("\nThis is a URL/MP3-prefix availability check, not a tajwid or correct-recitation assessment. Android instrumentation separately decodes and starts playback samples in every affected surah.\n")
     return 1 if fallback_failed else 0
 
+def audit_mustafa_fallback_only():
+    """Check every previously verified missing Mustafa verse against Alafasy."""
+    surahs = load_surahs()
+    surah_names = {number: name for number, ayas, name in surahs}
+    jobs = [
+        ("Mustafa Ismail -> Alafasy", ALAFASY_FOLDER, surah, ayah, surah_names[surah])
+        for surah, ayas, _ in surahs
+        for ayah in (range(1, ayas + 1) if 3 <= surah <= 45 else
+                     (55, 56) if surah == 74 else
+                     (5,) if surah == 78 else ())
+    ]
+    if len(jobs) != 4220:
+        raise RuntimeError(f"Expected exactly 4,220 missing Mustafa verses, got {len(jobs)}")
+    fields = ["reciter", "surah_number", "surah_name", "ayah_number", "url",
+              "result", "http_status", "content_type_or_error", "prefix_bytes"]
+    totals = {}
+    with FALLBACK_OUTPUT.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(fields)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            for index, row in enumerate(pool.map(check_one, jobs), 1):
+                writer.writerow(row)
+                totals[row[5]] = totals.get(row[5], 0) + 1
+                if index % 250 == 0:
+                    print(f"Checked Alafasy fallback {index}/{len(jobs)}", flush=True)
+    available = totals.get("AVAILABLE_MP3_PREFIX", 0)
+    failed = len(jobs) - available
+    print(f"MUSTAFA_MISSING_FILES={len(jobs)}")
+    print(f"MUSTAFA_ALAFASY_FALLBACK_AVAILABLE={available}")
+    print(f"MUSTAFA_ALAFASY_FALLBACK_FAILED={failed}")
+    print(f"CSV={FALLBACK_OUTPUT}")
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as summary:
+            summary.write("# Mustafa Ismail -> Alafasy fallback audit\\n\\n")
+            summary.write(f"- Mustafa missing verses checked: **{len(jobs)}**\\n")
+            summary.write(f"- Alafasy MP3 prefixes available: **{available}**\\n")
+            summary.write(f"- Fallback failures: **{failed}**\\n")
+            summary.write("\\nThis checks URL availability and MP3 framing, not the correctness of the recitation content. Android instrumentation separately decodes and starts playback samples in all 45 affected surahs.\\n")
+    return 1 if failed else 0
+
 if __name__ == "__main__":
+    if "--mustafa-fallback-only" in sys.argv:
+        sys.exit(audit_mustafa_fallback_only())
     sys.exit(main())
