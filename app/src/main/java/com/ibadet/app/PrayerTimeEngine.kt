@@ -59,18 +59,29 @@ object PrayerTimeEngine {
         val countdown = kerahatCountdown(startMillis, endMillis, nowMillis)
         val currentTime = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
             .format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale("tr", "TR")))
+        val status = when {
+            nowMillis < startMillis -> "BAŞLAMADI"
+            nowMillis < endMillis -> "DEVAM EDİYOR"
+            else -> "SONA ERDİ"
+        }
+        val countdownLabel = when {
+            nowMillis < startMillis -> "Başlamasına kalan zaman"
+            nowMillis < endMillis -> "Bitişine kalan zaman"
+            else -> "Tamamlandı"
+        }
         val elapsed = when {
             nowMillis < startMillis -> 0L
             nowMillis >= endMillis -> (endMillis - startMillis).coerceAtLeast(0L)
             else -> nowMillis - startMillis
         }
         return listOf(
-            "KERA HATE KALAN ZAMAN: " + countdown.phaseText + " " + formatDuration(countdown.remainingMillis),
-            "KERAHAT BAŞLANGICI: " + formatClock(startMillis, zoneId),
-            "KERAHAT BİTİŞİ: " + formatClock(endMillis, zoneId),
-            "CANLI ZAMAN: " + currentTime,
+            "KERAHAT VAKTİ ZAMANI: " + status,
+            "KERAHAT VAKTİNE KALAN ZAMAN: " + countdownLabel + " " + formatDuration(countdown.remainingMillis),
+            "KERAHAT VAKTİ BAŞLANGICI: " + formatClock(startMillis, zoneId),
+            "KERAHAT VAKTİ BİTİŞİ: " + formatClock(endMillis, zoneId),
+            "ŞU ANKİ VAKİT: " + currentTime,
             "GEÇEN ZAMAN: " + formatDuration(elapsed)
-        ).joinToString("\\n")
+        ).joinToString("\n")
     }
 
     fun kerahatCountdown(startMillis: Long, endMillis: Long, nowMillis: Long): KerahatCountdown =
