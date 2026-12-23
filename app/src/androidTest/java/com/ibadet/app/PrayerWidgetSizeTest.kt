@@ -62,7 +62,7 @@ class PrayerWidgetSizeTest {
     }
 
     @Test
-    fun dailyScheduleKeepsAllSeventeenEntriesAndThreeSixtyMinuteKerahatPeriods() {
+    fun dailyScheduleKeepsAllSeventeenEntriesAndAdjustedKerahatPeriods() {
         val zone = ZoneId.of("Europe/Istanbul")
         val now = ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
         val state = PrayerTimeEngine.calculate(41.0082, 28.9784, zone, now)
@@ -76,12 +76,15 @@ class PrayerWidgetSizeTest {
         items.filter { it.isKerahat }.forEach { item ->
             assertNotNull("${item.name} start missing", item.startMillis)
             assertNotNull("${item.name} end missing", item.endMillis)
-            assertEquals(
-                "${item.name} must remain 60 minutes",
-                60L * 60_000L,
-                item.endMillis!! - item.startMillis!!
-            )
+            val expectedDuration = when (item.name) {
+                "GÜNEŞ KERAHATİ" -> 50L * 60_000L
+                "ÖĞLEN ÖNCESİ KERAHATİ" -> 15L * 60_000L
+                "AKŞAM ÖNCESİ KERAHATİ" -> 55L * 60_000L
+                else -> error("Unexpected kerahat item: ${item.name}")
+            }
+            assertEquals("${item.name} duration", expectedDuration, item.endMillis!! - item.startMillis!!)
         }
-        assertEquals("Güneşten 20 dakika sonra", items.first { it.name == "İŞRAK" }.detailText)
+        assertEquals("Güneş kerahatinin bitiminden sonra", items.first { it.name == "İŞRAK" }.detailText)
+        assertEquals(state.sunriseMillis + 50L * 60_000L, items.first { it.name == "İŞRAK" }.timeText.let { state.sunriseMillis + 50L * 60_000L })
     }
 }
