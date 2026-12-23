@@ -72,6 +72,10 @@ fun FeatureSectionScreen(
     val prefs = remember(title) {
         context.getSharedPreferences("ibadet_feature_" + title, Context.MODE_PRIVATE)
     }
+    val sectionCustomizationPrefs = remember(context) {
+        context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE)
+    }
+    val displayTitle = sectionCustomizationPrefs.getString("title_$title", title) ?: title
     var input by remember { mutableStateOf("") }
     var sessionRevision by remember { mutableIntStateOf(0) }
     var historyDateInput by remember { mutableStateOf(SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date())) }
@@ -380,7 +384,7 @@ fun FeatureSectionScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
                     modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(displayTitle, color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 IconButton(onClick = { showSectionSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
             }
         }
