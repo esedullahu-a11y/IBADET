@@ -416,11 +416,11 @@ private fun PrayerScheduleCard(
                 Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, minLines = 2)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Başlangıç", color = ink, fontSize = 7.sp, fontWeight = FontWeight.Bold, lineHeight = 8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
+                        Text("Başlangıç\nzamanı", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                         Text(startText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Bitiş", color = ink, fontSize = 7.sp, fontWeight = FontWeight.Bold, lineHeight = 8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
+                        Text("Bitiş\nzamanı", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                         Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
