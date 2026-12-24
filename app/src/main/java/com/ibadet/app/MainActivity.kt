@@ -534,6 +534,25 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(48.dp).background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("ا", color = MaterialTheme.colorScheme.primary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("İBADET", color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("İbadet yolculuğunda yanında", color = Muted, fontSize = 12.sp)
+                }
+                Text("☾", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp)
+            }
+        }
+
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
@@ -560,7 +579,50 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("Günlük vakit durumun", color = Muted, fontSize = 11.sp)
                     }
+                    val madhabLabel = if (
+                        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+                            .getString("madhab", "HANAFI") == "SHAFI"
+                    ) "ŞÂFİÎ" else "HANEFÎ"
+                    Text(madhabLabel, color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
+                }
 
+                val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
+                val cards = listOf(
+                    Triple("ŞU ANKİ VAKİT • BAŞLANGIÇ SAATİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatClock(it.currentStartMillis) } ?: currentValue, "◷"),
+                    Triple("ŞU ANKİ VAKTİN GEÇEN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
+                    Triple("ŞU ANKİ VAKTİN KALAN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
+                    Triple("SONRAKİ VAKTİN ZAMANI", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
+                )
+                cards.chunked(2).forEach { rowCards ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rowCards.forEach { (label, value, symbol) ->
+                            Card(
+                                modifier = Modifier.weight(1f).height(112.dp),
+                                shape = RoundedCornerShape(17.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                            ) {
+                                Column(
+                                    Modifier.fillMaxSize().padding(13.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(label, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.sp, lineHeight = 10.sp)
+                                    }
+                                    Text(
+                                        value,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontSize = if (value.length > 15) 13.sp else 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        lineHeight = 20.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 prayerState?.let { state ->
@@ -568,7 +630,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        schedule.chunked(7).forEach { rowItems ->
+                        schedule.chunked(3).forEach { rowItems ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 rowItems.forEach { item ->
                                     val accent = if (item.isKerahat) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
@@ -813,6 +875,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     var gridSize by remember {
         mutableStateOf(appPreferences.getString("grid_size", "large") ?: "large")
     }
+    var madhab by remember { mutableStateOf(appPreferences.getString("madhab", "HANAFI") ?: "HANAFI") }
     var gridColumns by remember { mutableIntStateOf(appPreferences.getInt("grid_columns", 5).coerceIn(3, 5)) }
     var mushafEdition by remember {
         mutableStateOf(MushafEdition.fromStorage(appPreferences.getString("mushaf_edition", "TURKEY")))
@@ -1160,6 +1223,26 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         }
         item {
             Spacer(Modifier.height(10.dp))
+            Text("İKİNDİ HESAPLAMA YÖNTEMİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = madhab == "HANAFI", onClick = {
+                    madhab = "HANAFI"
+                    appPreferences.edit().putString("madhab", madhab).apply()
+                    PrayerAlarmScheduler.schedule(context)
+                    PrayerWidgetProvider.refreshAll(context)
+                })
+                Text("Hanefî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Spacer(Modifier.width(10.dp))
+                RadioButton(selected = madhab == "SHAFI", onClick = {
+                    madhab = "SHAFI"
+                    appPreferences.edit().putString("madhab", madhab).apply()
+                    PrayerAlarmScheduler.schedule(context)
+                    PrayerWidgetProvider.refreshAll(context)
+                })
+                Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+            }
+            Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
+        }
         item {
             Spacer(Modifier.height(10.dp))
             Text("TAKİP KUTUSU SÜTUN SAYISI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
