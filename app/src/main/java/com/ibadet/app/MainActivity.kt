@@ -385,10 +385,10 @@ private fun PrayerScheduleCard(
     val ink = Color(0xFF102E2A)
     val title = PrayerCardThemes.titleFor(item.name)
     val timeParts = item.timeText.split(" – ")
-    val startText = timeParts.firstOrNull().orEmpty()
-    val endText = timeParts.getOrNull(1) ?: "—"
     val start = item.startMillis
     val end = item.endMillis
+    val startText = if (preview) timeParts.firstOrNull().orEmpty() else start?.let { PrayerTimeEngine.formatClock(it) } ?: "—"
+    val endText = if (preview) timeParts.getOrNull(1) ?: "—" else end?.let { PrayerTimeEngine.formatClock(it) } ?: "—"
     val elapsed = if (start != null) (nowMillis - start).coerceAtLeast(0L) else 0L
     val remaining = if (end != null) (end - nowMillis).coerceAtLeast(0L) else 0L
     val titleSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 9.sp
