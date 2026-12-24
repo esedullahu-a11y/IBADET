@@ -1,24 +1,27 @@
 package com.ibadet.app
 
 import android.content.Context
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
@@ -35,31 +38,17 @@ private fun prayerCardBounds(name: String, state: PrayerDashboardState): PrayerC
     val nightThird = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
     return when (name) {
         "SEHER" -> PrayerCardBounds(nightThird, state.tomorrowFajrMillis)
-        "İMSAK" -> PrayerCardBounds(state.fajrMillis, state.sunriseMillis)
-        "SABAH" -> PrayerCardBounds(state.fajrMillis, state.sunriseMillis)
+        "İMSAK", "SABAH" -> PrayerCardBounds(state.fajrMillis, state.sunriseMillis)
         "GÜNEŞ" -> PrayerCardBounds(state.sunriseMillis, sunriseEnd)
         "İŞRAK" -> PrayerCardBounds(sunriseEnd, noonStart)
         "ÖĞLEN KERAHATİ" -> PrayerCardBounds(noonStart, state.dhuhrMillis)
         "ÖĞLEN" -> PrayerCardBounds(state.dhuhrMillis, state.asrMillis)
         "İKİNDİ" -> PrayerCardBounds(state.asrMillis, sunsetStart)
         "AKŞAM KERAHATİ" -> PrayerCardBounds(sunsetStart, state.maghribMillis)
-        "AKŞAM" -> PrayerCardBounds(state.maghribMillis, state.ishaMillis)
-        "EVVABİN" -> PrayerCardBounds(state.maghribMillis, state.ishaMillis)
-        "YATSI" -> PrayerCardBounds(state.ishaMillis, state.tomorrowFajrMillis)
-        "VİTİR" -> PrayerCardBounds(state.ishaMillis, state.tomorrowFajrMillis)
+        "AKŞAM", "EVVABİN" -> PrayerCardBounds(state.maghribMillis, state.ishaMillis)
+        "YATSI", "VİTİR" -> PrayerCardBounds(state.ishaMillis, state.tomorrowFajrMillis)
         "TEHECCÜD" -> PrayerCardBounds(nightThird, state.tomorrowFajrMillis)
         else -> PrayerCardBounds(null, null)
-    }
-}
-
-private fun shortPrayerDuration(millis: Long): String {
-    val seconds = (millis.coerceAtLeast(0L) / 1000L)
-    val hours = seconds / 3600L
-    val minutes = (seconds % 3600L) / 60L
-    return when {
-        hours > 0 -> "${hours}s ${minutes}dk"
-        minutes > 0 -> "${minutes}dk"
-        else -> "${seconds}sn"
     }
 }
 
@@ -70,19 +59,34 @@ private fun prayerCardTitle(context: Context, name: String): String {
         "SEHER" -> "SEHER VAKTİ"
         "İMSAK" -> "İMSAK VAKTİ"
         "SABAH" -> "SABAH NAMAZI VAKTİ"
-        "GÜNEŞ" -> "KERAHAT GÜNEŞ VAKTİ"
+        "GÜNEŞ" -> "KERAHAT VE GÜNEŞ VAKTİ"
         "İŞRAK" -> "İŞRAK NAMAZI VAKTİ"
-        "ÖĞLEN KERAHATİ" -> "KERAHAT ÖĞLEN VAKTİ"
+        "ÖĞLEN KERAHATİ" -> "KERAHAT VAKTİ ÖĞLEN NAMAZI ÖNCESİ"
         "ÖĞLEN" -> "ÖĞLEN NAMAZI VAKTİ"
         "İKİNDİ" -> "İKİNDİ NAMAZI VAKTİ"
-        "AKŞAM KERAHATİ" -> "KERAHAT AKŞAM VAKTİ"
+        "AKŞAM KERAHATİ" -> "KERAHAT VAKTİ AKŞAM NAMAZI ÖNCESİ"
         "AKŞAM" -> "AKŞAM NAMAZI VAKTİ"
         "EVVABİN" -> "EVVABİN NAMAZI VAKTİ"
         "YATSI" -> "YATSI NAMAZI VAKTİ"
         "VİTİR" -> "VİTİR NAMAZI VAKTİ"
-        "KABİR NUR" -> "KABİR NUR NAMAZI VAKTİ"
-        "TEHECCÜD" -> "TEHECCÜD NAMAZI VAKTİ"
+        "KABİR NUR" -> "KABİR NUR NAMAZI"
+        "TEHECCÜD" -> "TEHECCÜD VAKTİ"
         else -> name
+    }
+}
+
+private fun prayerClock(value: Long?): String =
+    value?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm", Locale("tr", "TR"))) } ?: "—"
+
+private fun prayerDuration(value: Long): String {
+    val total = (value.coerceAtLeast(0L) / 1000L)
+    val hours = total / 3600L
+    val minutes = (total % 3600L) / 60L
+    val seconds = total % 60L
+    return when {
+        hours > 0 -> String.format(Locale("tr", "TR"), "%02d saat %02d dk", hours, minutes)
+        minutes > 0 -> String.format(Locale("tr", "TR"), "%02d dk %02d sn", minutes, seconds)
+        else -> String.format(Locale("tr", "TR"), "%02d sn", seconds)
     }
 }
 
@@ -95,13 +99,11 @@ fun PrayerScheduleCards(
     cardShapeId: String = "classic",
     cardColorId: String = "turquoise_green"
 ) {
-    val selectedPalette = when (cardColorId) {
+    val palette = when (cardColorId) {
         "turquoise_white" -> Color(0xFF078C91) to Color(0xFFF4FFFF)
         "white_green_blue" -> Color(0xFF237C65) to Color(0xFFF2F8FF)
         else -> Color(0xFF087F78) to Color(0xFFEAF8F3)
     }
-    val regularAccent = selectedPalette.first
-    val regularSurface = selectedPalette.second
     val kerahatAccent = Color(0xFFC62828)
     val kerahatSurface = Color(0xFFFFE9EA)
     val cardShape: androidx.compose.ui.graphics.Shape = when (cardShapeId) {
@@ -120,162 +122,106 @@ fun PrayerScheduleCards(
         "seccade" -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         else -> RoundedCornerShape(15.dp)
     }
-    val zone = ZoneId.systemDefault()
-    val clock = DateTimeFormatter.ofPattern("HH:mm", Locale("tr", "TR"))
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    "VAKİTLER",
-                    color = Color(0xFF123F39),
-                    fontSize = 21.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "Günlük vakit durumu",
-                    color = Color(0xFF71847E),
-                    fontSize = 12.sp
-                )
-            }
-            MosqueSilhouette(Modifier.width(112.dp).height(62.dp))
-        }
-
-        schedule.chunked(3).forEach { rowItems ->
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("prayer-schedule-cards"),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        schedule.chunked(5).forEachIndexed { rowIndex, rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 rowItems.forEach { item ->
                     val bounds = prayerCardBounds(item.name, state)
                     val start = item.startMillis ?: bounds.start
                     val end = item.endMillis ?: bounds.end
-                    val accent = if (item.isKerahat) kerahatAccent else regularAccent
-                    val surface = if (item.isKerahat) kerahatSurface else regularSurface
-                    val elapsed = start?.let { (nowMillis - it).coerceAtLeast(0L) } ?: 0L
-                    val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
-                    Card(
-                        modifier = Modifier.weight(1f).height(146.dp).testTag("prayer-time-card"),
-                        shape = cardShape,
-                        colors = CardDefaults.cardColors(containerColor = surface)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                    val isKabirNur = item.name == "KABİR NUR"
+                    val isTeheccud = item.name == "TEHECCÜD"
+                    val accent = if (item.isKerahat) kerahatAccent else palette.first
+                    val surface = if (item.isKerahat) kerahatSurface else palette.second
+                    var menuExpanded by remember(item.name) { mutableStateOf(false) }
+
+                    Box(Modifier.weight(1f)) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().height(122.dp)
+                                .clickable { menuExpanded = true }
+                                .testTag("prayer-time-card-${item.name}"),
+                            shape = cardShape,
+                            colors = CardDefaults.cardColors(containerColor = surface)
                         ) {
-                            Text(
-                                prayerCardTitle(context, item.name),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp, max = 44.dp),
-                                color = accent,
-                                fontSize = 10.sp,
-                                lineHeight = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (item.name == "KABİR NUR") {
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    "UYUYUNCA",
-                                    color = accent,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(Modifier.weight(1f))
-                            } else {
-                                Text(
-                                    start?.let { "Başlangıç\n" + Instant.ofEpochMilli(it).atZone(zone).format(clock) }
-                                        ?: item.timeText,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = Color(0xFF183A35),
-                                    fontSize = 9.sp,
-                                    lineHeight = 10.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2
-                                )
-                                if (end != null) {
-                                    Text(
-                                        "Bitiş  " + Instant.ofEpochMilli(end).atZone(zone).format(clock),
-                                        color = Color(0xFF183A35),
-                                        fontSize = 9.sp,
-                                        lineHeight = 10.sp,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1
-                                    )
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 5.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                if (isKabirNur) {
+                                    Text("🛏️", fontSize = 17.sp, textAlign = TextAlign.Center)
+                                } else if (isTeheccud) {
+                                    Text("🌙☁️", fontSize = 15.sp, textAlign = TextAlign.Center)
+                                    Text("✦", color = accent, fontSize = 9.sp, textAlign = TextAlign.Center)
                                 }
-                                Spacer(Modifier.height(1.dp))
                                 Text(
-                                    "Geçen: " + shortPrayerDuration(elapsed),
-                                    modifier = Modifier.fillMaxWidth(),
+                                    prayerCardTitle(context, item.name),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp, max = 42.dp),
                                     color = accent,
-                                    fontSize = 8.5.sp,
-                                    lineHeight = 9.5.sp,
+                                    fontSize = 8.sp,
+                                    lineHeight = 9.sp,
+                                    fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
-                                    maxLines = 1
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Text(
-                                    "Kalan: " + (if (end == null) "—" else shortPrayerDuration(remaining)),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = accent,
-                                    fontSize = 7.sp,
-                                    lineHeight = 8.sp,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1
-                                )
-                                if (item.isKerahat) {
-                                    val phase = when {
-                                        nowMillis < (start ?: Long.MAX_VALUE) -> "Başlamadı"
-                                        nowMillis < (end ?: Long.MIN_VALUE) -> "Devam ediyor"
-                                        else -> "Sona erdi"
-                                    }
+                                Spacer(Modifier.weight(1f))
+                                if (isKabirNur) {
+                                    Text("UYUYUNCA", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                } else {
                                     Text(
-                                        phase,
-                                        color = kerahatAccent,
-                                        fontSize = 8.sp,
-                                        lineHeight = 9.sp,
+                                        prayerClock(start),
+                                        color = Color(0xFF183A35),
+                                        fontSize = 11.sp,
+                                        lineHeight = 12.sp,
+                                        fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
                                     )
+                                    Text("Detay için dokun", color = accent, fontSize = 6.sp, textAlign = TextAlign.Center, maxLines = 1)
+                                }
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                            modifier = Modifier.width(224.dp).background(MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Text(
+                                    prayerCardTitle(context, item.name),
+                                    color = accent,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                                if (isKabirNur) {
+                                    Text("UYUYUNCA", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                } else {
+                                    val elapsed = start?.let { (nowMillis - it).coerceAtLeast(0L) } ?: 0L
+                                    val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
+                                    Text("BAŞLANGIÇ SAATİ     ${prayerClock(start)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+                                    Text("BİTİŞ SAATİ              ${prayerClock(end)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+                                    Text("GEÇEN VAKİT            ${if (start == null) "—" else prayerDuration(elapsed)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+                                    Text("KALAN VAKİT             ${if (end == null) "—" else prayerDuration(remaining)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
                                 }
                             }
-                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
-                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                repeat(5 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-    }
-}
-
-@Composable
-private fun MosqueSilhouette(modifier: Modifier = Modifier) {
-    val mosque = Color(0xFF72BFAF)
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val baseY = h * 0.88f
-        drawRect(mosque.copy(alpha = 0.25f), topLeft = androidx.compose.ui.geometry.Offset(w * 0.12f, h * 0.70f), size = androidx.compose.ui.geometry.Size(w * 0.76f, h * 0.20f))
-        val dome = Path().apply {
-            moveTo(w * 0.28f, h * 0.70f)
-            quadraticTo(w * 0.50f, h * 0.06f, w * 0.72f, h * 0.70f)
-            close()
-        }
-        drawPath(dome, mosque.copy(alpha = 0.65f))
-        drawRect(mosque.copy(alpha = 0.65f), androidx.compose.ui.geometry.Offset(w * 0.28f, h * 0.64f), androidx.compose.ui.geometry.Size(w * 0.44f, h * 0.25f))
-        listOf(0.12f, 0.82f).forEach { x ->
-            drawRect(mosque.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset(w * x, h * 0.25f), androidx.compose.ui.geometry.Size(w * 0.055f, h * 0.64f))
-            drawCircle(mosque.copy(alpha = 0.7f), radius = w * 0.035f, center = androidx.compose.ui.geometry.Offset(w * (x + 0.027f), h * 0.22f))
-        }
-        drawCircle(Color(0xFF3B9D8C), radius = w * 0.035f, center = androidx.compose.ui.geometry.Offset(w * 0.50f, h * 0.08f))
-        drawRect(Color(0xFF3B9D8C), androidx.compose.ui.geometry.Offset(w * 0.496f, h * 0.08f), androidx.compose.ui.geometry.Size(w * 0.008f, h * 0.11f))
-        drawRect(mosque.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(w * 0.47f, baseY - h * 0.02f), androidx.compose.ui.geometry.Size(w * 0.06f, h * 0.04f))
     }
 }
