@@ -58,6 +58,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -582,7 +583,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        schedule.chunked(5).forEach { rowItems ->
+                        schedule.chunked(2).forEach { rowItems ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 rowItems.forEach { item ->
                                     val cardPalette = when (prayerCardColor) {
@@ -593,7 +594,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                     }
                                     val accent = if (item.isKerahat) Color(0xFFD32F2F) else cardPalette.first
                                     Card(
-                                        modifier = Modifier.weight(1f).heightIn(min = if (item.isKerahat) 112.dp else 76.dp),
+                                        modifier = Modifier.weight(1f).height(112.dp),
                                         colors = CardDefaults.cardColors(
                                             containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else cardPalette.second
                                         ),
@@ -656,15 +657,15 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                             Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 8.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(PrayerScheduleOrder.displayName(context, item.name), color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
-                                            Text(item.timeText, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+                                            Text(PrayerScheduleOrder.displayName(context, item.name), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text(item.timeText, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 17.sp, maxLines = 1)
                                             if (item.detailText.isNotBlank()) {
-                                                Text(item.detailText, color = accent, fontSize = if (item.isKerahat) 8.sp else 7.sp, lineHeight = if (item.isKerahat) 10.sp else 9.sp)
+                                                Text(item.detailText, color = accent, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                     }
                                 }
-                                repeat(8 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                                repeat(2 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                         Text(
