@@ -419,7 +419,18 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "classic") ?: "classic") }
     var prayerCardColor by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_color", "classic") ?: "classic") }
     var showPrayerCardSettings by remember { mutableStateOf(false) }
-    var location by remember { mutableStateOf<Location?>(null) }
+    var location by remember(context) {
+        mutableStateOf(
+            context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).let { saved ->
+                if (saved.contains("lat") && saved.contains("lon")) {
+                    Location("saved").apply {
+                        latitude = saved.getFloat("lat", 0f).toDouble()
+                        longitude = saved.getFloat("lon", 0f).toDouble()
+                    }
+                } else null
+            }
+        )
+    }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -435,8 +446,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) {
-            clearStoredLocation()
-            locationStatus = "Konum izni verilmedi."
+            locationStatus = "Konum izni verilmedi. Kayıtlı konum kullanılıyor."
             return
         }
         try {
@@ -494,8 +504,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     ) { result ->
         if (result.values.any { it }) loadLocation()
         else {
-            clearStoredLocation()
-            locationStatus = "Konum izni verilmedi."
+            locationStatus = "Konum izni verilmedi. Kayıtlı konum varsa kullanılmaya devam edilecek."
         }
     }
 
@@ -541,26 +550,6 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
 
 
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("BUGÜNÜ HUZURLA DEĞERLENDİR", color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text(
-                        prayerState?.let { "Şu an " + it.currentName + " vakti" } ?: "Her güzel niyet bir başlangıçtır",
-                        color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "İbadetlerini takip et, hedeflerini düzenle ve kaldığın yerden devam et.",
-                        color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 18.sp
-                    )
-                }
-            }
-        }
-
-        item {
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -577,7 +566,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        schedule.chunked(8).forEach { rowItems ->
+                        schedule.chunked(5).forEach { rowItems ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 rowItems.forEach { item ->
                                     val cardPalette = when (prayerCardColor) {
@@ -724,71 +713,79 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         }
     }
     if (showPrayerCardSettings) {
+        val shapeOptions = listOf(
+            "classic" to "KLASİK", "square" to "KARE", "micro" to "İNCE KÖŞE",
+            "soft" to "YUMUŞAK", "round" to "YUVARLAK", "extra_round" to "GENİŞ YUVARLAK",
+            "capsule" to "KAPSÜL", "oval" to "OVAL", "cut" to "KESİK KÖŞE",
+            "soft_cut" to "HAFİF KESİK", "top_round" to "ÜST YUVARLAK", "bottom_round" to "ALT YUVARLAK",
+            "top_flat" to "ÜST DÜZ", "bottom_flat" to "ALT DÜZ", "arch" to "KEMERLİ",
+            "seccade" to "SECCADE", "slanted" to "EĞİK", "hex" to "ALTIGEN"
+        )
+        val colorOptions = listOf(
+            "classic" to ("KLASİK YEŞİL" to (MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.surface)),
+            "navy" to ("LACİVERT" to (Color(0xFF234766) to Color(0xFFEAF1F7))),
+            "sand" to ("KUM BEJİ" to (Color(0xFF8A6840) to Color(0xFFF7F0E5))),
+            "charcoal" to ("FÜME" to (Color(0xFF42464B) to Color(0xFFF0F1F2))),
+            "teal" to ("TURKUAZ" to (Color(0xFF087F91) to Color(0xFFE7F5F6))),
+            "purple" to ("MOR" to (Color(0xFF7651A6) to Color(0xFFF2EDF8))),
+            "burgundy" to ("BORDO" to (Color(0xFF873D50) to Color(0xFFF8ECEF))),
+            "blue" to ("MAVİ" to (Color(0xFF326B9A) to Color(0xFFEAF2F9))),
+            "olive" to ("ZEYTİN" to (Color(0xFF66733D) to Color(0xFFF0F2E7))),
+            "slate" to ("GRİ MAVİ" to (Color(0xFF536477) to Color(0xFFEDF0F4)))
+        )
         AlertDialog(
             onDismissRequest = { showPrayerCardSettings = false },
-            title = { Text("VAKİT AYAR TEMALARI") },
+            title = { Text("VAKİT KARTI GÖRÜNÜMÜ", fontWeight = FontWeight.Bold) },
             text = {
                 Column(
-                    modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("KART ŞEKLİ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    listOf(
-                        "classic" to "KLASİK",
-                        "square" to "DİKDÖRTGEN / KARE",
-                        "micro" to "ÇOK HAFİF YUVARLATILMIŞ",
-                        "soft" to "YUMUŞAK KÖŞELİ",
-                        "round" to "YUVARLAK KÖŞELİ",
-                        "extra_round" to "GENİŞ YUVARLATILMIŞ",
-                        "capsule" to "KAPSÜL",
-                        "oval" to "OVAL",
-                        "cut" to "KESİK KÖŞELİ",
-                        "soft_cut" to "HAFİF KESİK KÖŞELİ",
-                        "top_round" to "ÜSTÜ YUVARLAK",
-                        "bottom_round" to "ALTI YUVARLAK",
-                        "top_flat" to "ÜSTÜ DÜZ",
-                        "bottom_flat" to "ALTI DÜZ",
-                        "arch" to "KEMERLİ",
-                        "seccade" to "SECCADE FORMU",
-                        "slanted" to "EĞİK KENARLI",
-                        "hex" to "ALTIGEN"
-                    ).forEach { (key, label) ->
-                        Row(Modifier.fillMaxWidth().clickable {
-                            prayerCardShape = key
-                            prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
-                        }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = prayerCardShape == key, onClick = {
-                                prayerCardShape = key
-                                prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
-                            })
-                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text("VAKİT KARTLARIN TASARIMI", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    shapeOptions.chunked(3).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            rowOptions.forEach { (key, label) ->
+                                Card(
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable {
+                                        prayerCardShape = key
+                                        prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
+                                    },
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (prayerCardShape == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                ) {
+                                    Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                        Text(label, fontWeight = if (prayerCardShape == key) FontWeight.Bold else FontWeight.Medium, fontSize = 10.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                            repeat(3 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                     Divider()
-                    Text("KART RENGİ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    listOf(
-                        "classic" to "KLASİK YEŞİL",
-                        "navy" to "LACİVERT",
-                        "sand" to "KUM BEJİ",
-                        "charcoal" to "FÜME",
-                        "teal" to "TURKUAZ",
-                        "purple" to "MOR",
-                        "burgundy" to "BORDO",
-                        "blue" to "MAVİ",
-                        "olive" to "ZEYTİN YEŞİLİ",
-                        "slate" to "GRİ MAVİ"
-                    ).forEach { (key, label) ->
-                        Row(Modifier.fillMaxWidth().clickable {
-                            prayerCardColor = key
-                            prayerCardPrefs.edit().putString("prayer_card_color", key).apply()
-                            PrayerWidgetProvider.refreshAll(context)
-                        }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = prayerCardColor == key, onClick = {
-                                prayerCardColor = key
-                                prayerCardPrefs.edit().putString("prayer_card_color", key).apply()
-                                PrayerWidgetProvider.refreshAll(context)
-                            })
-                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text("VAKİT KARTLARIN RENKLERİ", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    colorOptions.chunked(2).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            rowOptions.forEach { (key, data) ->
+                                val (label, colors) = data
+                                val (accent, background) = colors
+                                Card(
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable {
+                                        prayerCardColor = key
+                                        prayerCardPrefs.edit().putString("prayer_card_color", key).apply()
+                                        PrayerWidgetProvider.refreshAll(context)
+                                    },
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (prayerCardColor == key) background else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Box(Modifier.fillMaxWidth(0.55f).height(5.dp).background(accent, RoundedCornerShape(50)))
+                                        Text(label, fontWeight = if (prayerCardColor == key) FontWeight.Bold else FontWeight.Medium, fontSize = 10.sp, textAlign = TextAlign.Center, color = if (prayerCardColor == key) accent else MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                            if (rowOptions.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
