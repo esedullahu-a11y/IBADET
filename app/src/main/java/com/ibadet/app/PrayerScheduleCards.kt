@@ -73,15 +73,15 @@ private fun prayerCardTitle(context: Context, name: String): String {
 private fun prayerClock(value: Long?): String =
     value?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm", Locale("tr", "TR"))) } ?: "—"
 
-private fun prayerDuration(value: Long): String {
-    val total = (value.coerceAtLeast(0L) / 1000L)
+private fun prayerDuration(value: Long, formatId: String): String {
+    val total = value.coerceAtLeast(0L) / 1000L
     val hours = total / 3600L
     val minutes = (total % 3600L) / 60L
     val seconds = total % 60L
-    return when {
-        hours > 0 -> String.format(Locale("tr", "TR"), "%02d saat %02d dk", hours, minutes)
-        minutes > 0 -> String.format(Locale("tr", "TR"), "%02d dk %02d sn", minutes, seconds)
-        else -> String.format(Locale("tr", "TR"), "%02d sn", seconds)
+    return if (formatId == "hhmm") {
+        String.format(Locale("tr", "TR"), "%02d:%02d", hours, minutes)
+    } else {
+        String.format(Locale("tr", "TR"), "%02d:%02d:%02d", hours, minutes, seconds)
     }
 }
 
@@ -92,7 +92,8 @@ fun PrayerScheduleCards(
     schedule: List<PrayerDisplayItem>,
     nowMillis: Long,
     cardShapeId: String = "classic",
-    cardColorId: String = "turquoise_green"
+    cardColorId: String = "turquoise_green",
+    durationFormatId: String = "hhmmss"
 ) {
     val palette = when (cardColorId) {
         "turquoise_white" -> Color(0xFF078C91) to Color(0xFFF4FFFF)
@@ -140,7 +141,7 @@ fun PrayerScheduleCards(
 
                     Box(Modifier.weight(1f)) {
                         Card(
-                            modifier = Modifier.fillMaxWidth().aspectRatio(0.70f)
+                            modifier = Modifier.fillMaxWidth().aspectRatio(0.62f)
                                 .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
@@ -172,14 +173,27 @@ fun PrayerScheduleCards(
                                     Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
                                     val detailColor = Color(0xFF183A35)
-                                    Text("BAŞLANGIÇ SAATİ:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                    Text(prayerClock(start), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
-                                    Text("BİTİŞ SAATİ:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                    Text(prayerClock(end), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
-                                    Text("GEÇEN VAKİT:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                    Text(if (start == null) "—" else prayerDuration(elapsed), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                    Text("KALAN VAKİT:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                    Text(if (end == null) "—" else prayerDuration(remaining), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("Başlangıç saati", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+                                            Text(prayerClock(start), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
+                                        }
+                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("Bitiş saati", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+                                            Text(prayerClock(end), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
+                                        }
+                                    }
+                                    Spacer(Modifier.height(3.dp))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("Geçen süre", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+                                            Text(if (start == null) "—" else prayerDuration(elapsed, durationFormatId), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                        }
+                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("Kalan süre", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+                                            Text(if (end == null) "—" else prayerDuration(remaining, durationFormatId), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                        }
+                                    }
                                 }
                             }
                         }
