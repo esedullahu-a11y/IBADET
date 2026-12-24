@@ -99,14 +99,14 @@ private fun PrayerMetricCell(
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(15.dp),
+            modifier = Modifier.fillMaxWidth().height(19.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 label,
                 color = color,
-                fontSize = 5.7.sp,
-                lineHeight = 6.2.sp,
+                fontSize = 6.7.sp,
+                lineHeight = 7.2.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -114,14 +114,14 @@ private fun PrayerMetricCell(
             )
         }
         Box(
-            modifier = Modifier.fillMaxWidth().height(14.dp),
+            modifier = Modifier.fillMaxWidth().height(17.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 value,
                 color = color,
                 fontSize = valueSize,
-                lineHeight = 8.sp,
+                lineHeight = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -208,13 +208,13 @@ fun PrayerScheduleCards(
 
                     Box(Modifier.weight(1f)) {
                         Card(
-                            modifier = Modifier.fillMaxWidth().aspectRatio(if (isTeheccud) 0.43f else 0.50f)
+                            modifier = Modifier.fillMaxWidth().aspectRatio(if (isTeheccud) 0.39f else 0.44f)
                                 .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 5.dp),
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 5.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -226,9 +226,9 @@ fun PrayerScheduleCards(
                                 }
                                 Text(
                                     prayerCardTitle(context, item.name),
-                                    modifier = Modifier.fillMaxWidth().height(if (isTeheccud) 34.dp else 42.dp),
+                                    modifier = Modifier.fillMaxWidth().height(if (isTeheccud) 38.dp else 46.dp),
                                     color = accent,
-                                    fontSize = 8.5.sp,
+                                    fontSize = 9.5.sp,
                                     lineHeight = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
@@ -237,17 +237,17 @@ fun PrayerScheduleCards(
                                 )
                                 Spacer(Modifier.height(1.dp))
                                 if (isKabirNur) {
-                                    Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                    Text("UYUYUNCA", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
                                     val cardDetailColor = if (item.isKerahat) Color(0xFF54202D) else detailColor
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Başlangıç saati", prayerClock(start), cardDetailColor, 7.5.sp) }
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Bitiş saati", prayerClock(end), cardDetailColor, 7.5.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Başlangıç saati", prayerClock(start), cardDetailColor, 8.2.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Bitiş saati", prayerClock(end), cardDetailColor, 8.2.sp) }
                                     }
                                     Spacer(Modifier.height(2.dp))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), cardDetailColor, 6.8.sp) }
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), cardDetailColor, 6.8.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), cardDetailColor, 7.4.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), cardDetailColor, 7.4.sp) }
                                     }
                                 }
                             }
