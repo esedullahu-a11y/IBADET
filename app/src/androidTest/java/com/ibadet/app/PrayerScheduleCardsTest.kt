@@ -3,7 +3,6 @@ package com.ibadet.app
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,8 +34,8 @@ class PrayerScheduleCardsTest {
         }
 
         composeRule.onAllNodesWithTag("prayer-time-card").assertCountEquals(15)
-        composeRule.onNodeWithText("UYUYUNCA").assertExists()
-        composeRule.onNodeWithText("Şu an ki zaman", substring = true).assertExists()
-        composeRule.onNodeWithText("KERAHAT GÜNEŞ VAKTİ").assertExists()
+        composeRule.onAllNodesWithText("UYUYUNCA").assertCountEquals(1)
+        composeRule.onAllNodesWithText("Şu an ki zaman", substring = true).assertCountEquals(15)
+        composeRule.onAllNodesWithText("KERAHAT GÜNEŞ VAKTİ").assertCountEquals(1)
     }
 }
