@@ -85,6 +85,53 @@ private fun prayerDuration(value: Long, formatId: String): String {
     }
 }
 
+
+@Composable
+private fun PrayerMetricCell(
+    label: String,
+    value: String,
+    color: Color,
+    valueSize: androidx.compose.ui.unit.TextUnit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(15.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                label,
+                color = color,
+                fontSize = 5.7.sp,
+                lineHeight = 6.2.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Clip
+            )
+        }
+        Box(
+            modifier = Modifier.fillMaxWidth().height(14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                value,
+                color = color,
+                fontSize = valueSize,
+                lineHeight = 8.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip
+            )
+        }
+    }
+}
+
 @Composable
 fun PrayerScheduleCards(
     context: Context,
@@ -192,54 +239,14 @@ fun PrayerScheduleCards(
                                 if (isKabirNur) {
                                     Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
-                                    @Composable
-                                    fun MetricCell(label: String, value: String, valueSize: androidx.compose.ui.unit.TextUnit = 7.sp) {
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Box(
-                                                modifier = Modifier.fillMaxWidth().height(15.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    label,
-                                                    color = detailColor,
-                                                    fontSize = 5.7.sp,
-                                                    lineHeight = 6.2.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    textAlign = TextAlign.Center,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Clip
-                                                )
-                                            }
-                                            Box(
-                                                modifier = Modifier.fillMaxWidth().height(14.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    value,
-                                                    color = detailColor,
-                                                    fontSize = valueSize,
-                                                    lineHeight = 8.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    textAlign = TextAlign.Center,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Clip
-                                                )
-                                            }
-                                        }
-                                    }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        MetricCell("Başlangıç saati", prayerClock(start), 7.5.sp)
-                                        MetricCell("Bitiş saati", prayerClock(end), 7.5.sp)
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Başlangıç saati", prayerClock(start), detailColor, 7.5.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Bitiş saati", prayerClock(end), detailColor, 7.5.sp) }
                                     }
                                     Spacer(Modifier.height(2.dp))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        MetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), 6.8.sp)
-                                        MetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), 6.8.sp)
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), detailColor, 6.8.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), detailColor, 6.8.sp) }
                                     }
                                 }
                             }
