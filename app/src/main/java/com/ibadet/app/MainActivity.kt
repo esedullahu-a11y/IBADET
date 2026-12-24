@@ -475,7 +475,7 @@ internal fun PrayerFitText(
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val widthPx = with(density) { maxWidth.roundToPx() }
         val heightPx = with(density) { maxHeight.roundToPx() }
-        val measureText = if (text.contains(Regex("\\d{2}:\\d{2}:\\d{2}"))) text.map { if (it in '0'..'9') '8' else it }.joinToString("") else text
+        val measureText = if (text.contains(':') && text.any { it in '0'..'9' }) text.map { if (it in '0'..'9') '8' else it }.joinToString("") else text
         val style = remember(measureText, widthPx, heightPx, fontSize, weight, density, measurer) {
             fun styleAt(size: Float) = androidx.compose.ui.text.TextStyle(
                 fontSize = size.sp,
