@@ -421,11 +421,11 @@ private fun PrayerScheduleCard(
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("BAŞLANGIÇ\\nZAMANI", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 8.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                            Text("BAŞLANGIÇ\nZAMANI", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 8.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                             Text(startText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("BİTİŞ\\nZAMANI", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 8.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                            Text("BİTİŞ\nZAMANI", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 8.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                             Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                     }
