@@ -416,7 +416,6 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
     val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
     var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "arch") ?: "arch") }
-    var prayerCardTheme by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_theme", "classic") ?: "classic") }
     var showPrayerCardSettings by remember { mutableStateOf(false) }
     var location by remember { mutableStateOf<Location?>(null) }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
@@ -579,39 +578,17 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         schedule.chunked(8).forEach { rowItems ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 rowItems.forEach { item ->
-                                    val regularAccent = when (prayerCardTheme) {
-                                        "gold" -> Color(0xFF80602A)
-                                        "navy" -> Color(0xFF17445A)
-                                        "nature" -> Color(0xFF416B45)
-                                        "purple" -> Color(0xFF69518D)
-                                        "simple" -> Color(0xFF655A48)
-                                        "ottoman" -> Color(0xFF164C3B)
-                                        "blue" -> Color(0xFF326B91)
-                                        "rose" -> Color(0xFF9A5365)
-                                        else -> Color(0xFF356B43)
-                                    }
-                                    val regularBackground = when (prayerCardTheme) {
-                                        "gold" -> Color(0xFFFFF7E4)
-                                        "navy" -> Color(0xFFE7F0F3)
-                                        "nature" -> Color(0xFFEDF5E9)
-                                        "purple" -> Color(0xFFF1ECF8)
-                                        "simple" -> Color(0xFFF5F1E8)
-                                        "ottoman" -> Color(0xFFE8F1E8)
-                                        "blue" -> Color(0xFFEAF3FA)
-                                        "rose" -> Color(0xFFFFEEF1)
-                                        else -> MaterialTheme.colorScheme.surface
-                                    }
-                                    val accent = if (item.isKerahat) Color(0xFFD32F2F) else regularAccent
+                                    val accent = if (item.isKerahat) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
                                     Card(
                                         modifier = Modifier.weight(1f).heightIn(min = if (item.isKerahat) 112.dp else 76.dp),
                                         colors = CardDefaults.cardColors(
-                                            containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else regularBackground
+                                            containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else MaterialTheme.colorScheme.surface
                                         ),
                                         shape = when (prayerCardShape) {
-                                            "soft" -> RoundedCornerShape(18.dp)
-                                            "square" -> RoundedCornerShape(5.dp)
+                                            "square" -> RoundedCornerShape(4.dp)
+                                            "round" -> RoundedCornerShape(24.dp)
                                             "classic" -> RoundedCornerShape(11.dp)
-                                            else -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
+                                            else -> RoundedCornerShape(topStart = 42.dp, topEnd = 42.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
                                         }
                                     ) {
                                         Column(
@@ -692,10 +669,10 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("KART ŞEKLİ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     listOf(
-                        "arch" to "KEMERLİ KART",
-                        "classic" to "KLASİK KART",
-                        "soft" to "YUVARLAK KART",
-                        "square" to "KÖŞELİ KART"
+                        "classic" to "KLASİK KART (ÖNCEKİ GÖRÜNÜM)",
+                        "square" to "KARE KART",
+                        "round" to "YUVARLAK KART",
+                        "seccade" to "SECCADE ŞEKLİ"
                     ).forEach { (key, label) ->
                         Row(Modifier.fillMaxWidth().clickable {
                             prayerCardShape = key
@@ -708,30 +685,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             Text(label, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text("RENK TEMASI", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    listOf(
-                        "classic" to "KLASİK (ÖNCEKİ GÖRSEL)",
-                        "gold" to "ALTIN",
-                        "navy" to "LACİVERT",
-                        "nature" to "DOĞA",
-                        "purple" to "MOR",
-                        "simple" to "SADE",
-                        "ottoman" to "OSMANLI",
-                        "blue" to "MAVİ",
-                        "rose" to "GÜL"
-                    ).forEach { (key, label) ->
-                        Row(Modifier.fillMaxWidth().clickable {
-                            prayerCardTheme = key
-                            prayerCardPrefs.edit().putString("prayer_card_theme", key).apply()
-                        }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = prayerCardTheme == key, onClick = {
-                                prayerCardTheme = key
-                                prayerCardPrefs.edit().putString("prayer_card_theme", key).apply()
-                            })
-                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        }
-                    }
+
                 }
             },
             confirmButton = {
