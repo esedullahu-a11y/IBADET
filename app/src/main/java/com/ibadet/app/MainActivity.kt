@@ -463,6 +463,65 @@ private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String) {
     }
 }
 @Composable
+private fun PrayerCardSettingsScreen(context: Context, onBack: () -> Unit) {
+    val preferences = remember { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
+    var selectedTheme by remember { mutableStateOf(preferences.getString("prayer_card_theme", PrayerCardThemes.SOFT) ?: PrayerCardThemes.SOFT) }
+    val samples = remember {
+        listOf(
+            PrayerDisplayItem("SEHER", "02:29 – 06:50", startMillis = 0L, endMillis = 15_861_000L),
+            PrayerDisplayItem("İMSAK", "06:49 – 08:22", startMillis = 0L, endMillis = 5_580_000L),
+            PrayerDisplayItem("SABAH", "06:49 – 08:22", startMillis = 0L, endMillis = 5_580_000L),
+            PrayerDisplayItem("GÜNEŞ KERAHATİ", "08:22 – 09:22", isKerahat = true, startMillis = 0L, endMillis = 3_600_000L),
+            PrayerDisplayItem("İŞRAK", "09:22 – 12:10", startMillis = 0L, endMillis = 10_080_000L)
+        )
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
+                Column {
+                    Text("Kart Tasarımı", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("İki görünümü örnek kartlarla karşılaştır.", color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+        items(PrayerCardThemes.options.size) { index ->
+            val option = PrayerCardThemes.options[index]
+            val selected = selectedTheme == option.id
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable {
+                    selectedTheme = option.id
+                    preferences.edit().putString("prayer_card_theme", option.id).apply()
+                },
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selected, onClick = {
+                            selectedTheme = option.id
+                            preferences.edit().putString("prayer_card_theme", option.id).apply()
+                        })
+                        Column(Modifier.weight(1f)) {
+                            Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                            Text(option.description, color = Muted, fontSize = 11.sp)
+                        }
+                        if (selected) Text("SEÇİLİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                    }
+                    Text("ÖRNEK KARTLAR • YATAY KAYDIR", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        samples.forEach { sample ->
+                            PrayerScheduleCard(item = sample, themeId = option.id, nowMillis = 0L, modifier = Modifier.width(112.dp), preview = true)
+                        }
+                    }
+                }
+            }
+        }
+        item { OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Tamam") } }
+    }
+}
+@Composable
 private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val prayerCardTheme = remember {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
@@ -961,55 +1020,6 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                         Text(theme.description, color = Muted, fontSize = 12.sp)
                     }
                     if (selected) Text("Seçili", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
-            }
-        }
-        item {
-            Spacer(Modifier.height(8.dp))
-            Text("VAKİT KARTI TASARIMI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("İki tasarımı da örnek kartlar üzerinden inceleyip seçebilirsin. Seçimin kaydedilir.", color = Muted, fontSize = 11.sp)
-            val sampleCards = listOf(
-                PrayerDisplayItem("SEHER", "02:29 – 06:50", startMillis = 0L, endMillis = 15_861_000L),
-                PrayerDisplayItem("İMSAK", "06:49 – 08:22", startMillis = 0L, endMillis = 5_580_000L),
-                PrayerDisplayItem("SABAH", "06:49 – 08:22", startMillis = 0L, endMillis = 5_580_000L),
-                PrayerDisplayItem("GÜNEŞ KERAHATİ", "08:22 – 09:22", isKerahat = true, startMillis = 0L, endMillis = 3_600_000L),
-                PrayerDisplayItem("İŞRAK", "09:22 – 12:10", startMillis = 0L, endMillis = 10_080_000L)
-            )
-            PrayerCardThemes.options.forEach { option ->
-                val selected = prayerCardTheme == option.id
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        prayerCardTheme = option.id
-                        appPreferences.edit().putString("prayer_card_theme", option.id).apply()
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = selected, onClick = {
-                                prayerCardTheme = option.id
-                                appPreferences.edit().putString("prayer_card_theme", option.id).apply()
-                            })
-                            Column(Modifier.weight(1f)) {
-                                Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text(option.description, color = Muted, fontSize = 10.sp)
-                            }
-                            if (selected) Text("Seçili", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            sampleCards.forEach { sample ->
-                                PrayerScheduleCard(
-                                    item = sample,
-                                    themeId = option.id,
-                                    nowMillis = 0L,
-                                    modifier = Modifier.weight(1f),
-                                    preview = true
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
