@@ -447,7 +447,6 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     }
     var location by remember { mutableStateOf<Location?>(null) }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
-    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     fun clearStoredLocation() {
         location = null
@@ -563,13 +562,6 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1000)
-        }
-    }
-
-    LaunchedEffect(Unit) {
         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (fine || coarse) loadLocation()
@@ -594,7 +586,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
             }
         }
     }
-    val prayerState = prayerBase?.copy(nowMillis = nowMillis)
+    val prayerState = prayerBase
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("home-sections-list"),
@@ -619,27 +611,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 }
 
                 prayerState?.let { state ->
-                    val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
-                    val schedule = PrayerCardThemes.displayOrder.mapNotNull { scheduleByName[it] }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        schedule.chunked(5).forEach { rowItems ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                rowItems.forEach { item ->
-                                    PrayerScheduleCard(
-                                        item = item,
-                                        themeId = prayerCardTheme,
-                                        nowMillis = nowMillis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                repeat(5 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                        Text(
-                            "Üç kerahat aralığı kırmızı gösterilir. Süre sayaçları anlık güncellenir; vakitler her gün otomatik yenilenir.",
-                            color = Muted, fontSize = 9.sp, lineHeight = 13.sp
-                        )
-                    }
+                    PrayerScheduleGrid(state = state, themeId = prayerCardTheme)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
