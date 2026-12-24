@@ -440,6 +440,29 @@ private fun PrayerScheduleCard(
 }
 
 @Composable
+private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String) {
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
+    val schedule = PrayerCardThemes.displayOrder.mapNotNull { scheduleByName[it] }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        schedule.chunked(5).forEach { rowItems ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                rowItems.forEach { item ->
+                    PrayerScheduleCard(item = item, themeId = themeId, nowMillis = nowMillis, modifier = Modifier.weight(1f))
+                }
+                repeat(5 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        Text("Üç kerahat aralığı kırmızı gösterilir. Süre sayaçları anlık güncellenir; vakitler her gün otomatik yenilenir.", color = Muted, fontSize = 9.sp, lineHeight = 13.sp)
+    }
+}
+@Composable
 private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val prayerCardTheme = remember {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
