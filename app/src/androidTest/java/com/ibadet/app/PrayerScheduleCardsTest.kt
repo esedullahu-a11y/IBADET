@@ -36,7 +36,7 @@ class PrayerScheduleCardsTest {
 
         composeRule.onAllNodesWithTag("prayer-time-card").assertCountEquals(15)
         composeRule.onAllNodesWithText("UYUYUNCA").assertCountEquals(1)
-        composeRule.onAllNodesWithText("Şu an ki zaman", substring = true).assertCountEquals(15)
+        composeRule.onAllNodesWithText("Şu anki zaman", substring = true).assertCountEquals(15)
         composeRule.onAllNodesWithText("KERAHAT GÜNEŞ VAKTİ").assertCountEquals(1)
     }
 }
