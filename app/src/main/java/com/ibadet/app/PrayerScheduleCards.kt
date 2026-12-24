@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
@@ -136,7 +137,7 @@ fun PrayerScheduleCards(
                     val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
                     val isCurrent = start != null && end != null && nowMillis in start until end
                     Card(
-                        modifier = Modifier.weight(1f).height(174.dp),
+                        modifier = Modifier.weight(1f).height(174.dp).testTag("prayer-time-card"),
                         shape = RoundedCornerShape(15.dp),
                         colors = CardDefaults.cardColors(containerColor = surface)
                     ) {
