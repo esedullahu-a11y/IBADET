@@ -43,6 +43,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -111,8 +115,10 @@ class MainActivity : ComponentActivity() {
             getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
                 .edit().remove("lat").remove("lon").apply()
         }
-        PrayerAlarmScheduler.schedule(this)
-        PrayerWidgetProvider.refreshAll(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            PrayerAlarmScheduler.schedule(applicationContext)
+            PrayerWidgetProvider.refreshAll(applicationContext)
+        }
         // Recreate the dashboard if Android settings changed location access
         // while the activity was in the background, so cached times disappear.
         if (previousPermission != null && previousPermission != hasLocationPermission) {
@@ -414,6 +420,9 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         selectedSection == "Kart Tasarımı" -> PrayerCardSettingsMenu(context, { openSection(it) }) { goBack() }
         selectedSection == "VAKİT KARTLARIN TASARIMI" -> PrayerCardSettingsScreen(context, false) { goBack() }
         selectedSection == "VAKİT KARTLARIN RENKLERİ" -> PrayerCardSettingsScreen(context, true) { goBack() }
+        selectedSection == "Grup Adları" -> LabelSettingsScreen(context, false, groupsOnly = true) { goBack() }
+        selectedSection == "GRUP SIRALAMASI" -> HomeOrderSettings(context, true) { goBack() }
+        selectedSection == "BÖLÜM SIRALAMASI" -> HomeOrderSettings(context, false) { goBack() }
         selectedSection == "Bölüm Adları" -> LabelSettingsScreen(context, false) { goBack() }
         selectedSection == "Sayaç Adları" -> LabelSettingsScreen(context, true) { goBack() }
         selectedSection == "Özel Sayaçlar" -> PersonalCounterScreen(context, counterScope) { goBack() }
@@ -466,11 +475,13 @@ internal fun PrayerFitText(
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val widthPx = with(density) { maxWidth.roundToPx() }
         val heightPx = with(density) { maxHeight.roundToPx() }
-        val style = remember(text, widthPx, heightPx, fontSize, weight, density, measurer) {
+        val measureText = if (text.contains(Regex("\\d{2}:\\d{2}:\\d{2}"))) text.map { if (it in '0'..'9') '8' else it }.joinToString("") else text
+        val style = remember(measureText, widthPx, heightPx, fontSize, weight, density, measurer) {
             fun styleAt(size: Float) = androidx.compose.ui.text.TextStyle(
                 fontSize = size.sp,
                 lineHeight = (size * 1.12f).sp,
                 fontWeight = weight,
+                fontFeatureSettings = "tnum",
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
             )
@@ -478,7 +489,7 @@ internal fun PrayerFitText(
             var candidate = styleAt(size)
             while (size > 2f) {
                 val result = measurer.measure(
-                    text = androidx.compose.ui.text.AnnotatedString(text),
+                    text = androidx.compose.ui.text.AnnotatedString(measureText),
                     style = candidate,
                     softWrap = false,
                     maxLines = text.count { it == '\n' } + 1,
@@ -553,13 +564,13 @@ internal fun PrayerScheduleCard(
     val metricFill = Color(palette.metric)
     val outline = Color(palette.outline)
     val ink = Color(palette.ink)
-    val timeParts = item.timeText.split(" – ")
+    val timeParts = remember(item.timeText) { item.timeText.split(" – ") }
     val start = item.startMillis
     val end = item.endMillis
-    val startText = if (preview) timeParts.firstOrNull()?.let { if (it.length == 5) "$it:00" else it } ?: "—"
-        else start?.let { SimpleDateFormat("HH:mm:ss", Locale("tr", "TR")).format(Date(it)) } ?: "—"
-    val endText = if (preview) timeParts.getOrNull(1)?.let { if (it.length == 5) "$it:00" else it } ?: "—"
-        else end?.let { SimpleDateFormat("HH:mm:ss", Locale("tr", "TR")).format(Date(it)) } ?: "—"
+    val startText = remember(preview, timeParts, start) { if (preview) timeParts.firstOrNull()?.let { if (it.length == 5) "$it:00" else it } ?: "—"
+        else start?.let { SimpleDateFormat("HH:mm:ss", Locale("tr", "TR")).format(Date(it)) } ?: "—" }
+    val endText = remember(preview, timeParts, end) { if (preview) timeParts.getOrNull(1)?.let { if (it.length == 5) "$it:00" else it } ?: "—"
+        else end?.let { SimpleDateFormat("HH:mm:ss", Locale("tr", "TR")).format(Date(it)) } ?: "—" }
     val duration = if (start != null && end != null) (end - start).coerceAtLeast(0L) else 0L
     val elapsed = if (start != null) (nowMillis - start).coerceIn(0L, duration) else 0L
     val remaining = duration - elapsed
@@ -618,7 +629,7 @@ internal fun PrayerScheduleCards(schedule: List<PrayerDisplayItem>, themeId: Str
 }
 
 @Composable
-private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String, colorId: String, names: Map<String, String>) {
+private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String, colorId: String, names: Map<String, String>, order: List<String>) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -629,7 +640,7 @@ private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String, col
     val scheduleByName = remember(state, nowMillis / 60_000L) {
         PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
     }
-    val schedule = PrayerCardThemes.displayOrder.mapNotNull { scheduleByName[it] }
+    val schedule = remember(scheduleByName, order) { order.mapNotNull { scheduleByName[it] } }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         PrayerScheduleCards(schedule, themeId, nowMillis, colorId, names)
         val palette = PrayerCardColors.find(colorId)
@@ -728,6 +739,7 @@ private fun HomeScreen(context: Context, homeListState: LazyListState, onOpen: (
     val prayerCardTheme = PrayerCardThemes.SOFT
     val prayerColor = remember { PrayerCardColors.load(context) }
     val prayerNames = remember { PrayerCardNames.all(context) }
+    val dashboardOrder = remember { PrayerScheduleOrder.loadDashboard(context) }
     var location by remember { mutableStateOf<Location?>(null) }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
 
@@ -857,14 +869,14 @@ private fun HomeScreen(context: Context, homeListState: LazyListState, onOpen: (
             prayerBase = null
         } else {
             while (true) {
-                prayerBase = runCatching {
+                prayerBase = withContext(Dispatchers.Default) { runCatching {
                     PrayerTimeEngine.calculate(
                         currentLocation.latitude,
                         currentLocation.longitude,
                         nowMillis = System.currentTimeMillis(),
                         madhab = if (context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("madhab", "HANAFI") == "SHAFI") Madhab.SHAFI else Madhab.HANAFI
                     )
-                }.getOrNull()
+                }.getOrNull() }
                 delay(60_000)
             }
         }
@@ -894,8 +906,9 @@ private fun HomeScreen(context: Context, homeListState: LazyListState, onOpen: (
                     )
                 }
 
+                DualCalendarHeader()
                 prayerState?.let { state ->
-                    PrayerScheduleGrid(state = state, themeId = prayerCardTheme, colorId = prayerColor, names = prayerNames)
+                    PrayerScheduleGrid(state = state, themeId = prayerCardTheme, colorId = prayerColor, names = prayerNames, order = dashboardOrder)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -923,23 +936,15 @@ private fun HomeScreen(context: Context, homeListState: LazyListState, onOpen: (
                 Text("BÖLÜMLER", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
-        items(trackingSections.size) { index ->
-            val section = trackingSections[index]
-            SectionCard(section.first, section.second) { onOpen(section.first) }
+        HomeOrganization.loadGroups(context).forEach { group ->
+            item(key = "group-" + group) {
+                Text(PersonalizationStore.label(context, group), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp).testTag("home-group-" + group))
+            }
+            items(HomeOrganization.loadSections(context, group), key = { "home-section-" + it }) { route ->
+                val section = HomeOrganization.sections.getValue(route)
+                SectionCard(section.first, section.second) { onOpen(route) }
+            }
         }
-        item { SectionCard("KUR'AN'I KERİM", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
-        item { SectionCard("Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
-        item { SectionCard("Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
-        item { SectionCard("Canlı Yayın", "Mekke ve Medine canlı yayınları") { onOpen("Canlı Yayın") } }
-        item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
-        item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
-        item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
-        item { SectionCard("Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
-        item { SectionCard("Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
-        item { SectionCard("Özel Sayaçlar", "Bölümlere sayaç ekle ve yönet") { onOpen("Özel Sayaçlar") } }
-        item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
-        item { SectionCard("Başlık Görünümleri", "Bölüm simgelerini görsel veya yazı olarak kişiselleştir") { onOpen("Başlık Görünümleri") } }
-        item { SectionCard("Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
         item {
             Text(
                 "Vakitler konumuna göre hesaplanır. Konum izni verilmeden gerçek vakit gösterilmez.",
@@ -1092,7 +1097,8 @@ internal val settingsGroups = listOf(
     "SAYAÇ DÜZENLEME" to "Namaz, oruç, zikir ve hatim takipleri",
     "GENEL GÖRÜNÜM" to "Yazı, görsel yakınlaştırma ve uygulama teması",
     "BİLDİRİMLER" to "Vakit hatırlatmaları, ses ve titreşim",
-    "YEDEKLEME" to "Verileri yedekle ve geri yükle"
+    "YEDEKLEME" to "Verileri yedekle ve geri yükle",
+    "SIRALAMA DÜZENLEME" to "Grup ve bölüm sıralaması"
 )
 
 @Composable
@@ -1115,13 +1121,14 @@ private fun SettingsGroupRow(title: String, subtitle: String, onClick: () -> Uni
 
 internal val settingsChildren = linkedMapOf(
     "VAKİT KARTLARI ARAYÜZ AYARI" to listOf("Kart Tasarımı","İKİNDİ HESAPLAMA YÖNTEMİ","VAKİT SIRALAMASI"),
-    "AD DÜZENLEME" to listOf("Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri"),
+    "AD DÜZENLEME" to listOf("Grup Adları","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri"),
     "SAYAÇ DÜZENLEME" to listOf("Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","TAKİP KUTUSU SÜTUN SAYISI","TAKİP KUTUSU BOYUTU"),
     "GENEL GÖRÜNÜM" to listOf("YAZI BOYUTU","GÖRSEL YAKINLAŞTIRMA","UYGULAMA TEMASI"),
     "BİLDİRİMLER" to listOf("NAMAZ VAKTİ BİLDİRİMLERİ","BİLDİRİM SESİ","HATIRLATMA SÜRESİ","KESİN ALARM İZNİ"),
-    "YEDEKLEME" to listOf("YEDEKLEME")
+    "YEDEKLEME" to listOf("YEDEKLEME"),
+    "SIRALAMA DÜZENLEME" to listOf("GRUP SIRALAMASI","BÖLÜM SIRALAMASI")
 )
-private val routedSettings = setOf("Kart Tasarımı","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri","Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları")
+private val routedSettings = setOf("Grup Adları","GRUP SIRALAMASI","BÖLÜM SIRALAMASI","Kart Tasarımı","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri","Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları")
 
 @Composable
 private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, category: String?, detail: String?, onCategoryChange: (String?) -> Unit, onDetailChange: (String?) -> Unit, onOpenSection: (String) -> Unit, onBack: () -> Unit) {
@@ -1138,7 +1145,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     }
     val prayerNames = PrayerScheduleOrder.load(context)
     var notificationPrayer by remember { mutableStateOf(prayerNames.first()) }
-    var displayOrder by remember { mutableStateOf(PrayerScheduleOrder.load(context)) }
+    var displayOrder by remember { mutableStateOf(PrayerScheduleOrder.loadDashboard(context)) }
     var enabledPrayers by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
     }
@@ -1226,17 +1233,17 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             "VAKİT SIRALAMASI" -> {
         item {
             Text("VAKİT SIRALAMASI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Okları kullanarak vakitleri istediğin sıraya taşı. Bu sıra widget ve bildirim listesine uygulanır. Ana ekrandaki 5+5+5 düzeni korunur.", color = Muted, fontSize = 12.sp)
+            Text("Okları kullanarak vakitleri istediğin sıraya taşı. Bu sıra ana ekrana, widget ve bildirim listesine uygulanır. 5+5+5 kart düzeni korunur.", color = Muted, fontSize = 12.sp)
             displayOrder.forEachIndexed { index, prayer ->
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${index + 1}.  $prayer", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+                    Text("${index + 1}.  ${PrayerCardNames.all(context)[prayer] ?: prayer}", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
                     OutlinedButton(
                         onClick = {
-                            displayOrder = PrayerScheduleOrder.move(displayOrder, index, -1)
-                            PrayerScheduleOrder.save(context, displayOrder)
+                            displayOrder = PrayerScheduleOrder.moveDashboard(displayOrder, index, -1)
+                            PrayerScheduleOrder.saveDashboard(context, displayOrder)
                         },
                         enabled = index > 0,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
@@ -1244,8 +1251,8 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                     Spacer(Modifier.width(6.dp))
                     OutlinedButton(
                         onClick = {
-                            displayOrder = PrayerScheduleOrder.move(displayOrder, index, 1)
-                            PrayerScheduleOrder.save(context, displayOrder)
+                            displayOrder = PrayerScheduleOrder.moveDashboard(displayOrder, index, 1)
+                            PrayerScheduleOrder.saveDashboard(context, displayOrder)
                         },
                         enabled = index < displayOrder.lastIndex,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
@@ -1490,9 +1497,6 @@ private fun TrackingScreen(
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
     }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
-    var sessionRevision by remember { mutableIntStateOf(0) }
-    val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
-    val activeTrackingSession = CounterHistoryStore.session(context, trackingKey, "Genel")
     var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
     var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
     val first = page * 100 + 1
@@ -1520,20 +1524,7 @@ private fun TrackingScreen(
             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         )
         Spacer(Modifier.height(7.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                if (activeTrackingSession != null) {
-                    Text("Başlangıç: " + activeTrackingSession.startValue + " • Şu an: " + activeTrackingSession.currentValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                    Text("Toplam + " + activeTrackingSession.plusTotal + " • Toplam − " + activeTrackingSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                    TextButton(onClick = { CounterHistoryStore.finishSession(context, trackingKey, "Genel"); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                } else {
-                    Text("Oturum henüz başlatılmadı. Ara versen de oturum açık kaldığı sürece devam eder.", color = Muted, fontSize = 11.sp)
-                    TextButton(onClick = { CounterHistoryStore.startSession(context, trackingKey, "Genel", sectionDoneCount); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                }
-            }
-        }
-        if (sessionRevision >= 0) Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
+        Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
         if (title == "Namazlarım") {
             Box {
                 OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {

@@ -246,6 +246,6 @@ object PrayerTimeEngine {
         val hours = totalSeconds / 3600L
         val minutes = (totalSeconds % 3600L) / 60L
         val seconds = totalSeconds % 60L
-        return String.format(Locale("tr", "TR"), "%02d:%02d:%02d", hours, minutes, seconds)
+        return listOf(hours, minutes, seconds).joinToString(":") { it.toString().padStart(2, '0') }
     }
 }

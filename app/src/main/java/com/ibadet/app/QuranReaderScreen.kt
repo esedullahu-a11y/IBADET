@@ -133,9 +133,18 @@ private suspend fun loadTurkishMeal(context: Context, sura: Int): Map<String, St
     }
 }
 
+@Volatile private var cachedQuranData: QuranOfflineData? = null
+
 @Composable
 fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
-    val data = remember(context) { runCatching { readQuranData(context) }.getOrNull() }
+    var loading by remember { mutableStateOf(cachedQuranData == null) }
+    val loaded = produceState(cachedQuranData, context) {
+        if (value == null) value = withContext(Dispatchers.IO) {
+            runCatching { readQuranData(context.applicationContext) }.getOrNull()?.also { cachedQuranData = it }
+        }
+        loading = false
+    }
+    val data = loaded.value
     val prefs = remember { context.getSharedPreferences("ibadet_quran", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf("Sureler") }
     var selectedIndex by remember { mutableIntStateOf(0) }
@@ -460,7 +469,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         }
 
         if (data == null) {
-            Text("Kur’an metni açılamadı. Uygulama dosyalarının eksiksiz yüklendiğini kontrol et.", modifier = Modifier.padding(18.dp), color = quranMuted)
+            Text(if (loading) "Kur’an metni yükleniyor…" else "Kur’an metni açılamadı. Uygulama dosyalarının eksiksiz yüklendiğini kontrol et.", modifier = Modifier.padding(18.dp), color = quranMuted)
         } else if (selectedIndex == 0) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp),

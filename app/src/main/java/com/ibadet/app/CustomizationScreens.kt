@@ -72,7 +72,7 @@ internal fun CustomSettingsHeader(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-internal fun LabelSettingsScreen(context: Context, counters: Boolean, onBack: () -> Unit) {
+internal fun LabelSettingsScreen(context: Context, counters: Boolean, groupsOnly: Boolean = false, onBack: () -> Unit) {
     var section by remember { mutableStateOf<String?>(null) }
     var selectedItem by remember { mutableStateOf<String?>(null) }
     fun back() {
@@ -80,9 +80,9 @@ internal fun LabelSettingsScreen(context: Context, counters: Boolean, onBack: ()
     }
     BackHandler(enabled = section != null || selectedItem != null) { back() }
     LazyColumn(Modifier.fillMaxSize().testTag("label-settings"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { CustomSettingsHeader(PersonalizationStore.label(context,if(counters) "Sayaç Adları" else "Bölüm Adları",if(counters) "SAYAÇ ADLARI" else "BÖLÜM ADLARI"), ::back) }
+        item { CustomSettingsHeader(PersonalizationStore.label(context,if(groupsOnly) "Grup Adları" else if(counters) "Sayaç Adları" else "Bölüm Adları",if(groupsOnly) "GRUP ADLARI" else if(counters) "SAYAÇ ADLARI" else "BÖLÜM ADLARI"), ::back) }
         if (section == null && selectedItem == null) {
-            val names = if (counters) PersonalizationStore.sections.filter { PersonalizationStore.builtinCounterNames(context,it).isNotEmpty() } else PersonalizationStore.sections + settingsGroups.map { it.first } + settingsChildren.values.flatten() + listOf("VAKİT KARTLARIN TASARIMI", "VAKİT KARTLARIN RENKLERİ", "Vakit Adları", "Bölüm Adları", "Sayaç Adları", "Özel Sayaçlar")
+            val names = if (groupsOnly) HomeOrganization.groups.keys.toList() + settingsGroups.map { it.first } else if (counters) PersonalizationStore.sections.filter { PersonalizationStore.builtinCounterNames(context,it).isNotEmpty() } else PersonalizationStore.sections + settingsGroups.map { it.first } + settingsChildren.values.flatten() + listOf("VAKİT KARTLARIN TASARIMI", "VAKİT KARTLARIN RENKLERİ", "Vakit Adları", "Bölüm Adları", "Sayaç Adları", "Özel Sayaçlar")
             items(names.distinct().chunked(5)) { row ->
                 SettingsTileGrid(row.map { SettingChoice(it, PersonalizationStore.label(context,it)) }) {
                     if (counters) section = it else selectedItem = it

@@ -172,9 +172,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
         mutableStateOf(allNames.firstOrNull { it.name == initialItem } ?: traditionalAllahNames.first())
     }
     var counts by remember { mutableStateOf(allNames.associate { it.name to prefs.getInt("dhikr_" + it.name, ALLAH_DHIKR_BASELINE) }) }
-    var sessionRevision by remember { mutableIntStateOf(0) }
     val selectedCount = counts[selected.name] ?: ALLAH_DHIKR_BASELINE
-    val activeSession = remember(selected.name, sessionRevision) { CounterHistoryStore.session(context, "Zikirlerim", selected.name) }
     var voiceStatus by remember { mutableStateOf("Bir isim seç, ardından sesli sayımı başlat.") }
     var voiceListening by remember { mutableStateOf(false) }
     var hasMicPermission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
@@ -192,7 +190,6 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
         counts = counts + (entry.name to next)
         prefs.edit().putInt("dhikr_" + entry.name, next).apply()
         CounterHistoryStore.recordChange(context, "Zikirlerim", entry.name, before, next, source = "APP")
-        sessionRevision++
         AllahDhikrWidgetProvider.refreshAll(context)
     }
     fun normalize(value: String): String = value.lowercase(Locale("tr","TR"))
@@ -268,21 +265,6 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                     Text(selected.meaning, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
                     Text("Kaynak: ${selected.source}", color = Color(0xFF71847E), fontSize = 10.sp)
                     Text("${formatAllahCount(selectedCount)} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    if (activeSession != null) {
-                        Text("Oturum başlangıcı: ${activeSession.startValue} • Şu an: ${activeSession.currentValue}", color = Color(0xFF71847E), fontSize = 11.sp)
-                        Text("Toplam + ${activeSession.plusTotal} • Toplam − ${activeSession.minusTotal}", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
-                        TextButton(onClick = {
-                            CounterHistoryStore.finishSession(context, "Zikirlerim", selected.name)
-                            sessionRevision++
-                            AllahDhikrWidgetProvider.refreshAll(context)
-                        }) { Text("Oturumu bitir") }
-                    } else {
-                        TextButton(onClick = {
-                            CounterHistoryStore.startSession(context, "Zikirlerim", selected.name, selectedCount)
-                            sessionRevision++
-                            AllahDhikrWidgetProvider.refreshAll(context)
-                        }) { Text("Oturumu başlat / sürdür") }
-                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) - 1) }) { Text("− 1") }
                         Button(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) + 1) }) { Text("+ 1") }

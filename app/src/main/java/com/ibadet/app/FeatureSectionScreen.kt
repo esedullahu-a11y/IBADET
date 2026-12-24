@@ -1,6 +1,9 @@
 package com.ibadet.app
 
 import android.Manifest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -73,7 +76,6 @@ fun FeatureSectionScreen(
         context.getSharedPreferences("ibadet_feature_" + title, Context.MODE_PRIVATE)
     }
     var input by remember { mutableStateOf("") }
-    var sessionRevision by remember { mutableIntStateOf(0) }
     var historyDateInput by remember { mutableStateOf(SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date())) }
     var eventDateInput by remember { mutableStateOf(SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date())) }
     var savedItems by remember {
@@ -116,10 +118,11 @@ fun FeatureSectionScreen(
         }
     }
     LaunchedEffect(dhikrCounts) {
-        if (title == "Zikirlerim") AllahDhikrWidgetProvider.refreshAll(context)
+        if (title == "Zikirlerim") { delay(75); withContext(Dispatchers.IO) { AllahDhikrWidgetProvider.refreshAll(context) } }
     }
     LaunchedEffect(counters, savedItems, selectedDays) {
-        AllahDhikrWidgetProvider.refreshAll(context)
+        delay(75)
+        withContext(Dispatchers.IO) { AllahDhikrWidgetProvider.refreshAll(context) }
     }
     var voiceStatus by remember { mutableStateOf("Sesli sayım için cihazda Türkçe çevrimdışı konuşma hizmeti gerekir.") }
     var voiceListening by remember { mutableStateOf(false) }
@@ -254,7 +257,6 @@ fun FeatureSectionScreen(
         }
         selectedDays = next
         prefs.edit().putStringSet("days", next).apply()
-        sessionRevision++
         AllahDhikrWidgetProvider.refreshAll(context)
     }
 
@@ -313,7 +315,6 @@ fun FeatureSectionScreen(
                                                             dhikrCounts = dhikrCounts + (match to next)
                                                             prefs.edit().putInt("dhikr_" + match, next).apply()
                                                             CounterHistoryStore.recordChange(context, title, match, next - 1, next, source = "VOICE")
-                                                            sessionRevision++
                                                             voiceStatus = "Tanınan: $match • 1 artırıldı."
                                                         } else {
                                                             voiceStatus = if (phrase.isBlank()) "Zikir tanınamadı; tekrar dene." else "Tanınan söz: $phrase • Listendeki zikirlerle eşleşmedi."
@@ -391,28 +392,18 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(PersonalizationStore.counterLabel(context,title,dhikr), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                 Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
-                                val activeSession = remember(sessionRevision, dhikr) { CounterHistoryStore.session(context, title, dhikr) }
-                                if (activeSession != null) {
-                                    Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
-                                    Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
-                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, dhikr); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                                } else {
-                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, dhikr, count); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                                }
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
                                 CounterHistoryStore.recordChange(context, title, dhikr, count, next)
-                                sessionRevision++
                             }) { Text("−") }
                             Button(onClick = {
                                 val next = count + 1
                                 dhikrCounts = dhikrCounts + (dhikr to next)
                                 prefs.edit().putInt("dhikr_" + dhikr, next).apply()
                                 CounterHistoryStore.recordChange(context, title, dhikr, count, next)
-                                sessionRevision++
                             }) { Text("+") }
                             TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
                         }
@@ -527,11 +518,11 @@ fun FeatureSectionScreen(
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(10.dp)) {
                             Text(grouped.first.first + " • " + grouped.first.second, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                            Text("Günlük toplam: +$plus / −$minus", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                            Text("Günlük net değişim: ${plus-minus}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
-                items(historyCounterEntries, key = { "counter-" + it.timestamp + "-" + it.section + "-" + it.item + "-" + it.source + "-" + it.sessionId }) { entry ->
+                items(historyCounterEntries.filterNot { it.source == "SESSION_START" || it.source == "SESSION_FINISH" }, key = { "counter-" + it.timestamp + "-" + it.section + "-" + it.item + "-" + it.source + "-" + it.sessionId }) { entry ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(entry.section + " • " + entry.item, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
@@ -573,19 +564,6 @@ fun FeatureSectionScreen(
                 val doneCount = selectedDays.size
                 item {
                     Text("Hicrî $ramadanYear • Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
-                    val activeSession = remember(sessionRevision) { CounterHistoryStore.session(context, title, "Genel") }
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                            Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            if (activeSession != null) {
-                                Text("Başlangıç: ${activeSession.startValue} • Şu an: ${activeSession.currentValue}", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                                Text("Toplam + ${activeSession.plusTotal} • Toplam − ${activeSession.minusTotal}", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                                TextButton(onClick = { CounterHistoryStore.finishSession(context, title, "Genel"); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                            } else {
-                                TextButton(onClick = { CounterHistoryStore.startSession(context, title, "Genel", doneCount); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                            }
-                        }
-                    }
                     Text("$doneCount / 30 gün", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = doneCount / 30f, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(
@@ -599,7 +577,6 @@ fun FeatureSectionScreen(
                             ramadanYear += 1
                             prefs.edit().putStringSet("days", emptySet()).putInt("ramadan_year", ramadanYear).apply()
                             CounterHistoryStore.recordChange(context, title, "Genel", beforeDays, 0, source = "RESET")
-                            sessionRevision++
                             AllahDhikrWidgetProvider.refreshAll(context)
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -644,28 +621,18 @@ fun FeatureSectionScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(PersonalizationStore.counterLabel(context,title,prayer), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text("$count zikir", color = featureMuted, fontSize = 12.sp)
-                                val activeSession = remember(sessionRevision, prayer) { CounterHistoryStore.session(context, title, prayer) }
-                                if (activeSession != null) {
-                                    Text("Başlangıç: " + activeSession.startValue + " • Şu an: " + activeSession.currentValue, color = featureMuted, fontSize = 10.sp)
-                                    Text("+" + activeSession.plusTotal + " / −" + activeSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
-                                    TextButton(onClick = { CounterHistoryStore.finishSession(context, title, prayer); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
-                                } else {
-                                    TextButton(onClick = { CounterHistoryStore.startSession(context, title, prayer, count); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
-                                }
                             }
                             OutlinedButton(onClick = {
                                 val next = (count - 1).coerceAtLeast(0)
                                 counters = counters + (prayer to next)
                                 prefs.edit().putInt("counter_" + prayer, next).apply()
                                 CounterHistoryStore.recordChange(context, title, prayer, count, next)
-                                sessionRevision++
                             }) { Text("−") }
                             Button(onClick = {
                                 val next = count + 1
                                 counters = counters + (prayer to next)
                                 prefs.edit().putInt("counter_" + prayer, next).apply()
                                 CounterHistoryStore.recordChange(context, title, prayer, count, next)
-                                sessionRevision++
                             }) { Text("+") }
                             TextButton(onClick = { confirmPrayerReset = prayer }) { Text("Sıfırla") }
                         }
@@ -797,7 +764,6 @@ fun FeatureSectionScreen(
                             dhikrCounts = dhikrCounts + (dhikr to ALLAH_DHIKR_BASELINE)
                             prefs.edit().putInt("dhikr_" + dhikr, ALLAH_DHIKR_BASELINE).apply()
                             CounterHistoryStore.recordChange(context, title, dhikr, before, ALLAH_DHIKR_BASELINE, source = "RESET")
-                            sessionRevision++
                             confirmDhikrReset = null
                         }) { Text("Sıfırla") }
                     },
@@ -817,7 +783,6 @@ fun FeatureSectionScreen(
                             counters = counters + (prayer to 0)
                             prefs.edit().putInt("counter_" + prayer, 0).apply()
                             CounterHistoryStore.recordChange(context, title, prayer, before, 0, source = "RESET")
-                            sessionRevision++
                             confirmPrayerReset = null
                         }) { Text("Sıfırla") }
                     },

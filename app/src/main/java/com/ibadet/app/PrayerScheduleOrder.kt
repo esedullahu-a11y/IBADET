@@ -18,6 +18,20 @@ object PrayerScheduleOrder {
         "SEHER", "SAHUR", "İFTAR"
     )
 
+    const val DASHBOARD_KEY = "dashboard_prayer_order"
+    fun normalizeDashboard(order: List<String>): List<String> =
+        order.filter { it in PrayerCardThemes.displayOrder }.distinct() + PrayerCardThemes.displayOrder.filter { it !in order }
+    fun loadDashboard(context: Context): List<String> = normalizeDashboard(
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(DASHBOARD_KEY, "").orEmpty().split("|")
+    )
+    fun saveDashboard(context: Context, order: List<String>) {
+        val fixed = normalizeDashboard(order)
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(DASHBOARD_KEY, fixed.joinToString("|")).apply()
+        save(context, fixed + load(context).filter { it !in fixed })
+    }
+    fun moveDashboard(order: List<String>, from: Int, delta: Int): List<String> =
+        HomeOrganization.move(normalizeDashboard(order), from, delta)
+
     fun normalize(order: List<String>): List<String> =
         (order.filter { it in defaultOrder }.distinct() + defaultOrder.filter { it !in order })
 

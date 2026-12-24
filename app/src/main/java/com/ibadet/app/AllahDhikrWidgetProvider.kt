@@ -65,23 +65,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
         val section = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_section", "Zikirlerim") ?: "Zikirlerim" else "Zikirlerim"
         val item = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_item", "Allah") ?: "Allah" else "Allah"
-        if (intent.action == ACTION_SESSION_FINISH) {
-            val sessionSection = when (section) {
-                "Allah" -> "Zikirlerim"
-                "Namazlarım" -> if (item.isNotBlank() && item != "Genel") "Namazlarım • $item" else "Namazlarım"
-                else -> section
-            }
-            val sessionItem = if (sessionSection in setOf("Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım")) "Genel" else item
-            CounterHistoryStore.finishSession(context, sessionSection, sessionItem)
-            refreshAll(context)
-            val open = Intent(context, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
-                putExtra(MainActivity.EXTRA_OPEN_ITEM, item)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
-            context.startActivity(open)
-            return
-        }
+        if (intent.action == ACTION_SESSION_FINISH) return // Legacy widget intent; no session UI.
         val operation = widgetOperationFor(section, intent.action) ?: return
         WidgetActionStore.enqueue(context, section, operation, item)
         val open = Intent(context, MainActivity::class.java).apply {
@@ -160,15 +144,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val genericItems = setOf("Genel içerik", "Oruç günleri", "Ramazan günleri", "Kur’an sayfaları (1–604)")
             views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) PersonalizationStore.label(context,section) else PersonalizationStore.counterLabel(context,section,item))
             views.setTextViewText(R.id.allah_widget_count, widgetSummaryFor(context, section, item))
-            val sessionSnapshot = widgetSessionFor(context, section, item)
-            val sessionSummary = widgetSessionSummaryFor(context, section, item)
-            val visibleSessionSummary = if (tiny) {
-                sessionSnapshot?.let { "Oturum +${it.plusTotal}/−${it.minusTotal}" }
-                    ?: sessionSummary?.substringAfterLast("\n")
-            } else sessionSummary
-            views.setTextViewText(R.id.allah_widget_session, visibleSessionSummary.orEmpty())
-            views.setViewVisibility(R.id.allah_widget_session,
-                if (!visibleSessionSummary.isNullOrBlank()) android.view.View.VISIBLE else android.view.View.GONE)
+            views.setTextViewText(R.id.allah_widget_session, "")
+            views.setViewVisibility(R.id.allah_widget_session, android.view.View.GONE)
             val pendingCount = WidgetActionStore.pending(context).size
             val appearancePrefs = context.getSharedPreferences("ibadet_heading_appearance", Context.MODE_PRIVATE)
             val appearanceMode = appearancePrefs.getString("mode_$section", "default") ?: "default"
@@ -226,10 +203,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.allah_widget_name, sectionPending)
             views.setOnClickPendingIntent(R.id.allah_widget_plus, actionIntent(context, ACTION_PLUS, id + 7100, id))
             views.setOnClickPendingIntent(R.id.allah_widget_minus, actionIntent(context, ACTION_MINUS, id + 7200, id))
-            val sessionPending = if (widgetSessionFor(context, section, item) != null)
-                actionIntent(context, ACTION_SESSION_FINISH, id + 7300, id) else sectionPending
             views.setOnClickPendingIntent(R.id.allah_widget_count, sectionPending)
-            views.setOnClickPendingIntent(R.id.allah_widget_session, sessionPending)
+            views.setOnClickPendingIntent(R.id.allah_widget_session, sectionPending)
             views.setOnClickPendingIntent(R.id.allah_widget_title, sectionPending)
             manager.updateAppWidget(id, views)
         }
