@@ -597,8 +597,13 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                     }
                                     val accent = if (item.isKerahat) Color(0xFFD32F2F) else cardPalette.first
                                     val timeParts = item.timeText.split("–").map { it.trim() }
-                                    val startTime = timeParts.firstOrNull().orEmpty().ifBlank { "—" }
-                                    val endTime = timeParts.getOrNull(1).orEmpty().ifBlank { "—" }
+                                    val itemIndex = schedule.indexOf(item)
+                                    val nextItemStart = schedule.getOrNull(itemIndex + 1)
+                                        ?.timeText?.substringBefore("–")?.trim()
+                                    val startTime = item.startMillis?.let { PrayerTimeEngine.formatClock(it) }
+                                        ?: timeParts.firstOrNull().orEmpty().ifBlank { "—" }
+                                    val endTime = item.endMillis?.let { PrayerTimeEngine.formatClock(it) }
+                                        ?: timeParts.getOrNull(1).orEmpty().ifBlank { nextItemStart ?: "—" }
                                     Card(
                                         modifier = Modifier.weight(1f).height(154.dp),
                                         colors = CardDefaults.cardColors(
