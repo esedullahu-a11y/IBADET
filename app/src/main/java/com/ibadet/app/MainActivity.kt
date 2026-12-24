@@ -508,8 +508,12 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             saveLocation(result)
                         } else {
                             pending -= 1
-                            if (pending == 0 && location == null) {
-                                locationStatus = "Konum alınamadı. GPS ve ağ konumu kontrol ediliyor; tekrar dene."
+                            if (pending == 0) {
+                                locationStatus = if (location == null) {
+                                    "Konum alınamadı. GPS ve ağ konumu kontrol ediliyor; tekrar dene."
+                                } else {
+                                    "Kayıtlı konum hazır"
+                                }
                             }
                         }
                     }
@@ -532,7 +536,11 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 }
                 Handler(Looper.getMainLooper()).postDelayed({
                     runCatching { manager.removeUpdates(listener) }
-                    if (location == null) locationStatus = "Konum alınamadı. GPS ve ağ konumunu kontrol edip tekrar dene."
+                    locationStatus = if (location == null) {
+                        "Konum alınamadı. GPS ve ağ konumunu kontrol edip tekrar dene."
+                    } else {
+                        "Kayıtlı konum hazır"
+                    }
                 }, 20_000L)
             }
         }        } catch (_: SecurityException) {
