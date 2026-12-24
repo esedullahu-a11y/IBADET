@@ -38,6 +38,6 @@ class PrayerScheduleCardsTest {
         composeRule.onAllNodesWithText("UYUYUNCA").assertCountEquals(1)
         composeRule.onAllNodesWithText("Şu anki zaman", substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText("00:00:00", substring = true).assertCountEquals(0)
-        composeRule.onAllNodesWithText("KERAHAT GÜNEŞ VAKTİ").assertCountEquals(1)
+        composeRule.onAllNodesWithText("KERAHAT VE GÜNEŞ VAKTİ").assertCountEquals(1)
     }
 }
