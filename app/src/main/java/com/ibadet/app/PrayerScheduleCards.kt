@@ -98,7 +98,27 @@ fun PrayerScheduleCards(
     val palette = when (cardColorId) {
         "turquoise_white" -> Color(0xFF078C91) to Color(0xFFF4FFFF)
         "white_green_blue" -> Color(0xFF237C65) to Color(0xFFF2F8FF)
+        "black_gold" -> Color(0xFFFFC857) to Color(0xFF171717)
+        "black_white" -> Color(0xFFF4F4F4) to Color(0xFF202124)
+        "navy_gold" -> Color(0xFFFFD166) to Color(0xFF14243A)
+        "white_gray" -> Color(0xFF45515D) to Color(0xFFF1F3F5)
+        "burgundy_cream" -> Color(0xFF7A263A) to Color(0xFFFFF1E3)
+        "purple_white" -> Color(0xFF6546A5) to Color(0xFFF7F3FF)
+        "forest_beige" -> Color(0xFF315C45) to Color(0xFFF2EBDD)
+        "slate_cyan" -> Color(0xFF087E8B) to Color(0xFFE8F5F7)
+        "charcoal_yellow" -> Color(0xFFFFD600) to Color(0xFF30343B)
+        "coral_cream" -> Color(0xFFB84A3A) to Color(0xFFFFF0E8)
         else -> Color(0xFF087F78) to Color(0xFFEAF8F3)
+    }
+    val detailColor = when (cardColorId) {
+        "black_gold", "navy_gold", "charcoal_yellow" -> palette.first
+        "black_white" -> Color(0xFFF4F4F4)
+        "burgundy_cream" -> Color(0xFF54202D)
+        "purple_white" -> Color(0xFF35245C)
+        "forest_beige" -> Color(0xFF263F31)
+        "slate_cyan" -> Color(0xFF173F46)
+        "coral_cream" -> Color(0xFF663126)
+        else -> Color(0xFF183A35)
     }
     val kerahatAccent = Color(0xFFC62828)
     val kerahatSurface = Color(0xFFFFE9EA)
@@ -141,13 +161,13 @@ fun PrayerScheduleCards(
 
                     Box(Modifier.weight(1f)) {
                         Card(
-                            modifier = Modifier.fillMaxWidth().aspectRatio(0.62f)
+                            modifier = Modifier.fillMaxWidth().aspectRatio(0.50f)
                                 .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 3.dp),
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 5.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -159,40 +179,67 @@ fun PrayerScheduleCards(
                                 }
                                 Text(
                                     prayerCardTitle(context, item.name),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 0.dp, max = 36.dp),
+                                    modifier = Modifier.fillMaxWidth().height(42.dp),
                                     color = accent,
-                                    fontSize = 9.sp,
-                                    lineHeight = 10.sp,
+                                    fontSize = 8.5.sp,
+                                    lineHeight = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     maxLines = 4,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Clip
                                 )
                                 Spacer(Modifier.height(1.dp))
                                 if (isKabirNur) {
                                     Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
-                                    val detailColor = Color(0xFF183A35)
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("Başlangıç saati", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
-                                            Text(prayerClock(start), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
-                                        }
-                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("Bitiş saati", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
-                                            Text(prayerClock(end), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1)
+                                    @Composable
+                                    fun MetricCell(label: String, value: String, valueSize: androidx.compose.ui.unit.TextUnit = 7.sp) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().height(15.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    label,
+                                                    color = detailColor,
+                                                    fontSize = 5.7.sp,
+                                                    lineHeight = 6.2.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Clip
+                                                )
+                                            }
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().height(14.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    value,
+                                                    color = detailColor,
+                                                    fontSize = valueSize,
+                                                    lineHeight = 8.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Clip
+                                                )
+                                            }
                                         }
                                     }
-                                    Spacer(Modifier.height(3.dp))
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("Geçen süre", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
-                                            Text(if (start == null) "—" else prayerDuration(elapsed, durationFormatId), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                        }
-                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("Kalan süre", color = detailColor, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
-                                            Text(if (end == null) "—" else prayerDuration(remaining, durationFormatId), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                        }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        MetricCell("Başlangıç saati", prayerClock(start), 7.5.sp)
+                                        MetricCell("Bitiş saati", prayerClock(end), 7.5.sp)
+                                    }
+                                    Spacer(Modifier.height(2.dp))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        MetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), 6.8.sp)
+                                        MetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), 6.8.sp)
                                     }
                                 }
                             }
