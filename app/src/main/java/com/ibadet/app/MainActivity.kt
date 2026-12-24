@@ -415,7 +415,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
 private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
     val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
-    var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "arch") ?: "arch") }
+    var prayerCardShape by remember { mutableStateOf((prayerCardPrefs.getString("prayer_card_shape", "seccade") ?: "seccade").let { if (it == "arch") "seccade" else it }) }
     var showPrayerCardSettings by remember { mutableStateOf(false) }
     var location by remember { mutableStateOf<Location?>(null) }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
