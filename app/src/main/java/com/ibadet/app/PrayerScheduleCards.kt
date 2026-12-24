@@ -120,8 +120,8 @@ fun PrayerScheduleCards(
         "seccade" -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         else -> RoundedCornerShape(15.dp)
     }
-    val currentClock = DateTimeFormatter.ofPattern("HH:mm:ss", Locale("tr", "TR")).format(Instant.ofEpochMilli(nowMillis).atZone(zone))
     val zone = ZoneId.systemDefault()
+    val currentClock = DateTimeFormatter.ofPattern("HH:mm:ss", Locale("tr", "TR")).format(Instant.ofEpochMilli(nowMillis).atZone(zone))
     val clock = DateTimeFormatter.ofPattern("HH:mm", Locale("tr", "TR"))
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
