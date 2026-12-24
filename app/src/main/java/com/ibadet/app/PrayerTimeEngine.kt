@@ -222,7 +222,7 @@ object PrayerTimeEngine {
                 "VİTİR", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis),
                 "Yatsıdan imsak vaktine kadar", startMillis = state.ishaMillis, endMillis = state.tomorrowFajrMillis
             ),
-            PrayerDisplayItem("KABİR NUR", "UYUYUNCA", "Uyumadan önce kılınır; sabit vakti yoktur."),
+            PrayerDisplayItem("KABİR NUR", "UYUMADAN ÖNCE", "Uyumadan önce kılınır; sabit vakti yoktur."),
             PrayerDisplayItem(
                 "TEHECCÜD", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis),
                 "Son üçte bir başlangıcı: " + formatClock(nightThirdStart),

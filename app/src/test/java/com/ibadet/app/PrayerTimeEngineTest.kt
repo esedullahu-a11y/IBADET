@@ -56,7 +56,7 @@ class PrayerTimeEngineTest {
         assertEquals(60L * 60_000L, kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.startMillis!!)
         assertEquals(60L * 60_000L, kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.startMillis!!)
         assertEquals(60L * 60_000L, kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.startMillis!!)
-        assertEquals("UYUYUNCA", entries.first { it.name == "KABİR NUR" }.timeText)
+        assertEquals("UYUMADAN ÖNCE", entries.first { it.name == "KABİR NUR" }.timeText)
         assertTrue(entries.none { it.name == "GÜNEŞ" })
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 60L * 60_000L), entries.first { it.name == "İŞRAK" }.timeText)
         assertEquals(
@@ -82,7 +82,7 @@ class PrayerTimeEngineTest {
         assertEquals(15, PrayerCardThemes.displayOrder.size)
         assertEquals("SEHER VAKTİ", PrayerCardThemes.titleFor("SEHER"))
         assertEquals("EVVABİN NAMAZI VAKTİ", PrayerCardThemes.titleFor("EVVABİN"))
-        assertEquals("UYUYUNCA", PrayerTimeEngine.dailyDisplayItems(
+        assertEquals("UYUMADAN ÖNCE", PrayerTimeEngine.dailyDisplayItems(
             PrayerTimeEngine.calculate(41.0082, 28.9784, ZoneId.of("Europe/Istanbul"), 1_780_000_000_000L),
             1_780_000_000_000L
         ).first { it.name == "KABİR NUR" }.timeText)
