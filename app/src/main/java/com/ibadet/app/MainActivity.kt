@@ -414,6 +414,9 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
 @Composable
 private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
+    val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
+    var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "arch") ?: "arch") }
+    var showPrayerCardSettings by remember { mutableStateOf(false) }
     var location by remember { mutableStateOf<Location?>(null) }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -562,7 +565,9 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("Günlük vakit durumun", color = Muted, fontSize = 11.sp)
                     }
-
+                    TextButton(onClick = { showPrayerCardSettings = true }) {
+                        Text("KART TASARIMI", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
 
                 prayerState?.let { state ->
@@ -579,7 +584,12 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                         colors = CardDefaults.cardColors(
                                             containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else MaterialTheme.colorScheme.surface
                                         ),
-                                        shape = RoundedCornerShape(11.dp)
+                                        shape = when (prayerCardShape) {
+                                            "soft" -> RoundedCornerShape(18.dp)
+                                            "square" -> RoundedCornerShape(5.dp)
+                                            "classic" -> RoundedCornerShape(11.dp)
+                                            else -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
+                                        }
                                     ) {
                                         Column(
                                             Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 8.dp),
@@ -650,6 +660,41 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)
             )
         }
+    }
+    if (showPrayerCardSettings) {
+        AlertDialog(
+            onDismissRequest = { showPrayerCardSettings = false },
+            title = { Text("VAKİT KARTI TASARIMI") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        "arch" to "KEMERLİ KART",
+                        "classic" to "KLASİK KART",
+                        "soft" to "YUVARLAK KART",
+                        "square" to "KÖŞELİ KART"
+                    ).forEach { (key, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                prayerCardShape = key
+                                prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
+                                PrayerWidgetProvider.refreshAll(context)
+                            }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = prayerCardShape == key, onClick = {
+                                prayerCardShape = key
+                                prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
+                                PrayerWidgetProvider.refreshAll(context)
+                            })
+                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrayerCardSettings = false }) { Text("TAMAM") }
+            }
+        )
     }
 }
 
