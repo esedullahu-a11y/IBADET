@@ -159,7 +159,7 @@ fun PrayerScheduleCards(
                     val elapsed = start?.let { (nowMillis - it).coerceAtLeast(0L) } ?: 0L
                     val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
                     Card(
-                        modifier = Modifier.weight(1f).height(146.dp).testTag("prayer-time-card"),
+                        modifier = Modifier.weight(1f).height(158.dp).testTag("prayer-time-card"),
                         shape = cardShape,
                         colors = CardDefaults.cardColors(containerColor = surface)
                     ) {
@@ -190,26 +190,86 @@ fun PrayerScheduleCards(
                                 )
                                 Spacer(Modifier.weight(1f))
                             } else {
-                                Text(
-                                    start?.let { "Başlangıç\n" + Instant.ofEpochMilli(it).atZone(zone).format(clock) }
-                                        ?: item.timeText,
+                                Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = Color(0xFF183A35),
-                                    fontSize = 9.sp,
-                                    lineHeight = 10.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2
-                                )
-                                if (end != null) {
-                                    Text(
-                                        "Bitiş  " + Instant.ofEpochMilli(end).atZone(zone).format(clock),
-                                        color = Color(0xFF183A35),
-                                        fontSize = 9.sp,
-                                        lineHeight = 10.sp,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1
-                                    )
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                                    ) {
+                                        Text(
+                                            "BAŞLANGIÇ",
+                                            modifier = Modifier.fillMaxWidth().testTag("prayer-start-label"),
+                                            color = accent,
+                                            fontSize = 8.sp,
+                                            lineHeight = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                        Text(
+                                            "SAATİ",
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = accent,
+                                            fontSize = 8.sp,
+                                            lineHeight = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            start?.let { Instant.ofEpochMilli(it).atZone(zone).format(clock) } ?: item.timeText,
+                                            modifier = Modifier.fillMaxWidth().testTag("prayer-start-time"),
+                                            color = Color(0xFF183A35),
+                                            fontSize = 11.sp,
+                                            lineHeight = 13.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                                    ) {
+                                        Text(
+                                            "BİTİŞ",
+                                            modifier = Modifier.fillMaxWidth().testTag("prayer-end-label"),
+                                            color = accent,
+                                            fontSize = 8.sp,
+                                            lineHeight = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            "SAATİ",
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = accent,
+                                            fontSize = 8.sp,
+                                            lineHeight = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            end?.let { Instant.ofEpochMilli(it).atZone(zone).format(clock) } ?: "—",
+                                            modifier = Modifier.fillMaxWidth().testTag("prayer-end-time"),
+                                            color = Color(0xFF183A35),
+                                            fontSize = 11.sp,
+                                            lineHeight = 13.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
                                 }
                                 Spacer(Modifier.height(1.dp))
                                 Text(
