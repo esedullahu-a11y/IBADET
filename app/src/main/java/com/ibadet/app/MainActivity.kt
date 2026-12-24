@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                     surface = palette.surface,
                     onSurface = palette.onSurface
                 )) {
-                    Surface(Modifier.fillMaxSize(), color = palette.background) {
+                    Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = palette.background) {
                         IbadetApp(
                             applicationContext,
                             themeId,
@@ -345,6 +345,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             }
         )
         selectedSection == "Başlık Görünümleri" -> HeadingAppearanceScreen(context) { selectedSection = null }
+        selectedSection == "Kart Tasarımı" -> PrayerCardSettingsScreen(context) { selectedSection = null }
         selectedSection == "Ayarlarım" -> SettingsScreen(
             context = context,
             themeId = themeId,
@@ -423,7 +424,7 @@ private fun PrayerScheduleCard(
                         Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (themeId == PrayerCardThemes.DETAILED) 10.dp else 1.dp)) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Geçen\nsüre", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 9.sp, maxLines = 2)
                         Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
@@ -613,7 +614,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.clickable { onOpen("Ayarlarım") }.padding(horizontal = 4.dp, vertical = 8.dp)
+                        modifier = Modifier.clickable { onOpen("Kart Tasarımı") }.padding(horizontal = 4.dp, vertical = 8.dp)
                     )
                 }
 
