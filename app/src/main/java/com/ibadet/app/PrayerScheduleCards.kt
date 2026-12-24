@@ -140,15 +140,15 @@ fun PrayerScheduleCards(
 
                     Box(Modifier.weight(1f)) {
                         Card(
-                            modifier = Modifier.fillMaxWidth().height(164.dp)
+                            modifier = Modifier.fillMaxWidth().aspectRatio(0.82f)
                                 .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 5.dp),
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.Center
                             ) {
                                 if (isKabirNur) {
                                     Text("🛏️", fontSize = 17.sp, textAlign = TextAlign.Center)
@@ -158,7 +158,7 @@ fun PrayerScheduleCards(
                                 }
                                 Text(
                                     prayerCardTitle(context, item.name),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp, max = 42.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 0.dp, max = 36.dp),
                                     color = accent,
                                     fontSize = 8.sp,
                                     lineHeight = 9.sp,
@@ -167,7 +167,7 @@ fun PrayerScheduleCards(
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.height(2.dp))
+                                Spacer(Modifier.height(1.dp))
                                 if (isKabirNur) {
                                     Text("UYUYUNCA", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
