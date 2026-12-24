@@ -56,7 +56,7 @@ class PrayerTimeEngineTest {
         assertEquals(60L * 60_000L, kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "GÜNEŞ KERAHATİ" }.startMillis!!)
         assertEquals(60L * 60_000L, kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "ÖĞLEN ÖNCESİ KERAHATİ" }.startMillis!!)
         assertEquals(60L * 60_000L, kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.endMillis!! - kerahat.first { it.name == "AKŞAM ÖNCESİ KERAHATİ" }.startMillis!!)
-        assertEquals("UYUMADAN ÖNCE", entries.first { it.name == "KABİR NUR" }.timeText)
+        assertEquals("UYUYUNCA", entries.first { it.name == "KABİR NUR" }.timeText)
         assertTrue(entries.none { it.name == "GÜNEŞ" })
         assertEquals(PrayerTimeEngine.formatClock(state.sunriseMillis + 60L * 60_000L), entries.first { it.name == "İŞRAK" }.timeText)
         assertEquals(
@@ -68,6 +68,52 @@ class PrayerTimeEngineTest {
             entries.first { it.name == "VİTİR" }.timeText
         )
         assertEquals(PrayerTimeEngine.formatClock(state.maghribMillis), entries.first { it.name == "İFTAR" }.timeText)
+    }
+
+    @Test
+    fun prayerCardThemesExposeTheSameFifteenCardsInTheAgreedFiveByThreeOrder() {
+        val expected = listOf(
+            "SEHER", "İMSAK", "SABAH", "GÜNEŞ KERAHATİ", "İŞRAK",
+            "ÖĞLEN ÖNCESİ KERAHATİ", "ÖĞLEN", "İKİNDİ",
+            "AKŞAM ÖNCESİ KERAHATİ", "AKŞAM", "EVVABİN",
+            "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD"
+        )
+        assertEquals(expected, PrayerCardThemes.displayOrder)
+        assertEquals(15, PrayerCardThemes.displayOrder.size)
+        assertEquals("SEHER VAKTİ", PrayerCardThemes.titleFor("SEHER"))
+        assertEquals("EVVABİN NAMAZI VAKTİ", PrayerCardThemes.titleFor("EVVABİN"))
+        assertEquals("UYUYUNCA", PrayerTimeEngine.dailyDisplayItems(
+            PrayerTimeEngine.calculate(41.0082, 28.9784, ZoneId.of("Europe/Istanbul"), 1_780_000_000_000L),
+            1_780_000_000_000L
+        ).first { it.name == "KABİR NUR" }.timeText)
+    }
+
+    @Test
+    fun prayerCardThemeDurationFormatsMatchBothReferenceDesigns() {
+        assertEquals("01:01", PrayerCardThemes.formatDuration(3_661_000L, PrayerCardThemes.SOFT))
+        assertEquals("01:01:01", PrayerCardThemes.formatDuration(3_661_000L, PrayerCardThemes.DETAILED))
+        assertEquals("00:00", PrayerCardThemes.formatDuration(-1L, PrayerCardThemes.SOFT))
+        assertEquals(2, PrayerCardThemes.options.size)
+    }
+
+    @Test
+    fun allFifteenPrayerCardsHaveCorrectLiveTimeIntervals() {
+        val zone = ZoneId.of("Europe/Istanbul")
+        val now = ZonedDateTime.of(2026, 12, 22, 12, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val state = PrayerTimeEngine.calculate(41.0082, 28.9784, zone, now)
+        val items = PrayerTimeEngine.dailyDisplayItems(state, now).associateBy { it.name }
+
+        PrayerCardThemes.displayOrder.filter { it != "KABİR NUR" }.forEach { name ->
+            val item = items[name] ?: error("Missing card item $name")
+            assertTrue("$name must have a start time", item.startMillis != null)
+            assertTrue("$name must have an end time", item.endMillis != null)
+            assertTrue("$name interval must be non-negative", item.endMillis!! >= item.startMillis!!)
+        }
+        assertEquals(state.fajrMillis, items.getValue("İMSAK").startMillis)
+        assertEquals(state.sunriseMillis, items.getValue("İMSAK").endMillis)
+        assertEquals(state.dhuhrMillis, items.getValue("ÖĞLEN").startMillis)
+        assertEquals(state.maghribMillis, items.getValue("AKŞAM").startMillis)
+        assertEquals(state.ishaMillis, items.getValue("YATSI").startMillis)
     }
 
     @Test
