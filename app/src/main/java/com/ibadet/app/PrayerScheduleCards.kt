@@ -146,7 +146,7 @@ fun PrayerScheduleCards(
                         Card(
                             modifier = Modifier.fillMaxWidth().height(122.dp)
                                 .clickable { menuExpanded = true }
-                                .testTag("prayer-time-card-${item.name}"),
+                                .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
                         ) {
