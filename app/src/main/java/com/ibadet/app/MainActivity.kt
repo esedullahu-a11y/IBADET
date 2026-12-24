@@ -14,6 +14,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
+import android.os.Handler
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -464,48 +465,77 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         }
         try {
             val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            val provider = when {
-                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-                manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-                else -> null
+            val providers = listOf(
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.PASSIVE_PROVIDER
+            ).filter { provider ->
+                runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
             }
-            if (provider == null) {
+            if (providers.isEmpty()) {
                 locationStatus = "Telefonun konum hizmetini aç."
                 return
             }
-            locationStatus = "Konum alınıyor…"
+
+            fun saveLocation(result: Location) {
+                location = result
+                context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
+                    .putFloat("lat", result.latitude.toFloat())
+                    .putFloat("lon", result.longitude.toFloat())
+                    .apply()
+                PrayerWidgetProvider.refreshAll(context)
+                PrayerAlarmScheduler.schedule(context)
+                locationStatus = "Konum hazır"
+            }
+
+            // Use a recent cached fix immediately while requesting a fresh one.
+            val cached = providers.mapNotNull { provider ->
+                runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+            }.filter { System.currentTimeMillis() - it.time <= 2L * 60L * 60L * 1000L }
+                .maxByOrNull { it.time }
+            if (cached != null) {
+                saveLocation(cached)
+                locationStatus = "Kayıtlı konum kullanılıyor; güncelleniyor…"
+            } else {
+                locationStatus = "Konum alınıyor…"
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                manager.getCurrentLocation(provider, null, context.mainExecutor) { result ->
-                    if (result != null) {
-                        location = result
-                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
-                        PrayerWidgetProvider.refreshAll(context)
-                        PrayerAlarmScheduler.schedule(context)
-                        locationStatus = "Konum hazır"
-                    } else {
-                        locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
+                var pending = providers.size
+                providers.forEach { provider ->
+                    manager.getCurrentLocation(provider, null, context.mainExecutor) { result ->
+                        if (result != null) {
+                            saveLocation(result)
+                        } else {
+                            pending -= 1
+                            if (pending == 0 && location == null) {
+                                locationStatus = "Konum alınamadı. GPS ve ağ konumu kontrol ediliyor; tekrar dene."
+                            }
+                        }
                     }
                 }
             } else {
-                @Suppress("DEPRECATION")
-                manager.requestSingleUpdate(provider, object : LocationListener {
+                val listener = object : LocationListener {
                     override fun onLocationChanged(result: Location) {
-                        location = result
-                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
-                            .putFloat("lat", result.latitude.toFloat())
-                            .putFloat("lon", result.longitude.toFloat())
-                            .apply()
-                        PrayerWidgetProvider.refreshAll(context)
-                        PrayerAlarmScheduler.schedule(context)
-                        locationStatus = "Konum hazır"
+                        saveLocation(result)
+                        runCatching { manager.removeUpdates(this) }
                     }
                     @Deprecated("Deprecated by Android")
                     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
                     override fun onProviderEnabled(provider: String) {}
                     override fun onProviderDisabled(provider: String) {}
-                }, Looper.getMainLooper())
+                }
+                providers.forEach { provider ->
+                    runCatching {
+                        manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+                    }
+                }
+                Handler(Looper.getMainLooper()).postDelayed({
+                    runCatching { manager.removeUpdates(listener) }
+                    if (location == null) locationStatus = "Konum alınamadı. GPS ve ağ konumunu kontrol edip tekrar dene."
+                }, 20_000L)
             }
-        } catch (_: SecurityException) {
+        }        } catch (_: SecurityException) {
             locationStatus = "Konum izni gerekli."
         } catch (_: Exception) {
             locationStatus = "Konum alınamadı. Konum hizmetini kontrol et."
