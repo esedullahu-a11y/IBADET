@@ -583,8 +583,11 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        schedule.chunked(2).forEach { rowItems ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        schedule.chunked(2).forEachIndexed { rowIndex, rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
                                 rowItems.forEach { item ->
                                     val cardPalette = when (prayerCardColor) {
                                         "turquoise_white" -> Color(0xFF078C91) to Color(0xFFF4FFFF)
@@ -593,8 +596,11 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                         else -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.surface
                                     }
                                     val accent = if (item.isKerahat) Color(0xFFD32F2F) else cardPalette.first
+                                    val timeParts = item.timeText.split("–").map { it.trim() }
+                                    val startTime = timeParts.firstOrNull().orEmpty().ifBlank { "—" }
+                                    val endTime = timeParts.getOrNull(1).orEmpty().ifBlank { "—" }
                                     Card(
-                                        modifier = Modifier.weight(1f).height(112.dp),
+                                        modifier = Modifier.weight(1f).height(154.dp),
                                         colors = CardDefaults.cardColors(
                                             containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else cardPalette.second
                                         ),
@@ -640,27 +646,68 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                                 lineTo(0f, size.height * 0.5f)
                                                 close()
                                             }
-                                            "seccade" -> androidx.compose.foundation.shape.GenericShape { size, _ ->
-                                                moveTo(0f, size.height)
-                                                lineTo(0f, size.height * 0.24f)
-                                                quadraticTo(0f, size.height * 0.16f, size.width * 0.18f, size.height * 0.12f)
-                                                lineTo(size.width * 0.5f, 0f)
-                                                lineTo(size.width * 0.82f, size.height * 0.12f)
-                                                quadraticTo(size.width, size.height * 0.16f, size.width, size.height * 0.24f)
-                                                lineTo(size.width, size.height)
-                                                close()
-                                            }
                                             else -> RoundedCornerShape(11.dp)
                                         }
                                     ) {
                                         Column(
-                                            Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 8.dp),
+                                            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 7.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Text(PrayerScheduleOrder.displayName(context, item.name), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            Text(item.timeText, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 17.sp, maxLines = 1)
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().height(34.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    PrayerScheduleOrder.displayName(context, item.name),
+                                                    color = accent,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    lineHeight = 12.sp,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
+                                                    Text("BAŞLANGIÇ", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                                    Text("SAATİ", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                                    Text(startTime, color = accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                }
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
+                                                    Text("BİTİŞ", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                                    Text("SAATİ", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                                    Text(endTime, color = accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                                }
+                                            }
+                                            Spacer(Modifier.weight(1f))
                                             if (item.detailText.isNotBlank()) {
-                                                Text(item.detailText, color = accent, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text(
+                                                    item.detailText.lineSequence().firstOrNull().orEmpty(),
+                                                    color = accent,
+                                                    fontSize = 8.sp,
+                                                    lineHeight = 10.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text("GEÇEN", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                                Text("KALAN", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
