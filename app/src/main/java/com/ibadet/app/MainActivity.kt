@@ -394,15 +394,15 @@ private fun PrayerScheduleCard(
     val remaining = if (end != null) (end - nowMillis).coerceAtLeast(0L) else 0L
     val titleSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 9.sp
     Card(
-        modifier = modifier.height(if (preview) 145.dp else 150.dp),
+        modifier = modifier.height(112.dp),
         shape = RoundedCornerShape(if (themeId == PrayerCardThemes.SOFT) 17.dp else 15.dp),
         colors = CardDefaults.cardColors(containerColor = background),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 5.dp),
+            Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
         ) {
             if (item.name == "KABİR NUR") {
                 Text("🕌", fontSize = 22.sp, lineHeight = 24.sp)
@@ -415,13 +415,13 @@ private fun PrayerScheduleCard(
                     Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                                Text("BAŞLANGIÇ", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
+                                Text("BAŞLANGIÇ", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                                 Text("SAATİ", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             }
-                            Text(startText, color = ink, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            Text(startText, color = ink, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -437,7 +437,7 @@ private fun PrayerScheduleCard(
                                 Text("GEÇEN", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                                 Text("SÜRE", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             }
-                            Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -687,8 +687,8 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("home-sections-list"),
-        contentPadding = PaddingValues(start = 6.dp, top = 18.dp, end = 6.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = 5.dp, top = 10.dp, end = 5.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
 
         item {
