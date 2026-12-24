@@ -373,7 +373,6 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
 }
 
 @Composable
-@Composable
 private fun PrayerScheduleCard(
     item: PrayerDisplayItem,
     themeId: String,
