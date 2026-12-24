@@ -66,9 +66,10 @@ jobs:
             adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
             test ! -f /tmp/ibadet-connected-tests-failed
 
-      - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Testleri geçen derlemenin APK dosyasını sakla
         uses: actions/upload-artifact@v4
         with:
           name: ibadet-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
