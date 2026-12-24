@@ -599,13 +599,47 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                             containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else cardPalette.second
                                         ),
                                         shape = when (prayerCardShape) {
-                                            "square" -> RoundedCornerShape(4.dp)
-                                            "round" -> RoundedCornerShape(24.dp)
-                                            "oval" -> RoundedCornerShape(50)
-                                            "soft" -> RoundedCornerShape(16.dp)
+                                            "square" -> RoundedCornerShape(0.dp)
+                                            "micro" -> RoundedCornerShape(5.dp)
+                                            "soft" -> RoundedCornerShape(10.dp)
+                                            "classic" -> RoundedCornerShape(14.dp)
+                                            "round" -> RoundedCornerShape(22.dp)
+                                            "extra_round" -> RoundedCornerShape(30.dp)
                                             "capsule" -> RoundedCornerShape(100)
+                                            "oval" -> RoundedCornerShape(50)
                                             "cut" -> androidx.compose.foundation.shape.CutCornerShape(14.dp)
+                                            "soft_cut" -> androidx.compose.foundation.shape.CutCornerShape(7.dp)
+                                            "top_round" -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+                                            "bottom_round" -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                                            "top_flat" -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+                                            "bottom_flat" -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                                             "arch" -> RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                                            "seccade" -> androidx.compose.foundation.shape.GenericShape { size, _ ->
+                                                moveTo(0f, size.height)
+                                                lineTo(0f, size.height * 0.24f)
+                                                quadraticTo(0f, size.height * 0.16f, size.width * 0.18f, size.height * 0.12f)
+                                                lineTo(size.width * 0.5f, 0f)
+                                                lineTo(size.width * 0.82f, size.height * 0.12f)
+                                                quadraticTo(size.width, size.height * 0.16f, size.width, size.height * 0.24f)
+                                                lineTo(size.width, size.height)
+                                                close()
+                                            }
+                                            "slanted" -> androidx.compose.foundation.shape.GenericShape { size, _ ->
+                                                moveTo(size.width * 0.08f, 0f)
+                                                lineTo(size.width, 0f)
+                                                lineTo(size.width * 0.92f, size.height)
+                                                lineTo(0f, size.height)
+                                                close()
+                                            }
+                                            "hex" -> androidx.compose.foundation.shape.GenericShape { size, _ ->
+                                                moveTo(size.width * 0.12f, 0f)
+                                                lineTo(size.width * 0.88f, 0f)
+                                                lineTo(size.width, size.height * 0.5f)
+                                                lineTo(size.width * 0.88f, size.height)
+                                                lineTo(size.width * 0.12f, size.height)
+                                                lineTo(0f, size.height * 0.5f)
+                                                close()
+                                            }
                                             "seccade" -> androidx.compose.foundation.shape.GenericShape { size, _ ->
                                                 moveTo(0f, size.height)
                                                 lineTo(0f, size.height * 0.24f)
@@ -701,14 +735,23 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     Text("KART ŞEKLİ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     listOf(
                         "classic" to "KLASİK",
-                        "square" to "KARE",
-                        "round" to "YUVARLAK",
+                        "square" to "DİKDÖRTGEN / KARE",
+                        "micro" to "ÇOK HAFİF YUVARLATILMIŞ",
                         "soft" to "YUMUŞAK KÖŞELİ",
+                        "round" to "YUVARLAK KÖŞELİ",
+                        "extra_round" to "GENİŞ YUVARLATILMIŞ",
                         "capsule" to "KAPSÜL",
+                        "oval" to "OVAL",
                         "cut" to "KESİK KÖŞELİ",
+                        "soft_cut" to "HAFİF KESİK KÖŞELİ",
+                        "top_round" to "ÜSTÜ YUVARLAK",
+                        "bottom_round" to "ALTI YUVARLAK",
+                        "top_flat" to "ÜSTÜ DÜZ",
+                        "bottom_flat" to "ALTI DÜZ",
                         "arch" to "KEMERLİ",
                         "seccade" to "SECCADE FORMU",
-                        "oval" to "OVAL"
+                        "slanted" to "EĞİK KENARLI",
+                        "hex" to "ALTIGEN"
                     ).forEach { (key, label) ->
                         Row(Modifier.fillMaxWidth().clickable {
                             prayerCardShape = key
