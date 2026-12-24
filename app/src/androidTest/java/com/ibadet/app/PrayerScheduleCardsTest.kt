@@ -39,10 +39,10 @@ class PrayerScheduleCardsTest {
         composeRule.onAllNodesWithText("Şu anki zaman", substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText("00:00:00", substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText("Detay için dokun", substring = true).assertCountEquals(0)
-        composeRule.onAllNodesWithText("BAŞLANGIÇ SAATİ:", substring = true).assertCountEquals(14)
-        composeRule.onAllNodesWithText("BİTİŞ SAATİ:", substring = true).assertCountEquals(14)
-        composeRule.onAllNodesWithText("GEÇEN VAKİT:", substring = true).assertCountEquals(14)
-        composeRule.onAllNodesWithText("KALAN VAKİT:", substring = true).assertCountEquals(14)
+        composeRule.onAllNodesWithText("Başlangıç saati", substring = true).assertCountEquals(14)
+        composeRule.onAllNodesWithText("Bitiş saati", substring = true).assertCountEquals(14)
+        composeRule.onAllNodesWithText("Geçen süre", substring = true).assertCountEquals(14)
+        composeRule.onAllNodesWithText("Kalan süre", substring = true).assertCountEquals(14)
         composeRule.onAllNodesWithText("KERAHAT VE GÜNEŞ VAKTİ").assertCountEquals(1)
     }
 }
