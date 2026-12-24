@@ -392,7 +392,18 @@ private fun PrayerScheduleCard(
     val endText = if (preview) timeParts.getOrNull(1) ?: "—" else end?.let { PrayerTimeEngine.formatClock(it) } ?: "—"
     val elapsed = if (start != null) (nowMillis - start).coerceAtLeast(0L) else 0L
     val remaining = if (end != null) (end - nowMillis).coerceAtLeast(0L) else 0L
-    val titleSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 9.sp
+    // Five-column cards are narrow; scale only the heading so long Turkish
+    // prayer names wrap inside the card instead of being clipped or overflowing.
+    val baseTitleSize = if (themeId == PrayerCardThemes.SOFT) 10f else 9f
+    val titleFontSize = when {
+        title.length > 34 -> 5.5f
+        title.length > 27 -> 6f
+        title.length > 20 -> 6.8f
+        title.length > 14 -> 7.5f
+        else -> baseTitleSize
+    }
+    val titleSize = titleFontSize.sp
+    val titleLineHeight = (titleFontSize * 1.15f).sp
     Card(
         modifier = modifier.height(112.dp),
         shape = RoundedCornerShape(if (themeId == PrayerCardThemes.SOFT) 17.dp else 15.dp),
@@ -406,11 +417,11 @@ private fun PrayerScheduleCard(
         ) {
             if (item.name == "KABİR NUR") {
                 Text("🕌", fontSize = 22.sp, lineHeight = 24.sp)
-                Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3)
+                Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = titleLineHeight, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 4, softWrap = true)
                 Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
             } else {
                 if (item.name == "TEHECCÜD") Text("🌙", fontSize = 20.sp, lineHeight = 22.sp)
-                Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, minLines = 2)
+                Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = titleLineHeight, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 4, minLines = 2, softWrap = true)
                 Column(
                     Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
