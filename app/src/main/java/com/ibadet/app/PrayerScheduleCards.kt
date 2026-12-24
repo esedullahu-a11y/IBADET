@@ -121,7 +121,6 @@ fun PrayerScheduleCards(
         else -> RoundedCornerShape(15.dp)
     }
     val zone = ZoneId.systemDefault()
-    val currentClock = DateTimeFormatter.ofPattern("HH:mm:ss", Locale("tr", "TR")).format(Instant.ofEpochMilli(nowMillis).atZone(zone))
     val clock = DateTimeFormatter.ofPattern("HH:mm", Locale("tr", "TR"))
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,10 +145,10 @@ fun PrayerScheduleCards(
             MosqueSilhouette(Modifier.width(112.dp).height(62.dp))
         }
 
-        schedule.chunked(5).forEach { rowItems ->
+        schedule.chunked(3).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 rowItems.forEach { item ->
                     val bounds = prayerCardBounds(item.name, state)
@@ -159,23 +158,22 @@ fun PrayerScheduleCards(
                     val surface = if (item.isKerahat) kerahatSurface else regularSurface
                     val elapsed = start?.let { (nowMillis - it).coerceAtLeast(0L) } ?: 0L
                     val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
-                    val isCurrent = start != null && end != null && nowMillis in start until end
                     Card(
-                        modifier = Modifier.weight(1f).height(158.dp).testTag("prayer-time-card"),
+                        modifier = Modifier.weight(1f).height(146.dp).testTag("prayer-time-card"),
                         shape = cardShape,
                         colors = CardDefaults.cardColors(containerColor = surface)
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
                                 prayerCardTitle(context, item.name),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp, max = 42.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp, max = 44.dp),
                                 color = accent,
-                                fontSize = 8.sp,
-                                lineHeight = 9.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 3,
@@ -197,8 +195,8 @@ fun PrayerScheduleCards(
                                         ?: item.timeText,
                                     modifier = Modifier.fillMaxWidth(),
                                     color = Color(0xFF183A35),
-                                    fontSize = 7.5.sp,
-                                    lineHeight = 8.5.sp,
+                                    fontSize = 9.sp,
+                                    lineHeight = 10.sp,
                                     fontWeight = FontWeight.Medium,
                                     textAlign = TextAlign.Center,
                                     maxLines = 2
@@ -207,8 +205,8 @@ fun PrayerScheduleCards(
                                     Text(
                                         "Bitiş  " + Instant.ofEpochMilli(end).atZone(zone).format(clock),
                                         color = Color(0xFF183A35),
-                                        fontSize = 7.5.sp,
-                                        lineHeight = 8.sp,
+                                        fontSize = 9.sp,
+                                        lineHeight = 10.sp,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
                                     )
@@ -218,8 +216,8 @@ fun PrayerScheduleCards(
                                     "Geçen: " + shortPrayerDuration(elapsed),
                                     modifier = Modifier.fillMaxWidth(),
                                     color = accent,
-                                    fontSize = 7.sp,
-                                    lineHeight = 8.sp,
+                                    fontSize = 8.5.sp,
+                                    lineHeight = 9.5.sp,
                                     textAlign = TextAlign.Center,
                                     maxLines = 1
                                 )
@@ -241,42 +239,17 @@ fun PrayerScheduleCards(
                                     Text(
                                         phase,
                                         color = kerahatAccent,
-                                        fontSize = 6.5.sp,
-                                        lineHeight = 7.sp,
+                                        fontSize = 8.sp,
+                                        lineHeight = 9.sp,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
                                     )
                                 }
                             }
                             Spacer(Modifier.weight(1f))
-                            Column(
-                                modifier = Modifier.fillMaxWidth()
-                                    .background(accent, RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 2.dp, vertical = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(1.dp)
-                            ) {
-                                Text(
-                                    "Şu anki zaman",
-                                    color = Color.White,
-                                    fontSize = 6.5.sp,
-                                    lineHeight = 7.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    currentClock,
-                                    color = Color.White,
-                                    fontSize = 8.sp,
-                                    lineHeight = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
-                                )
-                            }
-                        }
                     }
                 }
-                repeat(5 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
