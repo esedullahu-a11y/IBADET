@@ -415,7 +415,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
 private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
     val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
-    var prayerCardShape by remember { mutableStateOf((prayerCardPrefs.getString("prayer_card_shape", "seccade") ?: "seccade").let { if (it == "arch") "seccade" else it }) }
+    var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "classic") ?: "classic") }
     var showPrayerCardSettings by remember { mutableStateOf(false) }
     var location by remember { mutableStateOf<Location?>(null) }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
@@ -587,8 +587,19 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                         shape = when (prayerCardShape) {
                                             "square" -> RoundedCornerShape(4.dp)
                                             "round" -> RoundedCornerShape(24.dp)
-                                            "classic" -> RoundedCornerShape(11.dp)
-                                            else -> RoundedCornerShape(topStart = 42.dp, topEnd = 42.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                                            "oval" -> RoundedCornerShape(50)
+                                            "arch" -> RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                                            "seccade" -> androidx.compose.foundation.shape.GenericShape { size, _ ->
+                                                moveTo(0f, size.height)
+                                                lineTo(0f, size.height * 0.24f)
+                                                quadraticTo(0f, size.height * 0.16f, size.width * 0.18f, size.height * 0.12f)
+                                                lineTo(size.width * 0.5f, 0f)
+                                                lineTo(size.width * 0.82f, size.height * 0.12f)
+                                                quadraticTo(size.width, size.height * 0.16f, size.width, size.height * 0.24f)
+                                                lineTo(size.width, size.height)
+                                                close()
+                                            }
+                                            else -> RoundedCornerShape(11.dp)
                                         }
                                     ) {
                                         Column(
@@ -669,10 +680,12 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("KART ŞEKLİ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     listOf(
-                        "classic" to "KLASİK KART (ÖNCEKİ GÖRÜNÜM)",
+                        "classic" to "KLASİK KART",
                         "square" to "KARE KART",
                         "round" to "YUVARLAK KART",
-                        "seccade" to "SECCADE ŞEKLİ"
+                        "arch" to "YUMUŞAK KEMERLİ KART",
+                        "seccade" to "SECCADE FORMU",
+                        "oval" to "OVAL KART"
                     ).forEach { (key, label) ->
                         Row(Modifier.fillMaxWidth().clickable {
                             prayerCardShape = key
