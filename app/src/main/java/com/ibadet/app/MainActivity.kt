@@ -384,7 +384,7 @@ private fun PrayerScheduleCard(
     val background = if (kerahat) Color(0xFFFFE4E9) else Color(0xFFD8F7EF)
     val accent = if (kerahat) Color(0xFFA21F32) else Color(0xFF07584F)
     val ink = Color(0xFF102E2A)
-    val title = PrayerCardThemes.titleFor(item.name)
+    val title = PrayerCardThemes.titleFor(item.name).uppercase()
     val timeParts = item.timeText.split(" – ")
     val start = item.startMillis
     val end = item.endMillis
@@ -393,9 +393,6 @@ private fun PrayerScheduleCard(
     val elapsed = if (start != null) (nowMillis - start).coerceAtLeast(0L) else 0L
     val remaining = if (end != null) (end - nowMillis).coerceAtLeast(0L) else 0L
     val titleSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 9.sp
-    val labelSize = 7.sp
-    val timeSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 9.sp
-    val durationSize = if (themeId == PrayerCardThemes.SOFT) 9.sp else 7.sp
     Card(
         modifier = modifier.height(if (preview) 145.dp else 150.dp),
         shape = RoundedCornerShape(if (themeId == PrayerCardThemes.SOFT) 17.dp else 15.dp),
@@ -416,35 +413,33 @@ private fun PrayerScheduleCard(
                 Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, minLines = 2)
                 Column(
                     Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("BAŞLANGIÇ VAKTİ", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
-                            Text(startText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            Text("BAŞLANGIÇ ZAMANI", color = ink, fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            Text(" $startText", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("BİTİŞ VAKTİ", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
-                            Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            Text("BİTİŞ ZAMANI", color = ink, fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            Text(" $endText", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                     }
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text("GEÇEN SÜRE", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
-                        Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                        Text("KALAN SÜRE", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
-                        Text(PrayerCardThemes.formatDuration(remaining, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            Text("GEÇEN SÜRE", color = ink, fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            Text(" ${PrayerCardThemes.formatDuration(elapsed, themeId)}", color = ink, fontSize = 5.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                        }
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            Text("KALAN ZAMAN", color = ink, fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            Text(" ${PrayerCardThemes.formatDuration(remaining, themeId)}", color = ink, fontSize = 5.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                        }
                     }
                 }
             }
         }
     }
 }
-
 @Composable
 private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
