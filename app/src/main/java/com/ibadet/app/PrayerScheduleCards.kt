@@ -140,7 +140,7 @@ fun PrayerScheduleCards(
 
                     Box(Modifier.weight(1f)) {
                         Card(
-                            modifier = Modifier.fillMaxWidth().aspectRatio(0.82f)
+                            modifier = Modifier.fillMaxWidth().aspectRatio(0.70f)
                                 .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
@@ -160,8 +160,8 @@ fun PrayerScheduleCards(
                                     prayerCardTitle(context, item.name),
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 0.dp, max = 36.dp),
                                     color = accent,
-                                    fontSize = 8.sp,
-                                    lineHeight = 9.sp,
+                                    fontSize = 9.sp,
+                                    lineHeight = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     maxLines = 4,
@@ -169,13 +169,17 @@ fun PrayerScheduleCards(
                                 )
                                 Spacer(Modifier.height(1.dp))
                                 if (isKabirNur) {
-                                    Text("UYUYUNCA", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                    Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
                                     val detailColor = Color(0xFF183A35)
-                                    Text("BAŞ: ${prayerClock(start)}", color = detailColor, fontSize = 6.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
-                                    Text("BİT: ${prayerClock(end)}", color = detailColor, fontSize = 6.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
-                                    Text("GEÇ: ${if (start == null) "—" else prayerDuration(elapsed)}", color = detailColor, fontSize = 5.sp, lineHeight = 7.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                                    Text("KAL: ${if (end == null) "—" else prayerDuration(remaining)}", color = detailColor, fontSize = 5.sp, lineHeight = 7.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Text("BAŞLANGIÇ SAATİ:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Text(prayerClock(start), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                                    Text("BİTİŞ SAATİ:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Text(prayerClock(end), color = detailColor, fontSize = 8.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                                    Text("GEÇEN VAKİT:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Text(if (start == null) "—" else prayerDuration(elapsed), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Text("KALAN VAKİT:", color = detailColor, fontSize = 5.5.sp, lineHeight = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Text(if (end == null) "—" else prayerDuration(remaining), color = detailColor, fontSize = 7.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
