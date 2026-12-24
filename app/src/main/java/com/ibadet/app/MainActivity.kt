@@ -417,6 +417,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
     var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "classic") ?: "classic") }
     var prayerCardColor by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_color", "classic") ?: "classic") }
+    var prayerDurationFormat by remember { mutableStateOf(prayerCardPrefs.getString("prayer_duration_format", "hhmmss") ?: "hhmmss") }
     var showPrayerCardSettings by remember { mutableStateOf(false) }
     var location by remember(context) {
         mutableStateOf(
@@ -581,7 +582,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 prayerState?.let { state ->
                     val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
                     val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
-                    PrayerScheduleCards(context, state, schedule, nowMillis, prayerCardShape, prayerCardColor)
+                    PrayerScheduleCards(context, state, schedule, nowMillis, prayerCardShape, prayerCardColor, prayerDurationFormat)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -698,6 +699,29 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                 Text("KERAHAT VAKTİ", color = Color(0xFFC62828), fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 Text("07:10", color = Color(0xFF183A35), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 Text("Kalan: 18 dk", color = Color(0xFFC62828), fontSize = 8.sp)
+                            }
+                        }
+                    }
+                    Divider()
+                    Text("SÜRE GÖSTERİMİ", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Geçen ve kalan sürelerin görünümünü seç.", color = Muted, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("hhmmss" to "00:00:00", "hhmm" to "00:00").forEach { (key, label) ->
+                            val selected = prayerDurationFormat == key
+                            Card(
+                                modifier = Modifier.weight(1f).height(54.dp).clickable {
+                                    prayerDurationFormat = key
+                                    prayerCardPrefs.edit().putString("prayer_duration_format", key).apply()
+                                    PrayerWidgetProvider.refreshAll(context)
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                                colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                            ) {
+                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(label, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                    Text(if (key == "hhmmss") "Saat:dakika:saniye" else "Saat:dakika", color = Muted, fontSize = 8.sp)
+                                }
                             }
                         }
                     }
