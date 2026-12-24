@@ -417,7 +417,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
     var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "classic") ?: "classic") }
     var prayerCardColor by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_color", "classic") ?: "classic") }
-    var prayerDurationFormat by remember { mutableStateOf(prayerCardPrefs.getString("prayer_duration_format", "hhmmss") ?: "hhmmss") }
+    var prayerDurationFormat by remember { mutableStateOf(prayerCardPrefs.getString("prayer_duration_format", "hhmmss").let { if (it == "hhmm") "hhmm" else "hhmmss" }) }
     var showPrayerCardSettings by remember { mutableStateOf(false) }
     var location by remember(context) {
         mutableStateOf(
@@ -644,7 +644,17 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         val colorOptions = listOf(
             "turquoise_white" to ("TURKUAZ + BEYAZ" to (Color(0xFF078C91) to Color(0xFFF4FFFF))),
             "white_green_blue" to ("BEYAZ + YEŞİL + MAVİ" to (Color(0xFF237C65) to Color(0xFFF2F8FF))),
-            "turquoise_green" to ("TURKUAZ + YEŞİL" to (Color(0xFF087F78) to Color(0xFFEAF8F3)))
+            "turquoise_green" to ("TURKUAZ + YEŞİL" to (Color(0xFF087F78) to Color(0xFFEAF8F3))),
+            "black_gold" to ("SİYAH + ALTIN" to (Color(0xFFFFC857) to Color(0xFF171717))),
+            "black_white" to ("SİYAH + BEYAZ" to (Color(0xFFF4F4F4) to Color(0xFF202124))),
+            "navy_gold" to ("LACİVERT + ALTIN" to (Color(0xFFFFD166) to Color(0xFF14243A))),
+            "white_gray" to ("BEYAZ + GRİ" to (Color(0xFF45515D) to Color(0xFFF1F3F5))),
+            "burgundy_cream" to ("BORDO + KREM" to (Color(0xFF7A263A) to Color(0xFFFFF1E3))),
+            "purple_white" to ("MOR + BEYAZ" to (Color(0xFF6546A5) to Color(0xFFF7F3FF))),
+            "forest_beige" to ("ORMAN YEŞİLİ + BEJ" to (Color(0xFF315C45) to Color(0xFFF2EBDD))),
+            "slate_cyan" to ("ARDUVAZ + TURKUAZ" to (Color(0xFF087E8B) to Color(0xFFE8F5F7))),
+            "charcoal_yellow" to ("ANTRASİT + SARI" to (Color(0xFFFFD600) to Color(0xFF30343B))),
+            "coral_cream" to ("KORAL + KREM" to (Color(0xFFB84A3A) to Color(0xFFFFF0E8)))
         )
         val previewShape: androidx.compose.ui.graphics.Shape = when (prayerCardShape) {
             "square" -> RoundedCornerShape(2.dp)
@@ -710,8 +720,8 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             val selected = prayerDurationFormat == key
                             Card(
                                 modifier = Modifier.weight(1f).height(54.dp).clickable {
-                                    prayerDurationFormat = key
-                                    prayerCardPrefs.edit().putString("prayer_duration_format", key).apply()
+                                    prayerCardPrefs.edit().putString("prayer_duration_format", key).commit()
+                                    prayerDurationFormat = prayerCardPrefs.getString("prayer_duration_format", key) ?: key
                                     PrayerWidgetProvider.refreshAll(context)
                                 },
                                 shape = RoundedCornerShape(10.dp),
