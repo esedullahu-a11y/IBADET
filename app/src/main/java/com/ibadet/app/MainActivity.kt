@@ -645,59 +645,128 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
             "white_green_blue" to ("BEYAZ + YEŞİL + MAVİ" to (Color(0xFF237C65) to Color(0xFFF2F8FF))),
             "turquoise_green" to ("TURKUAZ + YEŞİL" to (Color(0xFF087F78) to Color(0xFFEAF8F3)))
         )
+        val previewShape: androidx.compose.ui.graphics.Shape = when (prayerCardShape) {
+            "square" -> RoundedCornerShape(2.dp)
+            "micro" -> RoundedCornerShape(6.dp)
+            "soft" -> RoundedCornerShape(12.dp)
+            "round" -> RoundedCornerShape(18.dp)
+            "extra_round" -> RoundedCornerShape(26.dp)
+            "capsule" -> RoundedCornerShape(50)
+            "oval" -> androidx.compose.foundation.shape.CircleShape
+            "cut" -> androidx.compose.foundation.shape.CutCornerShape(12.dp)
+            "soft_cut" -> androidx.compose.foundation.shape.CutCornerShape(6.dp)
+            "top_round" -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+            "bottom_round" -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+            "arch" -> RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            "seccade" -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            else -> RoundedCornerShape(15.dp)
+        }
+        val previewPalette = colorOptions.firstOrNull { it.first == prayerCardColor }?.second?.second
+            ?: (Color(0xFF087F78) to Color(0xFFEAF8F3))
         AlertDialog(
             onDismissRequest = { showPrayerCardSettings = false },
-            title = { Text("VAKİT KARTI GÖRÜNÜMÜ", fontWeight = FontWeight.Bold) },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("VAKİT KARTI TASARIMI", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Seçimlerini örnek kartlarda anında gör.", color = Muted, fontSize = 11.sp)
+                }
+            },
             text = {
                 Column(
-                    modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("VAKİT KARTLARIN TASARIMI", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    shapeOptions.chunked(7).forEach { rowOptions ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            rowOptions.forEach { (key, label) ->
-                                Card(
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable {
-                                        prayerCardShape = key
-                                        prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
-                                    },
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = if (prayerCardShape == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                                    )
-                                ) {
-                                    Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-                                        Text(label, fontWeight = if (prayerCardShape == key) FontWeight.Bold else FontWeight.Medium, fontSize = 10.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                }
+                    Text("CANLI ÖN İZLEME", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Card(
+                            modifier = Modifier.weight(1f).height(92.dp),
+                            shape = previewShape,
+                            colors = CardDefaults.cardColors(containerColor = previewPalette.second)
+                        ) {
+                            Column(Modifier.fillMaxSize().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Text("İMSAK VAKTİ", color = previewPalette.first, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                Text("05:42", color = Color(0xFF183A35), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Şu anki zaman", color = previewPalette.first, fontSize = 8.sp)
                             }
-                            repeat(7 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                        Card(
+                            modifier = Modifier.weight(1f).height(92.dp),
+                            shape = previewShape,
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE9EA))
+                        ) {
+                            Column(Modifier.fillMaxSize().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Text("KERAHAT VAKTİ", color = Color(0xFFC62828), fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                Text("07:10", color = Color(0xFF183A35), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Kalan: 18 dk", color = Color(0xFFC62828), fontSize = 8.sp)
+                            }
                         }
                     }
                     Divider()
-                    Text("VAKİT KARTLARIN RENKLERİ", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    colorOptions.chunked(3).forEach { rowOptions ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("KART ŞEKLİ  •  ${shapeOptions.size} SEÇENEK", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    shapeOptions.chunked(5).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            rowOptions.forEach { (key, label) ->
+                                val selected = prayerCardShape == key
+                                Card(
+                                    modifier = Modifier.weight(1f).height(48.dp).clickable {
+                                        prayerCardShape = key
+                                        prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
+                                        PrayerWidgetProvider.refreshAll(context)
+                                    },
+                                    shape = RoundedCornerShape(9.dp),
+                                    border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    Column(Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                        Box(Modifier.fillMaxWidth(0.62f).height(11.dp).background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, when (key) {
+                                            "square" -> RoundedCornerShape(1.dp)
+                                            "micro" -> RoundedCornerShape(3.dp)
+                                            "soft" -> RoundedCornerShape(5.dp)
+                                            "round" -> RoundedCornerShape(8.dp)
+                                            "extra_round" -> RoundedCornerShape(10.dp)
+                                            "capsule" -> RoundedCornerShape(50)
+                                            "oval" -> androidx.compose.foundation.shape.CircleShape
+                                            "cut" -> androidx.compose.foundation.shape.CutCornerShape(5.dp)
+                                            "soft_cut" -> androidx.compose.foundation.shape.CutCornerShape(3.dp)
+                                            "top_round" -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 1.dp, bottomEnd = 1.dp)
+                                            "bottom_round" -> RoundedCornerShape(topStart = 1.dp, topEnd = 1.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                                            "arch" -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
+                                            "seccade" -> RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp, bottomStart = 9.dp, bottomEnd = 9.dp)
+                                            else -> RoundedCornerShape(6.dp)
+                                        }))
+                                        Text(label, fontSize = 7.sp, lineHeight = 8.sp, textAlign = TextAlign.Center, maxLines = 2, color = MaterialTheme.colorScheme.onSurface, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                    }
+                                }
+                            }
+                            repeat(5 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    Divider()
+                    Text("RENK PALETİ  •  ${colorOptions.size} SEÇENEK", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    colorOptions.chunked(5).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             rowOptions.forEach { (key, data) ->
                                 val (label, colors) = data
                                 val (accent, background) = colors
+                                val selected = prayerCardColor == key
                                 Card(
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable {
+                                    modifier = Modifier.weight(1f).height(58.dp).clickable {
                                         prayerCardColor = key
                                         prayerCardPrefs.edit().putString("prayer_card_color", key).apply()
                                         PrayerWidgetProvider.refreshAll(context)
                                     },
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = if (prayerCardColor == key) background else MaterialTheme.colorScheme.surfaceVariant
-                                    )
+                                    shape = RoundedCornerShape(9.dp),
+                                    border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, accent) else null,
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) background else MaterialTheme.colorScheme.surfaceVariant)
                                 ) {
-                                    Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Box(Modifier.fillMaxWidth(0.55f).height(5.dp).background(accent, RoundedCornerShape(50)))
-                                        Text(label, fontWeight = if (prayerCardColor == key) FontWeight.Bold else FontWeight.Medium, fontSize = 10.sp, textAlign = TextAlign.Center, color = if (prayerCardColor == key) accent else MaterialTheme.colorScheme.onSurface)
+                                    Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                        Box(Modifier.fillMaxWidth(0.7f).height(7.dp).background(accent, RoundedCornerShape(50)))
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(label, fontSize = 7.sp, lineHeight = 8.sp, textAlign = TextAlign.Center, maxLines = 3, color = if (selected) accent else MaterialTheme.colorScheme.onSurface, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                                     }
                                 }
                             }
-                            if (rowOptions.size == 1) Spacer(Modifier.weight(1f))
+                            repeat(5 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
