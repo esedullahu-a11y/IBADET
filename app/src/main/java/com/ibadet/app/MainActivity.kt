@@ -581,7 +581,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 prayerState?.let { state ->
                     val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
                     val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
-                    PrayerScheduleCards(context, state, schedule, nowMillis)
+                    PrayerScheduleCards(context, state, schedule, nowMillis, prayerCardShape, prayerCardColor)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
