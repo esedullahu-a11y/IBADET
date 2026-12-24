@@ -543,7 +543,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     }
                 }, 20_000L)
             }
-        }        } catch (_: SecurityException) {
+        } catch (_: SecurityException) {
             locationStatus = "Konum izni gerekli."
         } catch (_: Exception) {
             locationStatus = "Konum alınamadı. Konum hizmetini kontrol et."
