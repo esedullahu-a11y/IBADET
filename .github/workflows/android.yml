@@ -7,7 +7,7 @@ concurrency:
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "release/pre-apk-feature-completion" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -29,6 +29,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+
+      - name: Sayaç metinleri ve zikir sesli okuma kaynak denetimi
+        run: |
+          if grep -R -n -E 'Toplam[[:space:]]*(\+|−|-)' app/src/main; then
+            echo "Kaldırılması istenen Toplam + / Toplam − metni kaynaklarda bulundu."
+            exit 1
+          fi
+          grep -R -n 'Sesli okuma' app/src/main/java/com/ibadet/app/FeatureSectionScreen.kt
+          grep -R -n 'target_' app/src/main/java/com/ibadet/app/MainActivity.kt app/src/main/java/com/ibadet/app/FeatureSectionScreen.kt
 
       - name: Birim testlerini çalıştır ve APK derle
         run: gradle :app:testDebugUnitTest :app:assembleDebug
@@ -66,8 +75,8 @@ jobs:
             adb shell am instrument -w -e class com.ibadet.app.CounterHistoryDeviceLifecycleTest#verifyAfterDeviceReboot com.ibadet.app.test/androidx.test.runner.AndroidJUnitRunner
             test ! -f /tmp/ibadet-connected-tests-failed
 
-      - name: APK dosyasını sakla (yalnızca elle başlatılan derleme)
-        if: github.event_name == 'workflow_dispatch'
+      - name: APK dosyasını sakla (testleri geçen derlemeler)
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: ibadet-debug-apk

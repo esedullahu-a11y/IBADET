@@ -55,6 +55,35 @@ object PrayerTimeEngine {
     const val KERAHAT_DURATION_MINUTES = 60L
     private const val KERAHAT_DURATION_MILLIS = KERAHAT_DURATION_MINUTES * 60_000L
 
+    fun kerahatDetails(startMillis: Long, endMillis: Long, nowMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String {
+        val countdown = kerahatCountdown(startMillis, endMillis, nowMillis)
+        val currentTime = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
+            .format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale("tr", "TR")))
+        val status = when {
+            nowMillis < startMillis -> "BAŞLAMADI"
+            nowMillis < endMillis -> "DEVAM EDİYOR"
+            else -> "SONA ERDİ"
+        }
+        val countdownLabel = when {
+            nowMillis < startMillis -> "Başlamasına kalan zaman"
+            nowMillis < endMillis -> "Bitişine kalan zaman"
+            else -> "Tamamlandı"
+        }
+        val elapsed = when {
+            nowMillis < startMillis -> 0L
+            nowMillis >= endMillis -> (endMillis - startMillis).coerceAtLeast(0L)
+            else -> nowMillis - startMillis
+        }
+        return listOf(
+            "KERAHAT VAKTİ ZAMANI: " + status,
+            "KERAHAT VAKTİNE KALAN ZAMAN: " + countdownLabel + " " + formatDuration(countdown.remainingMillis),
+            "KERAHAT VAKTİ BAŞLANGICI: " + formatClock(startMillis, zoneId),
+            "KERAHAT VAKTİ BİTİŞİ: " + formatClock(endMillis, zoneId),
+            "ŞU ANKİ VAKİT: " + currentTime,
+            "GEÇEN ZAMAN: " + formatDuration(elapsed)
+        ).joinToString("\n")
+    }
+
     fun kerahatCountdown(startMillis: Long, endMillis: Long, nowMillis: Long): KerahatCountdown =
         when {
             nowMillis < startMillis -> KerahatCountdown(
@@ -166,40 +195,34 @@ object PrayerTimeEngine {
         val nightThirdStart = state.maghribMillis + ((state.tomorrowFajrMillis - state.maghribMillis) * 2L / 3L)
 
         fun kerahat(name: String, start: Long, end: Long): PrayerDisplayItem {
-            val countdown = kerahatCountdown(start, end, nowMillis)
-            val detail = if (countdown.isCounting) {
-                countdown.phaseText + ": " + formatDuration(countdown.remainingMillis)
-            } else {
-                countdown.phaseText
-            }
             return PrayerDisplayItem(
                 name = name,
                 timeText = formatClock(start) + " – " + formatClock(end),
-                detailText = detail,
+                detailText = kerahatDetails(start, end, nowMillis),
                 isKerahat = true,
                 startMillis = start,
                 endMillis = end
             )
         }
 
+        val sunriseDetail = kerahatDetails(sunriseKerahat.startMillis, sunriseKerahat.endMillis, nowMillis)
+
         return listOf(
+            PrayerDisplayItem("SEHER", formatClock(nightThirdStart) + " – " + formatClock(state.tomorrowFajrMillis), "Gecenin son üçte biri"),
             PrayerDisplayItem("İMSAK", formatClock(state.fajrMillis)),
             PrayerDisplayItem("SABAH", formatClock(state.fajrMillis)),
-            kerahat(sunriseKerahat.name, sunriseKerahat.startMillis, sunriseKerahat.endMillis),
+            PrayerDisplayItem("GÜNEŞ", formatClock(state.sunriseMillis), sunriseDetail, true, sunriseKerahat.startMillis, sunriseKerahat.endMillis),
             PrayerDisplayItem("İŞRAK", formatClock(ishraq), "Güneş kerahatinin bitiminden sonra"),
-            kerahat(noonKerahat.name, noonKerahat.startMillis, noonKerahat.endMillis),
+            kerahat("ÖĞLEN KERAHATİ", noonKerahat.startMillis, noonKerahat.endMillis),
             PrayerDisplayItem("ÖĞLEN", formatClock(state.dhuhrMillis)),
             PrayerDisplayItem("İKİNDİ", formatClock(state.asrMillis)),
-            kerahat(sunsetKerahat.name, sunsetKerahat.startMillis, sunsetKerahat.endMillis),
+            kerahat("AKŞAM KERAHATİ", sunsetKerahat.startMillis, sunsetKerahat.endMillis),
             PrayerDisplayItem("AKŞAM", formatClock(state.maghribMillis)),
             PrayerDisplayItem("EVVABİN", formatClock(evvabinStart) + " – " + formatClock(evvabinEnd), "Akşam namazından sonra, yatsı vaktine kadar"),
             PrayerDisplayItem("YATSI", formatClock(state.ishaMillis)),
             PrayerDisplayItem("VİTİR", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Yatsıdan imsak vaktine kadar"),
             PrayerDisplayItem("KABİR NUR", "UYUMADAN ÖNCE", "Uyumadan önce kılınır; sabit vakti yoktur."),
-            PrayerDisplayItem("TEHECCÜD", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Son üçte bir başlangıcı: " + formatClock(nightThirdStart)),
-            PrayerDisplayItem("SEHER", formatClock(nightThirdStart) + " – " + formatClock(state.tomorrowFajrMillis), "Gecenin son üçte biri"),
-            PrayerDisplayItem("SAHUR", "Bitiş: " + formatClock(state.fajrMillis), "İmsak vaktinde sona erer"),
-            PrayerDisplayItem("İFTAR", formatClock(state.maghribMillis))
+            PrayerDisplayItem("TEHECCÜD", formatClock(state.ishaMillis) + " – " + formatClock(state.tomorrowFajrMillis), "Son üçte bir başlangıcı: " + formatClock(nightThirdStart))
         )
     }
 

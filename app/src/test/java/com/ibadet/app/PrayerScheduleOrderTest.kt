@@ -1,34 +1,44 @@
 package com.ibadet.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PrayerScheduleOrderTest {
     @Test
-    fun defaultOrderContainsEveryDisplayedEntryIncludingKerahatWindows() {
-        assertEquals(17, PrayerScheduleOrder.defaultOrder.size)
-        assertEquals("İMSAK", PrayerScheduleOrder.defaultOrder.first())
+    fun defaultOrderMatchesTheUsersExactFifteenEntrySequence() {
         assertEquals(
-            listOf("GÜNEŞ KERAHATİ", "ÖĞLEN ÖNCESİ KERAHATİ", "AKŞAM ÖNCESİ KERAHATİ"),
-            PrayerScheduleOrder.defaultOrder.filter { it.contains("KERAHATİ") }
+            listOf(
+                "SEHER", "İMSAK", "SABAH", "GÜNEŞ", "İŞRAK",
+                "ÖĞLEN KERAHATİ", "ÖĞLEN", "İKİNDİ",
+                "AKŞAM KERAHATİ", "AKŞAM", "EVVABİN",
+                "YATSI", "VİTİR", "KABİR NUR", "TEHECCÜD"
+            ),
+            PrayerScheduleOrder.defaultOrder
         )
-        assertEquals(1, PrayerScheduleOrder.defaultOrder.count { it == "KABİR NUR" })
+        assertEquals(15, PrayerScheduleOrder.defaultOrder.distinct().size)
     }
 
     @Test
-    fun movingEntryChangesOrderWithoutLosingOrDuplicatingItems() {
-        val moved = PrayerScheduleOrder.move(PrayerScheduleOrder.defaultOrder, 3, -1)
-        assertEquals("İŞRAK", moved[2])
-        assertEquals(PrayerScheduleOrder.defaultOrder.size, moved.size)
-        assertEquals(PrayerScheduleOrder.defaultOrder.toSet(), moved.toSet())
-        assertEquals(moved, PrayerScheduleOrder.normalize(moved))
+    fun notificationOrderRetainsAllKerahatAlarmEventsAndSupportingNotifications() {
+        assertTrue(PrayerScheduleOrder.notificationOrder.contains("GÜNEŞ KERAHATİ"))
+        assertTrue(PrayerScheduleOrder.notificationOrder.contains("SAHUR"))
+        assertTrue(PrayerScheduleOrder.notificationOrder.contains("İFTAR"))
+        assertEquals(18, PrayerScheduleOrder.notificationOrder.size)
     }
 
     @Test
-    fun normalizeRestoresMissingItemsAndRemovesDuplicates() {
-        val normalized = PrayerScheduleOrder.normalize(listOf("İMSAK", "SABAH", "SABAH", "BOGUS"))
-        assertEquals(17, normalized.size)
-        assertEquals(17, normalized.toSet().size)
-        assertEquals("İMSAK", normalized.first())
+    fun normalizeRestoresTheExactRequiredOrderAndRemovesDuplicatesAndUnknownNames() {
+        val normalized = PrayerScheduleOrder.normalize(
+            listOf("TEHECCÜD", "SABAH", "SABAH", "BOGUS", "SEHER")
+        )
+        assertEquals(PrayerScheduleOrder.defaultOrder, normalized)
+        assertEquals(15, normalized.distinct().size)
+    }
+
+    @Test
+    fun legacySavedOrderIsMigratedToTheExactRequiredSequence() {
+        val legacy = listOf("TEHECCÜD", "SEHER", "GÜNEŞ", "İMSAK", "SABAH")
+        assertEquals(PrayerScheduleOrder.defaultOrder, PrayerScheduleOrder.normalize(legacy))
     }
 }

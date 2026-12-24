@@ -96,8 +96,11 @@ class WidgetSyncIntegrationTest {
     fun widgetSummaryReadsTheLatestAppOwnedCounterAndTrackingValues() {
         val zikirPrefs = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
         zikirPrefs.edit().putInt("dhikr_Allah", 42).commit()
-        assertEquals("42", AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah"))
-        assertEquals("42", AllahDhikrWidgetProvider.widgetSummaryFor(context, "Allah", "Allah"))
+        val zikirSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah")
+        assertTrue(zikirSummary.contains("Tamamlanan sayı: 42"))
+        assertTrue(zikirSummary.contains("Hedeflenen sayı: 0"))
+        assertTrue(zikirSummary.contains("Tamamlanmayan sayı: 0"))
+        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Allah", "Allah").contains("Tamamlanan sayı: 42"))
 
         val prayerPrefs = context.getSharedPreferences(
             "ibadet_feature_Farz Namazlarımın Tesbihatları",
@@ -105,21 +108,21 @@ class WidgetSyncIntegrationTest {
         )
         prayerPrefs.edit().putInt("counter_Sabah", 9).commit()
         assertEquals(
-            "Tamamlanan: 9",
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").substringBefore("\nOturum:")
+            true,
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Tamamlanan sayı: 9")
         )
 
         context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE).edit()
             .putStringSet("completed", setOf("Namazlarım:1", "Namazlarım:2", "Namazlarım • Sabah:1"))
             .commit()
-        assertEquals(
-            "Tamamlanan: 3",
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Genel").substringBefore("\nOturum:")
-        )
-        assertEquals(
-            "Tamamlanan: 1",
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah").substringBefore("\nOturum:")
-        )
+        val generalPrayerSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Genel")
+        assertTrue(generalPrayerSummary.startsWith("Tamamlanan sayı: 3"))
+        assertTrue(generalPrayerSummary.contains("Hedeflenen sayı:"))
+        assertTrue(generalPrayerSummary.contains("Tamamlanmayan sayı:"))
+        val morningPrayerSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah")
+        assertTrue(morningPrayerSummary.startsWith("Tamamlanan sayı: 1"))
+        assertTrue(morningPrayerSummary.contains("Hedeflenen sayı:"))
+        assertTrue(morningPrayerSummary.contains("Tamamlanmayan sayı:"))
 
         context.getSharedPreferences("ibadet_history", Context.MODE_PRIVATE).edit()
             .putStringSet("entries", setOf("1|İlk kayıt", "2|İkinci kayıt"))
@@ -164,7 +167,7 @@ class WidgetSyncIntegrationTest {
         assertEquals(20, zikirPrefs.getInt("dhikr_Allah", -1))
         assertTrue(applyApprovedWidgetCounterAction(context, zikirAction))
         assertEquals(21, zikirPrefs.getInt("dhikr_Allah", -1))
-        assertEquals("21", AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah").substringBefore("\nOturum:"))
+        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allah").contains("Tamamlanan sayı: 21"))
 
         val tesbihatWidgetId = 814
         widgetPrefs.edit()
@@ -183,8 +186,8 @@ class WidgetSyncIntegrationTest {
         assertTrue(applyApprovedWidgetCounterAction(context, tesbihatAction))
         assertEquals(7, tesbihatPrefs.getInt("counter_Sabah", -1))
         assertEquals(
-            "Tamamlanan: 7",
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").substringBefore("\nOturum:")
+            true,
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Tamamlanan sayı: 7")
         )
         assertEquals("ONAYLANDI", WidgetActionStore.action(context, zikirAction.id)?.decision)
         assertEquals("ONAYLANDI", WidgetActionStore.action(context, tesbihatAction.id)?.decision)

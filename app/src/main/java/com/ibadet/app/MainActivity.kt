@@ -14,9 +14,11 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
+import android.os.Handler
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -28,6 +30,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,11 +49,16 @@ import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
+import android.view.View
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -100,10 +109,6 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val previousPermission = hadLocationPermission
         hadLocationPermission = hasLocationPermission
-        if (!hasLocationPermission) {
-            getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
-                .edit().remove("lat").remove("lon").apply()
-        }
         PrayerAlarmScheduler.schedule(this)
         PrayerWidgetProvider.refreshAll(this)
         // Recreate the dashboard if Android settings changed location access
@@ -133,8 +138,21 @@ class MainActivity : ComponentActivity() {
             var textScale by remember { mutableFloatStateOf(preferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)) }
             var imageScale by remember { mutableFloatStateOf(preferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)) }
             val baseDensity = LocalDensity.current
-            val scaledDensity = Density(baseDensity.density * imageScale, baseDensity.fontScale * textScale)
+            val scaledDensity = Density(baseDensity.density * imageScale * 0.90f, baseDensity.fontScale * textScale)
             val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first()
+            SideEffect {
+                window.statusBarColor = palette.background.toArgb()
+                window.navigationBarColor = palette.background.toArgb()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isNavigationBarContrastEnforced = false
+                }
+                val useDarkSystemIcons = palette.background.luminance() > 0.5f
+                window.decorView.systemUiVisibility = if (useDarkSystemIcons) {
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                } else {
+                    0
+                }
+            }
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
                 MaterialTheme(colorScheme = lightColorScheme(
                     primary = palette.primary,
@@ -143,7 +161,12 @@ class MainActivity : ComponentActivity() {
                     surface = palette.surface,
                     onSurface = palette.onSurface
                 )) {
-                    Surface(Modifier.fillMaxSize(), color = palette.background) {
+                    Surface(
+                        Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing),
+                        color = palette.background
+                    ) {
                         IbadetApp(
                             applicationContext,
                             themeId,
@@ -179,6 +202,22 @@ class MainActivity : ComponentActivity() {
 private fun IbadetApp(context: Context, themeId: String, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, onThemeChange: (String) -> Unit, initialSection: String? = null, initialItem: String? = null) {
     var selectedSection by remember { mutableStateOf(initialSection ?: WidgetActionStore.pending(context).firstOrNull()?.section) }
     var page by remember { mutableIntStateOf(0) }
+    var lastHomeBackPress by remember { mutableLongStateOf(0L) }
+    val screenStateHolder = rememberSaveableStateHolder()
+
+    BackHandler {
+        if (selectedSection != null) {
+            selectedSection = null
+        } else {
+            val now = System.currentTimeMillis()
+            if (now - lastHomeBackPress <= 2_000L) {
+                (context as? android.app.Activity)?.finish()
+            } else {
+                lastHomeBackPress = now
+                Toast.makeText(context, "Çıkmak için geri tuşuna tekrar bas.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     val preferences = remember { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
     var completed by remember { mutableStateOf(preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()) }
     var pendingWidgetActions by remember { mutableStateOf(WidgetActionStore.pending(context)) }
@@ -287,6 +326,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         return true
     }
 
+    screenStateHolder.SaveableStateProvider(if (pendingWidgetActions.isNotEmpty()) "__widget_pending__" else selectedSection ?: "__home__") {
     if (pendingWidgetActions.isNotEmpty()) {
         WidgetApprovalScreen(
             pending = pendingWidgetActions,
@@ -360,7 +400,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             page = page,
             initialItem = initialItem,
             completedCount = completed.count { it.startsWith("${selectedSection!!}:") || (selectedSection == "Namazlarım" && it.startsWith("Namazlarım •")) },
-            pageCompletedCount = (page * 100 + 1..(if (selectedSection == "Hatimlerim") minOf(page * 100 + 100, 604) else page * 100 + 100)).count { isDone(selectedSection!!, it) },
+            pageCompletedCount = (page * 30 + 1..minOf(page * 30 + 30, 100)).count { isDone(selectedSection!!, it) },
             isDone = { section, number -> isDone(section, number) },
             onToggle = { section, number -> toggle(section, number) },
             onPageChange = { page = it },
@@ -368,11 +408,29 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         )
         else -> FeatureSectionScreen(context, selectedSection!!, onBack = { selectedSection = null })
     }
+    }
 }
 
 @Composable
 private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
-    var location by remember { mutableStateOf<Location?>(null) }
+    val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
+    val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
+    var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "classic") ?: "classic") }
+    var prayerCardColor by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_color", "turquoise_green") ?: "turquoise_green") }
+    var prayerDurationFormat by remember { mutableStateOf(prayerCardPrefs.getString("prayer_duration_format", "hhmmss").let { if (it == "hhmm") "hhmm" else "hhmmss" }) }
+    var showPrayerCardSettings by remember { mutableStateOf(false) }
+    var location by remember(context) {
+        mutableStateOf(
+            context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).let { saved ->
+                if (saved.contains("lat") && saved.contains("lon")) {
+                    Location("saved").apply {
+                        latitude = saved.getFloat("lat", 0f).toDouble()
+                        longitude = saved.getFloat("lon", 0f).toDouble()
+                    }
+                } else null
+            }
+        )
+    }
     var locationStatus by remember { mutableStateOf("Namaz vakitleri için konum izni gerekli.") }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -388,8 +446,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) {
-            clearStoredLocation()
-            locationStatus = "Konum izni verilmedi."
+            locationStatus = "Konum izni verilmedi. Kayıtlı konum kullanılıyor."
             return
         }
         try {
@@ -403,31 +460,49 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 locationStatus = "Telefonun konum hizmetini aç."
                 return
             }
-            locationStatus = "Konum alınıyor…"
+            val cachedLocation = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+                .mapNotNull { name -> runCatching { manager.getLastKnownLocation(name) }.getOrNull() }
+                .maxByOrNull { it.time }
+            var fallbackListener: LocationListener? = null
+            fun applyResolvedLocation(result: Location) {
+                location = result
+                context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
+                    .putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
+                fallbackListener?.let { listener -> runCatching { manager.removeUpdates(listener) } }
+                PrayerWidgetProvider.refreshAll(context)
+                PrayerAlarmScheduler.schedule(context)
+                locationStatus = "Konum hazır"
+            }
+            fallbackListener = object : LocationListener {
+                override fun onLocationChanged(result: Location) = applyResolvedLocation(result)
+                override fun onProviderEnabled(providerName: String) {}
+                override fun onProviderDisabled(providerName: String) {
+                    if (location == null) locationStatus = "Konum sağlayıcısı kapatıldı."
+                }
+                @Deprecated("Deprecated by Android")
+                override fun onStatusChanged(providerName: String?, status: Int, extras: Bundle?) {}
+            }
+            manager.requestLocationUpdates(provider, 0L, 0f, fallbackListener!!, Looper.getMainLooper())
+            if (cachedLocation != null) applyResolvedLocation(cachedLocation)
+            locationStatus = if (cachedLocation != null) "Kayıtlı konumla vakitler gösteriliyor; konum güncelleniyor…" else "Konum alınıyor…"
+            Handler(Looper.getMainLooper()).postDelayed({
+                fallbackListener?.let { listener -> runCatching { manager.removeUpdates(listener) } }
+                if (locationStatus.startsWith("Konum alınıyor")) {
+                    locationStatus = "Konum alınamadı. Konum iznini ve GPS'i kontrol edip yeniden dene."
+                } else if (locationStatus.contains("konum güncelleniyor")) {
+                    locationStatus = "Kayıtlı konumla vakitler gösteriliyor."
+                }
+            }, 15_000L)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 manager.getCurrentLocation(provider, null, context.mainExecutor) { result ->
-                    if (result != null) {
-                        location = result
-                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
-                        PrayerWidgetProvider.refreshAll(context)
-                        PrayerAlarmScheduler.schedule(context)
-                        locationStatus = "Konum hazır"
-                    } else {
-                        locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
-                    }
+                    if (result != null) applyResolvedLocation(result)
+                    else if (cachedLocation == null) locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
                 }
             } else {
                 @Suppress("DEPRECATION")
                 manager.requestSingleUpdate(provider, object : LocationListener {
                     override fun onLocationChanged(result: Location) {
-                        location = result
-                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
-                            .putFloat("lat", result.latitude.toFloat())
-                            .putFloat("lon", result.longitude.toFloat())
-                            .apply()
-                        PrayerWidgetProvider.refreshAll(context)
-                        PrayerAlarmScheduler.schedule(context)
-                        locationStatus = "Konum hazır"
+                        applyResolvedLocation(result)
                     }
                     @Deprecated("Deprecated by Android")
                     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
@@ -447,8 +522,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     ) { result ->
         if (result.values.any { it }) loadLocation()
         else {
-            clearStoredLocation()
-            locationStatus = "Konum izni verilmedi."
+            locationStatus = "Konum izni verilmedi. Kayıtlı konum varsa kullanılmaya devam edilecek."
         }
     }
 
@@ -491,44 +565,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(48.dp).background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape
-                    ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("ا", color = MaterialTheme.colorScheme.primary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("İBADET", color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text("İbadet yolculuğunda yanında", color = Muted, fontSize = 12.sp)
-                }
-                Text("☾", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp)
-            }
-        }
 
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("BUGÜNÜ HUZURLA DEĞERLENDİR", color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text(
-                        prayerState?.let { "Şu an " + it.currentName + " vakti" } ?: "Her güzel niyet bir başlangıçtır",
-                        color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "İbadetlerini takip et, hedeflerini düzenle ve kaldığın yerden devam et.",
-                        color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 18.sp
-                    )
-                }
-            }
-        }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -537,88 +574,15 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("Günlük vakit durumun", color = Muted, fontSize = 11.sp)
                     }
-                    val madhabLabel = if (
-                        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
-                            .getString("madhab", "HANAFI") == "SHAFI"
-                    ) "ŞÂFİÎ" else "HANEFÎ"
-                    Text(madhabLabel, color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
-                }
-
-                val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
-                val cards = listOf(
-                    Triple("ŞU ANKİ VAKİT • BAŞLANGIÇ SAATİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatClock(it.currentStartMillis) } ?: currentValue, "◷"),
-                    Triple("ŞU ANKİ VAKTİN GEÇEN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
-                    Triple("ŞU ANKİ VAKTİN KALAN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
-                    Triple("SONRAKİ VAKTİN ZAMANI", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
-                )
-                cards.chunked(2).forEach { rowCards ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowCards.forEach { (label, value, symbol) ->
-                            Card(
-                                modifier = Modifier.weight(1f).height(112.dp),
-                                shape = RoundedCornerShape(17.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                            ) {
-                                Column(
-                                    Modifier.fillMaxSize().padding(13.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(label, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.sp, lineHeight = 10.sp)
-                                    }
-                                    Text(
-                                        value,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontSize = if (value.length > 15) 13.sp else 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        lineHeight = 20.sp
-                                    )
-                                }
-                            }
-                        }
+                    TextButton(onClick = { showPrayerCardSettings = true }) {
+                        Text("KART TASARIMI", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 prayerState?.let { state ->
                     val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
                     val schedule = PrayerScheduleOrder.load(context).mapNotNull { scheduleByName[it] }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        schedule.chunked(3).forEach { rowItems ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                rowItems.forEach { item ->
-                                    val accent = if (item.isKerahat) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
-                                    Card(
-                                        modifier = Modifier.weight(1f).heightIn(min = 76.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = if (item.isKerahat) Color(0xFFFFEBEE) else MaterialTheme.colorScheme.surface
-                                        ),
-                                        shape = RoundedCornerShape(11.dp)
-                                    ) {
-                                        Column(
-                                            Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(item.name, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
-                                            Text(item.timeText, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
-                                            if (item.detailText.isNotBlank()) {
-                                                Text(item.detailText, color = accent, fontSize = 7.sp, lineHeight = 9.sp)
-                                            }
-                                        }
-                                    }
-                                }
-                                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                        Text(
-                            "Uygulamada üç kerahat aralığının her biri 60 dakika olarak gösterilir; bildirim saatleri bu aralıkların başlangıçlarına göre hesaplanır. Kırmızı kartlarda kalan süre saniye saniye güncellenir. Kabir Nur için sabit saat gösterilmez.",
-                            color = Muted, fontSize = 9.sp, lineHeight = 13.sp
-                        )
-                    }
+                    PrayerScheduleCards(context, state, schedule, nowMillis, prayerCardShape, prayerCardColor, prayerDurationFormat)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -648,20 +612,20 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         }
         items(trackingSections.size) { index ->
             val section = trackingSections[index]
-            SectionCard(section.first, section.second) { onOpen(section.first) }
+            ConfigurableSectionCard(context, section.first, if (section.first == "Namazlarım") "NAMAZLARIM" else section.first, section.second) { onOpen(section.first) }
         }
-        item { SectionCard("KUR'AN'I KERİM", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
-        item { SectionCard("Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
-        item { SectionCard("Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
-        item { SectionCard("Canlı Yayın", "Mekke ve Medine canlı yayınları") { onOpen("Canlı Yayın") } }
-        item { SectionCard("Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
-        item { SectionCard("Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
-        item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
-        item { SectionCard("Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
-        item { SectionCard("Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
-        item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
-        item { SectionCard("Başlık Görünümleri", "Bölüm simgelerini görsel veya yazı olarak kişiselleştir") { onOpen("Başlık Görünümleri") } }
-        item { SectionCard("Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
+        item { ConfigurableSectionCard(context, "Kur’an-ı Kerim", "KUR'AN'I KERİM", "Sureler, ayetler ve kaldığın yer") { onOpen("Kur’an-ı Kerim") } }
+        item { ConfigurableSectionCard(context, "Peygamberlerimiz", "Peygamberlerimiz", "Kur’an’da adı geçen peygamberler") { onOpen("Peygamberlerimiz") } }
+        item { ConfigurableSectionCard(context, "Allah", "Allah", "Allah’ın güzel isimleri ve zikir sayaçları") { onOpen("Allah") } }
+        item { ConfigurableSectionCard(context, "Canlı Yayın", "Canlı Yayın", "Mekke ve Medine canlı yayınları") { onOpen("Canlı Yayın") } }
+        item { ConfigurableSectionCard(context, "Notlarım", "Notlarım", "Kişisel notlarını düzenle") { onOpen("Notlarım") } }
+        item { ConfigurableSectionCard(context, "Geçmişlerim", "Geçmişlerim", "İşlem ve takip geçmişin") { onOpen("Geçmişlerim") } }
+        item { ConfigurableSectionCard(context, "Ramazanlarım", "Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
+        item { ConfigurableSectionCard(context, "Farz Namazlarımın Tesbihatları", "Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
+        item { ConfigurableSectionCard(context, "Takvimim", "Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
+        item { ConfigurableSectionCard(context, "Ayarlarım", "Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
+        item { ConfigurableSectionCard(context, "Başlık Görünümleri", "Başlık Görünümleri", "Bölüm simgelerini görsel veya yazı olarak kişiselleştir") { onOpen("Başlık Görünümleri") } }
+        item { ConfigurableSectionCard(context, "Widget İşlem Geçmişi", "Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
         item {
             Text(
                 "Vakitler konumuna göre hesaplanır. Konum izni verilmeden gerçek vakit gösterilmez.",
@@ -669,11 +633,206 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
             )
         }
     }
+    if (showPrayerCardSettings) {
+        val shapeOptions = listOf(
+            "classic" to "KLASİK", "square" to "KARE", "micro" to "İNCE KÖŞE",
+            "soft" to "YUMUŞAK", "round" to "YUVARLAK", "extra_round" to "GENİŞ YUVARLAK",
+            "capsule" to "KAPSÜL", "oval" to "OVAL", "cut" to "KESİK KÖŞE",
+            "soft_cut" to "HAFİF KESİK", "top_round" to "ÜST YUVARLAK", "bottom_round" to "ALT YUVARLAK",
+            "arch" to "KEMERLİ", "seccade" to "SECCADE"
+        )
+        val colorOptions = listOf(
+            "turquoise_white" to ("TURKUAZ + BEYAZ" to (Color(0xFF078C91) to Color(0xFFF4FFFF))),
+            "white_green_blue" to ("BEYAZ + YEŞİL + MAVİ" to (Color(0xFF237C65) to Color(0xFFF2F8FF))),
+            "turquoise_green" to ("TURKUAZ + YEŞİL" to (Color(0xFF087F78) to Color(0xFFEAF8F3))),
+            "black_gold" to ("SİYAH + ALTIN" to (Color(0xFFFFC857) to Color(0xFF171717))),
+            "black_white" to ("SİYAH + BEYAZ" to (Color(0xFFF4F4F4) to Color(0xFF202124))),
+            "navy_gold" to ("LACİVERT + ALTIN" to (Color(0xFFFFD166) to Color(0xFF14243A))),
+            "white_gray" to ("BEYAZ + GRİ" to (Color(0xFF45515D) to Color(0xFFF1F3F5))),
+            "burgundy_cream" to ("BORDO + KREM" to (Color(0xFF7A263A) to Color(0xFFFFF1E3))),
+            "purple_white" to ("MOR + BEYAZ" to (Color(0xFF6546A5) to Color(0xFFF7F3FF))),
+            "forest_beige" to ("ORMAN YEŞİLİ + BEJ" to (Color(0xFF315C45) to Color(0xFFF2EBDD))),
+            "slate_cyan" to ("ARDUVAZ + TURKUAZ" to (Color(0xFF087E8B) to Color(0xFFE8F5F7))),
+            "charcoal_yellow" to ("ANTRASİT + SARI" to (Color(0xFFFFD600) to Color(0xFF30343B))),
+            "coral_cream" to ("KORAL + KREM" to (Color(0xFFB84A3A) to Color(0xFFFFF0E8)))
+        )
+        val previewShape: androidx.compose.ui.graphics.Shape = when (prayerCardShape) {
+            "square" -> RoundedCornerShape(2.dp)
+            "micro" -> RoundedCornerShape(6.dp)
+            "soft" -> RoundedCornerShape(12.dp)
+            "round" -> RoundedCornerShape(18.dp)
+            "extra_round" -> RoundedCornerShape(26.dp)
+            "capsule" -> RoundedCornerShape(50)
+            "oval" -> androidx.compose.foundation.shape.CircleShape
+            "cut" -> androidx.compose.foundation.shape.CutCornerShape(12.dp)
+            "soft_cut" -> androidx.compose.foundation.shape.CutCornerShape(6.dp)
+            "top_round" -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+            "bottom_round" -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+            "arch" -> RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            "seccade" -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            else -> RoundedCornerShape(15.dp)
+        }
+        val previewPalette = colorOptions.firstOrNull { it.first == prayerCardColor }?.second?.second
+            ?: (Color(0xFF087F78) to Color(0xFFEAF8F3))
+        AlertDialog(
+            onDismissRequest = { showPrayerCardSettings = false },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("VAKİT KARTI TASARIMI", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Seçimlerini örnek kartlarda anında gör.", color = Muted, fontSize = 11.sp)
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("CANLI ÖN İZLEME", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Card(
+                            modifier = Modifier.weight(1f).height(92.dp),
+                            shape = previewShape,
+                            colors = CardDefaults.cardColors(containerColor = previewPalette.second)
+                        ) {
+                            Column(Modifier.fillMaxSize().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Text("İMSAK VAKTİ", color = previewPalette.first, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                Text("05:42", color = Color(0xFF183A35), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Şu anki zaman", color = previewPalette.first, fontSize = 8.sp)
+                            }
+                        }
+                        Card(
+                            modifier = Modifier.weight(1f).height(92.dp),
+                            shape = previewShape,
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE9EA))
+                        ) {
+                            Column(Modifier.fillMaxSize().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                Text("KERAHAT VAKTİ", color = Color(0xFFC62828), fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                Text("07:10", color = Color(0xFF183A35), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("Kalan: 18 dk", color = Color(0xFFC62828), fontSize = 8.sp)
+                            }
+                        }
+                    }
+                    Divider()
+                    Text("SÜRE GÖSTERİMİ", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Geçen ve kalan sürelerin görünümünü seç.", color = Muted, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("hhmmss" to "00:00:00", "hhmm" to "00:00").forEach { (key, label) ->
+                            val selected = prayerDurationFormat == key
+                            Card(
+                                modifier = Modifier.weight(1f).height(54.dp).clickable {
+                                    prayerCardPrefs.edit().putString("prayer_duration_format", key).commit()
+                                    prayerDurationFormat = prayerCardPrefs.getString("prayer_duration_format", key) ?: key
+                                    showPrayerCardSettings = false
+                                    PrayerWidgetProvider.refreshAll(context)
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                                colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                            ) {
+                                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(label, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                    Text(if (key == "hhmmss") "Saat:dakika:saniye" else "Saat:dakika", color = Muted, fontSize = 8.sp)
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    Text("KART ŞEKLİ  •  ${shapeOptions.size} SEÇENEK", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    shapeOptions.chunked(5).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            rowOptions.forEach { (key, label) ->
+                                val selected = prayerCardShape == key
+                                Card(
+                                    modifier = Modifier.weight(1f).height(48.dp).clickable {
+                                        prayerCardShape = key
+                                        prayerCardPrefs.edit().putString("prayer_card_shape", key).apply()
+                                        PrayerWidgetProvider.refreshAll(context)
+                                    },
+                                    shape = RoundedCornerShape(9.dp),
+                                    border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    Column(Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                        Box(Modifier.fillMaxWidth(0.62f).height(11.dp).background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, when (key) {
+                                            "square" -> RoundedCornerShape(1.dp)
+                                            "micro" -> RoundedCornerShape(3.dp)
+                                            "soft" -> RoundedCornerShape(5.dp)
+                                            "round" -> RoundedCornerShape(8.dp)
+                                            "extra_round" -> RoundedCornerShape(10.dp)
+                                            "capsule" -> RoundedCornerShape(50)
+                                            "oval" -> androidx.compose.foundation.shape.CircleShape
+                                            "cut" -> androidx.compose.foundation.shape.CutCornerShape(5.dp)
+                                            "soft_cut" -> androidx.compose.foundation.shape.CutCornerShape(3.dp)
+                                            "top_round" -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 1.dp, bottomEnd = 1.dp)
+                                            "bottom_round" -> RoundedCornerShape(topStart = 1.dp, topEnd = 1.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                                            "arch" -> RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
+                                            "seccade" -> RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp, bottomStart = 9.dp, bottomEnd = 9.dp)
+                                            else -> RoundedCornerShape(6.dp)
+                                        }))
+                                        Text(label, fontSize = 7.sp, lineHeight = 8.sp, textAlign = TextAlign.Center, maxLines = 2, color = MaterialTheme.colorScheme.onSurface, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                    }
+                                }
+                            }
+                            repeat(5 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    Divider()
+                    Text("RENK PALETİ  •  ${colorOptions.size} SEÇENEK", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    colorOptions.chunked(5).forEach { rowOptions ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            rowOptions.forEach { (key, data) ->
+                                val (label, colors) = data
+                                val (accent, background) = colors
+                                val selected = prayerCardColor == key
+                                Card(
+                                    modifier = Modifier.weight(1f).height(58.dp).clickable {
+                                        prayerCardColor = key
+                                        prayerCardPrefs.edit().putString("prayer_card_color", key).apply()
+                                        PrayerWidgetProvider.refreshAll(context)
+                                    },
+                                    shape = RoundedCornerShape(9.dp),
+                                    border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, accent) else null,
+                                    colors = CardDefaults.cardColors(containerColor = if (selected) background else MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                        Box(Modifier.fillMaxWidth(0.7f).height(7.dp).background(accent, RoundedCornerShape(50)))
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(label, fontSize = 7.sp, lineHeight = 8.sp, textAlign = TextAlign.Center, maxLines = 3, color = if (selected) accent else MaterialTheme.colorScheme.onSurface, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                    }
+                                }
+                            }
+                            repeat(5 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrayerCardSettings = false }) { Text("TAMAM") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
-    val symbol = when (title) {
+private fun ConfigurableSectionCard(
+    context: Context,
+    sectionId: String,
+    defaultTitle: String,
+    defaultSubtitle: String,
+    onClick: () -> Unit
+) {
+    val prefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
+    val visible = prefs.getBoolean("visible_$sectionId", true)
+    if (visible) {
+        val title = prefs.getString("title_$sectionId", defaultTitle) ?: defaultTitle
+        val subtitle = prefs.getString("content_$sectionId", "")?.takeIf { it.isNotBlank() } ?: defaultSubtitle
+        SectionCard(title, subtitle, onClick, sectionId)
+    }
+}
+
+@Composable
+private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit, sectionId: String = title) {
+    val symbol = when (sectionId) {
         "Namazlarım" -> "۞"
         "Oruçlarım" -> "☾"
         "Zikirlerim" -> "ت"
@@ -691,7 +850,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
         else -> "•"
     }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("section-$title"),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag("section-$sectionId"),
         shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -816,13 +975,42 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
     var gridSize by remember {
         mutableStateOf(appPreferences.getString("grid_size", "large") ?: "large")
     }
-    var madhab by remember { mutableStateOf(appPreferences.getString("madhab", "HANAFI") ?: "HANAFI") }
     var gridColumns by remember { mutableIntStateOf(appPreferences.getInt("grid_columns", 5).coerceIn(3, 5)) }
+    var mushafEdition by remember {
+        mutableStateOf(MushafEdition.fromStorage(appPreferences.getString("mushaf_edition", "TURKEY")))
+    }
+    var mushafMenuExpanded by remember { mutableStateOf(false) }
+    val sectionCustomizationPrefs = remember {
+        context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE)
+    }
+    val managedSections = listOf(
+        "Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Kur’an-ı Kerim",
+        "Peygamberlerimiz", "Allah", "Canlı Yayın", "Notlarım", "Geçmişlerim",
+        "Ramazanlarım", "Farz Namazlarımın Tesbihatları", "Takvimim", "Ayarlarım",
+        "Başlık Görünümleri", "Widget İşlem Geçmişi"
+    )
+    var managedSection by remember { mutableStateOf(managedSections.first()) }
+    var managedTabName by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getString("title_$managedSection", if (managedSection == "Namazlarım") "NAMAZLARIM" else managedSection) ?: if (managedSection == "Namazlarım") "NAMAZLARIM" else managedSection)
+    }
+    var managedTabContent by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getString("content_$managedSection", "") ?: "")
+    }
+    var managedTabVisible by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getBoolean("visible_$managedSection", true))
+    }
+    var managedSummaryVisible by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getBoolean("summary_$managedSection", true))
+    }
+    var managedNestedVisible by remember(managedSection) {
+        mutableStateOf(sectionCustomizationPrefs.getBoolean("nested_$managedSection", true))
+    }
+    var managedMenuExpanded by remember { mutableStateOf(false) }
     val notificationPrefs = remember {
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
-    val prayerNames = PrayerScheduleOrder.load(context)
-    var displayOrder by remember { mutableStateOf(PrayerScheduleOrder.load(context)) }
+    val prayerNames = PrayerAlarmScheduler.prayerNames()
+    var displayNames by remember { mutableStateOf(PrayerScheduleOrder.defaultOrder.associateWith { PrayerScheduleOrder.displayName(context, it) }) }
     var enabledPrayers by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
     }
@@ -892,6 +1080,175 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
                 Text("Ayarlarım", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            Text("HATİM TAKİP MUSHAFI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Cüz sayfaları seçtiğin Mushaf düzenine göre hesaplanır. Aktif hatim başladığı düzeni korur; yeni seçimin sonraki hatimde uygulanır. Mekke seçeneği doğrulanan Mushaf Makkah sayfa eşleştirmesini kullanır.", color = Muted, fontSize = 12.sp)
+            Box {
+                OutlinedButton(onClick = { mushafMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(mushafEdition.displayName)
+                }
+                DropdownMenu(expanded = mushafMenuExpanded, onDismissRequest = { mushafMenuExpanded = false }) {
+                    MushafEdition.entries.forEach { edition ->
+                        DropdownMenuItem(text = { Text(edition.displayName) }, onClick = {
+                            mushafEdition = edition
+                            appPreferences.edit().putString("mushaf_edition", edition.storageKey).apply()
+                            mushafMenuExpanded = false
+                        })
+                    }
+                }
+            }
+        }
+        item {
+            Text("SEKME, İÇERİK VE KART YÖNETİMİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Ana ekrandaki bölümlerin adını, açıklamasını ve görünürlüğünü; takip ekranlarının özet kartını buradan düzenleyebilirsin.", color = Muted, fontSize = 12.sp)
+            Box {
+                OutlinedButton(onClick = { managedMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text(managedSection) }
+                DropdownMenu(expanded = managedMenuExpanded, onDismissRequest = { managedMenuExpanded = false }) {
+                    managedSections.forEach { section ->
+                        DropdownMenuItem(text = { Text(section) }, onClick = {
+                            managedSection = section
+                            managedMenuExpanded = false
+                        })
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = managedTabName,
+                onValueChange = { managedTabName = it.take(60) },
+                label = { Text("Sekme adı") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = managedTabContent,
+                onValueChange = { managedTabContent = it.take(180) },
+                label = { Text("Sekme açıklaması / içeriği") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Ana ekranda sekme kartı gösterilsin", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Switch(checked = managedTabVisible, onCheckedChange = { managedTabVisible = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Takip ekranında özet kartı gösterilsin", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Switch(checked = managedSummaryVisible, onCheckedChange = { managedSummaryVisible = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Sekmenin alt kartları ve takip listesi gösterilsin", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                Switch(checked = managedNestedVisible, onCheckedChange = { managedNestedVisible = it })
+            }
+            Button(onClick = {
+                sectionCustomizationPrefs.edit()
+                    .putString("title_$managedSection", managedTabName.trim().ifBlank { managedSection })
+                    .putString("content_$managedSection", managedTabContent.trim())
+                    .putBoolean("visible_$managedSection", managedTabVisible)
+                    .putBoolean("summary_$managedSection", managedSummaryVisible)
+                    .putBoolean("nested_$managedSection", managedNestedVisible)
+                    .apply()
+                Toast.makeText(context, "$managedSection görünüm ayarları kaydedildi.", Toast.LENGTH_SHORT).show()
+            }, modifier = Modifier.fillMaxWidth()) { Text("Sekme ve kart ayarlarını kaydet") }
+        }
+        item {
+            val counterPermissionPrefs = context.getSharedPreferences("ibadet_counter_permissions", Context.MODE_PRIVATE)
+            var allowAddCounters by remember { mutableStateOf(counterPermissionPrefs.getBoolean("allow_add", true)) }
+            var allowRemoveCounters by remember { mutableStateOf(counterPermissionPrefs.getBoolean("allow_remove", true)) }
+            var allowRenameCounters by remember { mutableStateOf(counterPermissionPrefs.getBoolean("allow_rename", true)) }
+            Text("SAYAÇ YÖNETİM İZİNLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Sayaç oluşturma, kaldırma ve ad değiştirme işlemlerini ayrı ayrı kontrol et.", color = Muted, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sayaç eklemeye izin ver", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = allowAddCounters, onCheckedChange = { allowAddCounters = it; counterPermissionPrefs.edit().putBoolean("allow_add", it).apply() })
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sayaç kaldırmaya izin ver", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = allowRemoveCounters, onCheckedChange = { allowRemoveCounters = it; counterPermissionPrefs.edit().putBoolean("allow_remove", it).apply() })
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sayaç adını değiştirmeye izin ver", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = allowRenameCounters, onCheckedChange = { allowRenameCounters = it; counterPermissionPrefs.edit().putBoolean("allow_rename", it).apply() })
+            }
+        }
+        item {
+            Text("TAKİP HEDEFLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Hedefleri buradan ilgili takip sekmesi için belirleyebilirsin.", color = Muted, fontSize = 12.sp)
+        }
+        items(listOf("Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Ramazanlarım", "Farz Namazlarımın Tesbihatları")) { section ->
+            val targetPrefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
+            var targetInput by remember(section) {
+                mutableStateOf(targetPrefs.getInt("target_" + section, targetPrefs.getInt(if (section == "Oruçlarım") "fasting_target" else "target_" + section, 0)).takeIf { it > 0 }?.toString() ?: "")
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = targetInput,
+                        onValueChange = { targetInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("$section hedef sayısı") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = {
+                        val target = targetInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                        targetPrefs.edit().putInt("target_" + section, target).apply()
+                        if (section == "Oruçlarım") targetPrefs.edit().putInt("fasting_target", target).apply()
+                        Toast.makeText(context, "$section hedefi kaydedildi.", Toast.LENGTH_SHORT).show()
+                    }) { Text("Kaydet") }
+                }
+            }
+        }
+        item {
+            val zikirTargetPrefs = remember {
+                context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+            }
+            val zikirNames = remember {
+                zikirTargetPrefs.getString("dhikr_names", null)?.split("\n")?.filter { it.isNotBlank() }
+                    ?.plus("Allah")?.distinct()
+                    ?: listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat")
+            }
+            val tesbihatTargetPrefs = remember {
+                context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
+            }
+            Text("ZİKİR VE TESBİHAT ALT HEDEFLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Her zikir ve her namaz tesbihatının hedefini merkezi olarak düzenleyebilirsin.", color = Muted, fontSize = 12.sp)
+            zikirNames.forEach { dhikr ->
+                var targetInput by remember(dhikr) {
+                    mutableStateOf(zikirTargetPrefs.getInt("target_dhikr_" + dhikr, 0).toString())
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = targetInput,
+                        onValueChange = { targetInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("$dhikr hedefi") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = {
+                        zikirTargetPrefs.edit().putInt("target_dhikr_" + dhikr, targetInput.toIntOrNull()?.coerceAtLeast(0) ?: 0).apply()
+                        Toast.makeText(context, "$dhikr hedefi kaydedildi.", Toast.LENGTH_SHORT).show()
+                    }) { Text("Kaydet") }
+                }
+            }
+            listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı").forEach { prayer ->
+                var targetInput by remember(prayer) {
+                    mutableStateOf(tesbihatTargetPrefs.getInt("target_counter_" + prayer, 0).toString())
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = targetInput,
+                        onValueChange = { targetInput = it.filter(Char::isDigit).take(8) },
+                        label = { Text("$prayer tesbihat hedefi") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = {
+                        tesbihatTargetPrefs.edit().putInt("target_counter_" + prayer, targetInput.toIntOrNull()?.coerceAtLeast(0) ?: 0).apply()
+                        Toast.makeText(context, "$prayer tesbihat hedefi kaydedildi.", Toast.LENGTH_SHORT).show()
+                    }) { Text("Kaydet") }
+                }
             }
         }
         item {
@@ -965,28 +1322,6 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         }
         item {
             Spacer(Modifier.height(10.dp))
-            Text("İKİNDİ HESAPLAMA YÖNTEMİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = madhab == "HANAFI", onClick = {
-                    madhab = "HANAFI"
-                    appPreferences.edit().putString("madhab", madhab).apply()
-                    PrayerAlarmScheduler.schedule(context)
-                    PrayerWidgetProvider.refreshAll(context)
-                })
-                Text("Hanefî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                Spacer(Modifier.width(10.dp))
-                RadioButton(selected = madhab == "SHAFI", onClick = {
-                    madhab = "SHAFI"
-                    appPreferences.edit().putString("madhab", madhab).apply()
-                    PrayerAlarmScheduler.schedule(context)
-                    PrayerWidgetProvider.refreshAll(context)
-                })
-                Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-            }
-            Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
-        }
-        item {
-            Spacer(Modifier.height(10.dp))
             Text("TAKİP KUTUSU SÜTUN SAYISI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 (3..5).forEach { columns ->
@@ -1030,32 +1365,21 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }
         }
         item {
-            Text("VAKİT SIRALAMASI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Okları kullanarak vakitleri istediğin sıraya taşı. Bu sıra uygulama cetveline, widget'a ve bildirim listesine uygulanır.", color = Muted, fontSize = 12.sp)
-            displayOrder.forEachIndexed { index, prayer ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("${index + 1}.  $prayer", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                    OutlinedButton(
-                        onClick = {
-                            displayOrder = PrayerScheduleOrder.move(displayOrder, index, -1)
-                            PrayerScheduleOrder.save(context, displayOrder)
-                        },
-                        enabled = index > 0,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                    ) { Text("↑") }
-                    Spacer(Modifier.width(6.dp))
-                    OutlinedButton(
-                        onClick = {
-                            displayOrder = PrayerScheduleOrder.move(displayOrder, index, 1)
-                            PrayerScheduleOrder.save(context, displayOrder)
-                        },
-                        enabled = index < displayOrder.lastIndex,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                    ) { Text("↓") }
-                }
+            Spacer(Modifier.height(10.dp))
+            Text("VAKİT İSİMLERİNİ DÜZENLE", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("Buradaki değişiklikler yalnızca uygulama ve widget üzerindeki görünen isimleri değiştirir. Hesaplanan vakit saatleri, konum, sıralama ve bildirim zamanları değişmez. Varsayılan isme dönmek için alanı boş bırak.", color = Muted, fontSize = 11.sp, lineHeight = 15.sp)
+            PrayerScheduleOrder.defaultOrder.forEach { canonicalName ->
+                OutlinedTextField(
+                    value = displayNames[canonicalName] ?: canonicalName,
+                    onValueChange = { value ->
+                        val safeValue = value.take(24)
+                        displayNames = displayNames + (canonicalName to safeValue)
+                        PrayerScheduleOrder.saveDisplayName(context, canonicalName, safeValue)
+                    },
+                    label = { Text(canonicalName) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
         item {
@@ -1206,68 +1530,132 @@ private fun TrackingScreen(
     onBack: () -> Unit
 ) {
     val namazCategories = widgetPrayerCategories
+    val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
+    val showSummaryCard = sectionCustomizationPrefs.getBoolean("summary_$title", true)
+    val showNestedCards = sectionCustomizationPrefs.getBoolean("nested_$title", true)
     var selectedNamazCategory by remember(title, initialItem) {
         mutableStateOf(if (title == "Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel")
     }
     var namazMenuExpanded by remember { mutableStateOf(false) }
     val trackingKey = if (title == "Namazlarım" && selectedNamazCategory != "Genel") "$title • $selectedNamazCategory" else title
     LaunchedEffect(selectedNamazCategory) { if (title == "Namazlarım") onPageChange(0) }
+    var selectedJuz by remember(title) { mutableIntStateOf(0) }
     val gridSize = remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
     }
-    val cellSize = if (gridSize == "compact") 52.dp else 58.dp
-    val gridColumns = remember(title) {
+    val cellSize = if (title == "Hatimlerim" && selectedJuz == 0) 54.dp else if (gridSize == "compact") 52.dp else 58.dp
+    val gridColumns = if (title == "Hatimlerim") {
+        5
+    } else remember(title) {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
     }
     val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
-    var sessionRevision by remember { mutableIntStateOf(0) }
+    val mushafPreferences = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
+    val preferredMushaf = MushafEdition.fromStorage(mushafPreferences.getString("mushaf_edition", "TURKEY"))
+    BackHandler(enabled = title == "Hatimlerim" && selectedJuz > 0) { selectedJuz = 0 }
+    var hatimCycle by remember { mutableIntStateOf(trackingPrefs.getInt("hatim_current_cycle", 1).coerceAtLeast(1)) }
+    // A hatim cycle keeps the Mushaf edition it started with. Changing Settings
+    // applies to the next cycle, so existing page marks are never reinterpreted. 
+    val hatimEdition = MushafEdition.fromStorage(
+        trackingPrefs.getString("hatim_edition_cycle_$hatimCycle", preferredMushaf.storageKey)
+    )
+    var hatimPageMarks by remember(hatimCycle) {
+        mutableStateOf(trackingPrefs.getStringSet("hatim_pages_cycle_$hatimCycle", emptySet())?.toSet() ?: emptySet())
+    }
+    var completedHatimCycles by remember {
+        mutableStateOf(trackingPrefs.getStringSet("hatim_completed_cycles", emptySet())?.toSet() ?: emptySet())
+    }
+    val completedPagesByJuz = (1..MushafProgress.TOTAL_JUZ).associateWith { juz ->
+        hatimPageMarks.filter { it.startsWith("$juz:") }.mapNotNull { it.substringAfter(":").toIntOrNull() }.toSet()
+    }
+    val completedJuzCount = MushafProgress.completedJuzCount(hatimEdition, completedPagesByJuz)
+    val activeJuz = selectedJuz.takeIf { it in 1..30 }
+        ?: trackingPrefs.getInt("hatim_active_juz_$hatimCycle", 0).takeIf { it in 1..30 }
+        ?: (1..30).firstOrNull { juz -> hatimPageMarks.any { it.startsWith("$juz:") } }
+        ?: 0
+    val activeJuzReadPages = completedPagesByJuz[activeJuz].orEmpty().size
+    val activeJuzPageTotal = if (activeJuz in 1..30) MushafProgress.pageCount(activeJuz, hatimEdition) else 0
+    var activeJuzLastPage by remember(hatimCycle, activeJuz) {
+        mutableIntStateOf(trackingPrefs.getInt("hatim_last_page_cycle_${hatimCycle}_$activeJuz", 0))
+    }
     val sectionDoneCount = trackingPrefs.getStringSet("completed", emptySet()).orEmpty().count { it.startsWith("$trackingKey:") }
-    val activeTrackingSession = CounterHistoryStore.session(context, trackingKey, "Genel")
+    var showTargetSettings by remember { mutableStateOf(false) }
+    var targetValue by remember(title) { mutableStateOf(trackingPrefs.getInt("target_" + title, 0).takeIf { it > 0 }?.toString() ?: "") }
+    val sectionTarget = trackingPrefs.getInt("target_" + title, 0)
     var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
     var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
-    val first = page * 100 + 1
-    val totalTarget = if (title == "Hatimlerim") 604 else Int.MAX_VALUE
-    val pageTotal = if (title == "Hatimlerim") (totalTarget - first + 1).coerceIn(0, 100) else 100
-    val numbers = (first until (first + pageTotal)).toList()
-    val safeCompleted = if (title == "Hatimlerim") completedCount.coerceAtMost(totalTarget) else completedCount
+    val first = page * 30 + 1
+    val totalTarget = 100
+    val pageTotal = (totalTarget - first + 1).coerceIn(0, 30)
+    val numbers = if (title == "Hatimlerim") {
+        if (selectedJuz == 0) (1..MushafProgress.TOTAL_JUZ).toList()
+        else MushafProgress.pagesForJuz(selectedJuz, hatimEdition).toList()
+    } else (first until (first + pageTotal)).toList()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(
+                sectionCustomizationPrefs.getString("title_$title", if (title == "Namazlarım") "NAMAZLARIM" else title) ?: if (title == "Namazlarım") "NAMAZLARIM" else title,
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(onClick = { showTargetSettings = true }) { Text("⚙", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp) }
         }
         Spacer(Modifier.height(12.dp))
-        Text(if (title == "Hatimlerim") "Tamamlanan sayfa: $safeCompleted / 604" else "Tamamlanan toplam: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Bu sayfa", color = Muted, fontSize = 12.sp)
-            Text("${if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount} / $pageTotal", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-        }
-        Spacer(Modifier.height(5.dp))
-        LinearProgressIndicator(
-            progress = if (pageTotal == 0) 0f else (if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount).coerceAtMost(pageTotal) / pageTotal.toFloat(),
-            modifier = Modifier.fillMaxWidth().height(7.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        )
-        Spacer(Modifier.height(7.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                Text("OTURUM TAKİBİ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                if (activeTrackingSession != null) {
-                    Text("Başlangıç: " + activeTrackingSession.startValue + " • Şu an: " + activeTrackingSession.currentValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                    Text("Toplam + " + activeTrackingSession.plusTotal + " • Toplam − " + activeTrackingSession.minusTotal, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                    TextButton(onClick = { CounterHistoryStore.finishSession(context, trackingKey, "Genel"); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu bitir") }
+        val hasSectionTarget = sectionTarget > 0
+        val completedForSection = completedCount
+        val remainingForSection = if (hasSectionTarget) (sectionTarget - completedForSection).coerceAtLeast(0) else null
+        if (showSummaryCard) Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(if (title == "Hatimlerim" && selectedJuz == 0) 10.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (title == "Hatimlerim" && selectedJuz == 0) 5.dp else 8.dp)) {
+                if (title == "Hatimlerim") {
+                    val hatimTarget = trackingPrefs.getInt("target_Hatimlerim", 0)
+                    val completedHatims = completedHatimCycles.size
+                    val metrics = listOf(
+                        "HEDEFLENEN HATİMLERİM" to if (hatimTarget > 0) hatimTarget.toString() else "BELİRLENMEDİ",
+                        "TAMAMLANAN HATİMLERİM" to completedHatims.toString(),
+                        "TAMAMLANMAYAN HATİMLERİM" to if (hatimTarget > 0) (hatimTarget - completedHatims).coerceAtLeast(0).toString() else "—",
+                        "OKUDUĞUM CÜZÜN SAYISI" to completedJuzCount.toString(),
+                        "BAŞLADIĞIM CÜZÜN SAYISI" to if (activeJuz > 0) activeJuz.toString() else "—",
+                        "BAŞLADIĞIM CÜZÜN SAYFA SAYISI" to "$activeJuzReadPages / $activeJuzPageTotal"
+                    )
+                    metrics.chunked(3).forEach { rowMetrics ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            rowMetrics.forEach { (label, value) ->
+                                Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.background, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(label, color = Muted, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                                    Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
+                                }
+                            }
+                            repeat(3 - rowMetrics.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 } else {
-                    Text("Oturum henüz başlatılmadı. Ara versen de oturum açık kaldığı sürece devam eder.", color = Muted, fontSize = 11.sp)
-                    TextButton(onClick = { CounterHistoryStore.startSession(context, trackingKey, "Genel", sectionDoneCount); sessionRevision++; AllahDhikrWidgetProvider.refreshAll(context) }) { Text("Oturumu başlat / sürdür") }
+                    val totalLabel = if (title == "Namazlarım") "Toplam namaz sayısı" else "Hedef"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(totalLabel, color = Muted, fontSize = 13.sp)
+                        Text(if (hasSectionTarget) sectionTarget.toString() else "Belirlenmedi", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (title == "Zikirlerim") "Tamamlanan zikir sayısı" else if (title == "Namazlarım") "Tamamlanan namaz sayısı" else "Tamamlanan", color = Muted, fontSize = 13.sp)
+                        Text(completedForSection.toString(), color = Emerald, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (title == "Zikirlerim") "Tamamlanmayan zikir sayısı" else if (title == "Namazlarım") "Tamamlanmayan namaz sayısı" else "Tamamlanmayan", color = Muted, fontSize = 13.sp)
+                        Text(remainingForSection?.toString() ?: "—", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
-        if (sessionRevision >= 0) Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
         if (title == "Namazlarım") {
             Box {
                 OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Namaz kategorisi: $selectedNamazCategory")
+                    Text("NAMAZ KATEGORİSİ: " + if (selectedNamazCategory == "Genel") "TÜM NAMAZLAR" else selectedNamazCategory.uppercase(Locale("tr", "TR")) )
                 }
                 DropdownMenu(
                     expanded = namazMenuExpanded,
@@ -1276,7 +1664,7 @@ private fun TrackingScreen(
                 ) {
                     namazCategories.forEach { category ->
                         DropdownMenuItem(
-                            text = { Text(category) },
+                            text = { Text(if (category == "Genel") "TÜM NAMAZLAR" else category.uppercase(Locale("tr", "TR"))) },
                             onClick = {
                                 selectedNamazCategory = category
                                 namazMenuExpanded = false
@@ -1287,25 +1675,9 @@ private fun TrackingScreen(
             }
         }
         if (title == "Oruçlarım") {
-            Spacer(Modifier.height(8.dp))
-            Text("ORUÇ HEDEFİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = fastingTargetInput,
-                    onValueChange = { fastingTargetInput = it.filter { char -> char.isDigit() }.take(6) },
-                    modifier = Modifier.weight(1f),
-                    label = { Text("Toplam gün hedefi") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                Button(onClick = {
-                    val target = fastingTargetInput.toIntOrNull() ?: 0
-                    fastingTarget = target.coerceAtLeast(0)
-                    trackingPrefs.edit().putInt("fasting_target", fastingTarget).apply()
-                }, enabled = fastingTargetInput.isNotBlank()) { Text("Kaydet") }
-            }
+            val fastingTarget = trackingPrefs.getInt("target_Oruçlarım", trackingPrefs.getInt("fasting_target", 0))
             if (fastingTarget > 0) {
-                Text("İşaretlenen: ${completedCount.coerceAtMost(fastingTarget)} / $fastingTarget gün", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text("Hedeflenen sayı: $fastingTarget • Tamamlanan: ${completedCount.coerceAtMost(fastingTarget)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 LinearProgressIndicator(
                     progress = completedCount.coerceAtMost(fastingTarget) / fastingTarget.toFloat(),
                     modifier = Modifier.fillMaxWidth()
@@ -1313,35 +1685,112 @@ private fun TrackingScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(gridColumns),
+        if (showNestedCards) LazyVerticalGrid(
+            columns = GridCells.Fixed(if (title == "Hatimlerim") 5 else gridColumns),
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(if (title == "Hatimlerim") 1.dp else 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (title == "Hatimlerim") 5.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (title == "Hatimlerim") 5.dp else 8.dp)
         ) {
             items(numbers) { number ->
-                val done = isDone(trackingKey, number)
+                val done = if (title == "Hatimlerim") {
+                    if (selectedJuz == 0) MushafProgress.isJuzComplete(number, hatimEdition, completedPagesByJuz[number].orEmpty())
+                    else "$selectedJuz:$number" in hatimPageMarks
+                } else isDone(trackingKey, number)
                 Box(
-                    Modifier.size(cellSize)
+                    Modifier.fillMaxWidth().height(if (title == "Hatimlerim") 52.dp else cellSize)
                         .background(if (done) Emerald else MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp))
                         .border(1.dp, if (done) Emerald else Color(0xFFE1E8E5), RoundedCornerShape(9.dp))
-                        .clickable { onToggle(trackingKey, number) },
+                        .clickable {
+                            if (title == "Hatimlerim") {
+                                if (selectedJuz == 0) {
+                                    selectedJuz = number
+                                    trackingPrefs.edit().putInt("hatim_active_juz_$hatimCycle", number).apply()
+                                } else {
+                                    val key = "$selectedJuz:$number"
+                                    val updated = hatimPageMarks.toMutableSet()
+                                    if (key in updated) updated.remove(key) else updated.add(key)
+                                    activeJuzLastPage = number
+                                    trackingPrefs.edit().putInt("hatim_last_page_cycle_${hatimCycle}_$selectedJuz", number).apply()
+                                    hatimPageMarks = updated
+                                    trackingPrefs.edit()
+                                        .putString("hatim_edition_cycle_$hatimCycle", hatimEdition.storageKey)
+                                        .putStringSet("hatim_pages_cycle_$hatimCycle", updated.toSet())
+                                        .apply()
+                                }
+                            } else onToggle(trackingKey, number)
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(number.toString(), color = if (done) Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = if (gridSize == "compact") 12.sp else 14.sp)
+                        Text(
+                            number.toString(),
+                            color = if (done) Color.White else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = if (gridSize == "compact") 12.sp else 14.sp
+                        )
                         if (done) Text("✓", color = Color.White, fontSize = 11.sp, lineHeight = 11.sp)
                     }
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 100") }
-            Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            Button(onClick = { onPageChange(page + 1) }, enabled = title != "Hatimlerim" || page < 6, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
+        if (title == "Hatimlerim") {
+            if (selectedJuz > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { selectedJuz = 0 }, modifier = Modifier.weight(1f)) { Text("CÜZ LİSTESİNE DÖN") }
+                    Text("$activeJuzReadPages / $activeJuzPageTotal", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                }
+            }
+            if (completedJuzCount == 30) {
+                Button(
+                    onClick = {
+                        val archived = completedHatimCycles + hatimCycle.toString()
+                        completedHatimCycles = archived
+                        trackingPrefs.edit()
+                            .putStringSet("hatim_completed_cycles", archived)
+                            .putInt("hatim_current_cycle", hatimCycle + 1)
+                            .putInt("hatim_active_juz_${hatimCycle + 1}", 0)
+                            .putString("hatim_edition_cycle_${hatimCycle + 1}", preferredMushaf.storageKey)
+                            .apply()
+                        hatimCycle += 1
+                        hatimPageMarks = emptySet()
+                        selectedJuz = 0
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Hatmi tamamla ve yeni hatme başla") }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 30") }
+                Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                Button(onClick = { onPageChange(page + 1) }, enabled = page < 3, modifier = Modifier.weight(1f)) { Text("Sonraki 30") }
+            }
         }
+    }
+    if (showTargetSettings) {
+        AlertDialog(
+            onDismissRequest = { showTargetSettings = false },
+            title = { Text(title + " hedef ayarı") },
+            text = {
+                OutlinedTextField(
+                    value = targetValue,
+                    onValueChange = { targetValue = it.filter(Char::isDigit).take(8) },
+                    label = { Text("Hedeflenen sayı") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val value = targetValue.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                    trackingPrefs.edit().putInt("target_" + title, value).apply()
+                    if (title == "Oruçlarım") trackingPrefs.edit().putInt("fasting_target", value).apply()
+                    showTargetSettings = false
+                }) { Text("Kaydet") }
+            },
+            dismissButton = { TextButton(onClick = { showTargetSettings = false }) { Text("Vazgeç") } }
+        )
     }
 }
 

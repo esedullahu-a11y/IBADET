@@ -13,6 +13,7 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.time.ZoneId
+import java.util.Locale
 
 internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) {
     "mint" -> intArrayOf(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF71847E.toInt(), 0xFF24443E.toInt())
@@ -23,12 +24,30 @@ internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) 
     else -> intArrayOf(0xFFF5F9F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF087F68.toInt(), 0xFF71847E.toInt(), 0xFF173B35.toInt())
 }
 
+internal data class KerahatWidgetTimerState(
+    val phaseText: String,
+    val showTimer: Boolean,
+    val remainingMillis: Long
+)
+
+internal fun kerahatWidgetTimerState(startMillis: Long, endMillis: Long, nowMillis: Long): KerahatWidgetTimerState {
+    val countdown = PrayerTimeEngine.kerahatCountdown(startMillis, endMillis, nowMillis)
+    return if (countdown.isCounting) {
+        KerahatWidgetTimerState(countdown.phaseText, true, countdown.remainingMillis)
+    } else {
+        KerahatWidgetTimerState("Kerahat sona erdi • 00:00:00", false, 0L)
+    }
+}
+
 internal enum class PrayerWidgetLayoutMode { COMPACT, MEDIUM, SCHEDULE }
 
+internal fun prayerWidgetDisplayName(context: Context, label: String): String =
+    PrayerScheduleOrder.displayName(context, label.uppercase(Locale("tr", "TR")))
+
 internal val prayerWidgetSlotKeys = listOf(
-    "imsak", "sabah", "gunes", "israk", "oglen_kerahat", "oglen",
+    "seher", "imsak", "sabah", "gunes_vakti", "israk", "oglen_kerahat", "oglen",
     "ikindi", "aksam_kerahat", "aksam", "evvabin", "yatsi", "vitr",
-    "kabir_nur", "teheccud", "seher", "sahur", "iftar"
+    "kabir_nur", "teheccud"
 )
 
 internal fun prayerWidgetLayoutModeForSize(widthDp: Int, heightDp: Int): PrayerWidgetLayoutMode = when {
@@ -196,15 +215,15 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val items = PrayerScheduleOrder.load(context).mapNotNull { itemByName[it] }
                 views.setTextViewText(
                     R.id.widget_status,
-                    "ŞU AN: ${state.currentName.uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${state.nextName.uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                    "ŞU AN: ${prayerWidgetDisplayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)} kaldı • SONRAKİ: ${prayerWidgetDisplayName(context, state.nextName).uppercase()} ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 views.setTextViewText(
                     R.id.widget_small_current,
-                    "${state.currentName.uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
+                    "${prayerWidgetDisplayName(context, state.currentName).uppercase()} • ${PrayerTimeEngine.formatDuration(state.remainingMillis)}"
                 )
                 views.setTextViewText(
                     R.id.widget_small_next,
-                    "SONRAKİ: ${state.nextName.uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
+                    "SONRAKİ: ${prayerWidgetDisplayName(context, state.nextName).uppercase()} • ${PrayerTimeEngine.formatClock(state.nextMillis)}"
                 )
                 val now = System.currentTimeMillis()
                 scheduleNextKerahatBoundary(
@@ -214,9 +233,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 )
                 val kerahatItems = items.filter { it.isKerahat }
                 val mediumKerahatIds = mapOf(
-                    "GÜNEŞ KERAHATİ" to "gunes",
-                    "ÖĞLEN ÖNCESİ KERAHATİ" to "oglen",
-                    "AKŞAM ÖNCESİ KERAHATİ" to "aksam"
+                    "GÜNEŞ" to "gunes",
+                    "ÖĞLEN KERAHATİ" to "oglen",
+                    "AKŞAM KERAHATİ" to "aksam"
                 )
                 kerahatItems.forEach { item ->
                     val key = mediumKerahatIds[item.name] ?: return@forEach
@@ -224,13 +243,24 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     val timeId = context.resources.getIdentifier("widget_medium_${key}_time", "id", context.packageName)
                     val phaseId = context.resources.getIdentifier("widget_medium_${key}_phase", "id", context.packageName)
                     val timerId = context.resources.getIdentifier("widget_medium_${key}_timer", "id", context.packageName)
-                    if (nameId != 0) views.setTextViewText(nameId, item.name)
+                    val detailId = context.resources.getIdentifier("widget_medium_${key}_detail", "id", context.packageName)
+                    if (nameId != 0) views.setTextViewText(nameId, prayerWidgetDisplayName(context, item.name))
+                    if (detailId != 0) views.setTextViewText(detailId, item.detailText)
                     if (timeId != 0) views.setTextViewText(timeId, item.timeText)
                     val start = item.startMillis ?: now
                     val end = item.endMillis ?: now
-                    val countdown = PrayerTimeEngine.kerahatCountdown(start, end, now)
-                    if (phaseId != 0) views.setTextViewText(phaseId, countdown.phaseText)
-                    if (timerId != 0) views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
+                    val timerState = kerahatWidgetTimerState(start, end, now)
+                    if (phaseId != 0) views.setTextViewText(phaseId, timerState.phaseText)
+                    if (timerId != 0) {
+                        if (timerState.showTimer) {
+                            views.setChronometer(timerId, SystemClock.elapsedRealtime() + timerState.remainingMillis, "%s", true)
+                            views.setViewVisibility(timerId, View.VISIBLE)
+                        } else {
+                            // Chronometer count-up mode after the end would show elapsed device uptime.
+                            // Hide it and keep a stable 00:00:00 result in the phase label instead.
+                            views.setViewVisibility(timerId, View.GONE)
+                        }
+                    }
                 }
                 prayerWidgetSlotKeys.forEachIndexed { index, key ->
                     val item = items.getOrNull(index)
@@ -250,7 +280,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     }
                     val textColor = if (item.isKerahat) 0xFFC62828.toInt() else palette[4]
                     if (nameId != 0) {
-                        views.setTextViewText(nameId, item.name)
+                        views.setTextViewText(nameId, prayerWidgetDisplayName(context, item.name))
                         views.setTextColor(nameId, textColor)
                     }
                     if (timeId != 0) {
@@ -266,12 +296,18 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     if (item.isKerahat && phaseId != 0 && timerId != 0) {
                         val start = item.startMillis ?: now
                         val end = item.endMillis ?: now
-                        val countdown = PrayerTimeEngine.kerahatCountdown(start, end, now)
-                        views.setTextViewText(phaseId, countdown.phaseText)
-                        views.setChronometer(timerId, SystemClock.elapsedRealtime() + countdown.remainingMillis, "%s", countdown.isCounting)
-                        views.setTextColor(timerId, textColor)
+                        val timerState = kerahatWidgetTimerState(start, end, now)
+                        views.setTextViewText(phaseId, timerState.phaseText)
+                        views.setTextColor(phaseId, textColor)
                         views.setViewVisibility(phaseId, View.VISIBLE)
-                        views.setViewVisibility(timerId, View.VISIBLE)
+                        if (timerState.showTimer) {
+                            views.setChronometer(timerId, SystemClock.elapsedRealtime() + timerState.remainingMillis, "%s", true)
+                            views.setTextColor(timerId, textColor)
+                            views.setViewVisibility(timerId, View.VISIBLE)
+                        } else {
+                            // Keep the ended state fixed at zero instead of switching to count-up.
+                            views.setViewVisibility(timerId, View.GONE)
+                        }
                     }
                 }
             }

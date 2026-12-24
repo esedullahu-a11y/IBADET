@@ -130,11 +130,12 @@ class UniversalWidgetSizeTest {
         zikirPrefs.edit().putInt("dhikr_Allahu Ekber", 1234).commit()
 
         val displayed = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", "Allahu Ekber")
-        assertEquals(java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR")).format(1234), displayed)
+        assertTrue(displayed.contains("Tamamlanan sayı: 1.234"))
+        assertTrue(displayed.contains("Hedeflenen sayı: 0"))
 
         val tesbihatPrefs = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", android.content.Context.MODE_PRIVATE)
         tesbihatPrefs.edit().putInt("counter_Sabah", 27).commit()
-        assertEquals("Tamamlanan: 27", AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah"))
+        assertTrue(AllahDhikrWidgetProvider.widgetSummaryFor(context, "Farz Namazlarımın Tesbihatları", "Sabah").contains("Tamamlanan sayı: 27"))
 
         zikirPrefs.edit().remove("dhikr_Allahu Ekber").commit()
         tesbihatPrefs.edit().remove("counter_Sabah").commit()
@@ -160,8 +161,8 @@ class UniversalWidgetSizeTest {
         assertTrue(WidgetActionStore.action(context, id)!!.applied)
         assertFalse(WidgetActionStore.pending(context).any { it.id == id })
         assertEquals(
-            java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR")).format(41),
-            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", item).substringBefore("\nOturum:")
+            true,
+            AllahDhikrWidgetProvider.widgetSummaryFor(context, "Zikirlerim", item).contains("Tamamlanan sayı: 41")
         )
         assertFalse(applyApprovedWidgetCounterAction(context, WidgetActionStore.action(context, id)!!))
         assertEquals(41, prefs.getInt("dhikr_" + item, -1))
@@ -186,10 +187,10 @@ class UniversalWidgetSizeTest {
         assertEquals(9, prefs.getInt("counter_" + item, -1))
         assertEquals("ONAYLANDI", WidgetActionStore.action(context, id)!!.decision)
         assertEquals(
-            "Tamamlanan: 9",
+            true,
             AllahDhikrWidgetProvider.widgetSummaryFor(
                 context, "Farz Namazlarımın Tesbihatları", item
-            ).substringBefore("\nOturum:")
+            ).contains("Tamamlanan sayı: 9")
         )
 
         prefs.edit().remove("counter_" + item).commit()
