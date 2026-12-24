@@ -91,12 +91,36 @@ fun PrayerScheduleCards(
     context: Context,
     state: PrayerDashboardState,
     schedule: List<PrayerDisplayItem>,
-    nowMillis: Long
+    nowMillis: Long,
+    cardShapeId: String = "classic",
+    cardColorId: String = "turquoise_green"
 ) {
-    val regularAccent = Color(0xFF087F70)
-    val regularSurface = Color(0xFFE9F8F3)
+    val selectedPalette = when (cardColorId) {
+        "turquoise_white" -> Color(0xFF078C91) to Color(0xFFF4FFFF)
+        "white_green_blue" -> Color(0xFF237C65) to Color(0xFFF2F8FF)
+        else -> Color(0xFF087F78) to Color(0xFFEAF8F3)
+    }
+    val regularAccent = selectedPalette.first
+    val regularSurface = selectedPalette.second
     val kerahatAccent = Color(0xFFC62828)
     val kerahatSurface = Color(0xFFFFE9EA)
+    val cardShape: androidx.compose.ui.graphics.Shape = when (cardShapeId) {
+        "square" -> RoundedCornerShape(2.dp)
+        "micro" -> RoundedCornerShape(6.dp)
+        "soft" -> RoundedCornerShape(12.dp)
+        "round" -> RoundedCornerShape(18.dp)
+        "extra_round" -> RoundedCornerShape(26.dp)
+        "capsule" -> RoundedCornerShape(50)
+        "oval" -> androidx.compose.foundation.shape.CircleShape
+        "cut" -> androidx.compose.foundation.shape.CutCornerShape(12.dp)
+        "soft_cut" -> androidx.compose.foundation.shape.CutCornerShape(6.dp)
+        "top_round" -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+        "bottom_round" -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+        "arch" -> RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        "seccade" -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+        else -> RoundedCornerShape(15.dp)
+    }
+    val currentClock = DateTimeFormatter.ofPattern("HH:mm:ss", Locale("tr", "TR")).format(Instant.ofEpochMilli(nowMillis).atZone(zone))
     val zone = ZoneId.systemDefault()
     val clock = DateTimeFormatter.ofPattern("HH:mm", Locale("tr", "TR"))
 
@@ -137,8 +161,8 @@ fun PrayerScheduleCards(
                     val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
                     val isCurrent = start != null && end != null && nowMillis in start until end
                     Card(
-                        modifier = Modifier.weight(1f).height(174.dp).testTag("prayer-time-card"),
-                        shape = RoundedCornerShape(15.dp),
+                        modifier = Modifier.weight(1f).height(158.dp).testTag("prayer-time-card"),
+                        shape = cardShape,
                         colors = CardDefaults.cardColors(containerColor = surface)
                     ) {
                         Column(
@@ -233,7 +257,7 @@ fun PrayerScheduleCards(
                                 verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
-                                    "Şu an ki zaman",
+                                    "Şu anki zaman",
                                     color = Color.White,
                                     fontSize = 6.5.sp,
                                     lineHeight = 7.sp,
@@ -241,7 +265,7 @@ fun PrayerScheduleCards(
                                     maxLines = 1
                                 )
                                 Text(
-                                    if (isCurrent) PrayerTimeEngine.formatDuration(elapsed) else "00:00:00",
+                                    currentClock,
                                     color = Color.White,
                                     fontSize = 8.sp,
                                     lineHeight = 9.sp,
