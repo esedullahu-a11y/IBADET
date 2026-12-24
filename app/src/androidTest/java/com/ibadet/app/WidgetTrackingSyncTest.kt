@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,7 +55,7 @@ class WidgetTrackingSyncTest {
         val widgetSummary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Ramazanlarım", "Genel")
         assertTrue(widgetSummary.contains("Kayıt: 1"))
         assertTrue(widgetSummary.contains("Kayıt: 1"))
-        assertTrue(AllahDhikrWidgetProvider.widgetSessionSummaryFor(context, "Ramazanlarım", "Genel")!!.contains("Oturum: 0 → 1"))
+        assertNull(AllahDhikrWidgetProvider.widgetSessionSummaryFor(context, "Ramazanlarım", "Genel"))
 
         val minusId = WidgetActionStore.enqueue(context, "Ramazanlarım", "RAMADAN_MINUS", "Genel")
         assertTrue(applyApprovedWidgetTrackingAction(context, WidgetActionStore.action(context, minusId)!!))
@@ -62,7 +63,7 @@ class WidgetTrackingSyncTest {
         val session = CounterHistoryStore.session(context, "Ramazanlarım", "Genel")
         assertEquals(1, session?.plusTotal)
         assertEquals(1, session?.minusTotal)
-        assertTrue(AllahDhikrWidgetProvider.widgetSessionSummaryFor(context, "Ramazanlarım", "Genel")!!.contains("Bugün: +1 / −1"))
+        assertNull(AllahDhikrWidgetProvider.widgetSessionSummaryFor(context, "Ramazanlarım", "Genel"))
     }
 
     @Test
@@ -72,8 +73,8 @@ class WidgetTrackingSyncTest {
         val session = CounterHistoryStore.session(context, "Namazlarım • Sabah", "Genel")
         assertEquals(1, session?.currentValue)
         val summary = AllahDhikrWidgetProvider.widgetSummaryFor(context, "Namazlarım", "Sabah")
-        assertTrue(summary.contains("Tamamlanan: 1"))
-        assertTrue(AllahDhikrWidgetProvider.widgetSessionSummaryFor(context, "Namazlarım", "Sabah")!!.contains("Oturum: 0 → 1"))
+        assertTrue(summary.contains("Tamamlanan sayı: 1"))
+        assertNull(AllahDhikrWidgetProvider.widgetSessionSummaryFor(context, "Namazlarım", "Sabah"))
     }
 
     private class RecordingContext(base: Context) : ContextWrapper(base) {

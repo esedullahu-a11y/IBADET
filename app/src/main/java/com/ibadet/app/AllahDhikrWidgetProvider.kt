@@ -140,7 +140,6 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.allah_widget_title, palette.primary)
             views.setTextColor(R.id.allah_widget_name, palette.onSurface)
             views.setTextColor(R.id.allah_widget_count, palette.primary)
-            views.setTextColor(R.id.allah_widget_session, palette.secondary)
             views.setInt(R.id.allah_widget_minus, "setBackgroundColor", palette.surface)
             views.setInt(R.id.allah_widget_plus, "setBackgroundColor", palette.primary)
             views.setTextColor(R.id.allah_widget_minus, palette.primary)
@@ -150,7 +149,6 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, (if (compact) 9f else 13f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_name, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 13f else if (compact) 17f else 22f) * scale * imageScale)
             views.setTextViewTextSize(R.id.allah_widget_count, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 11f else if (compact) 14f else 19f) * scale * imageScale)
-            views.setTextViewTextSize(R.id.allah_widget_session, TypedValue.COMPLEX_UNIT_SP, (if (tiny) 6f else if (compact) 8f else 9f) * scale)
             views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)
             val supportsCounter = section in setOf("Zikirlerim", "Allah", "Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım", "Farz Namazlarımın Tesbihatları")
             views.setViewVisibility(R.id.allah_widget_controls, if (supportsCounter) android.view.View.VISIBLE else android.view.View.GONE)
@@ -159,15 +157,8 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val genericItems = setOf("Genel içerik", "Oruç günleri", "Ramazan günleri", "Kur’an sayfaları (1–604)")
             views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) section else item)
             views.setTextViewText(R.id.allah_widget_count, widgetSummaryFor(context, section, item))
-            val sessionSnapshot = widgetSessionFor(context, section, item)
-            val sessionSummary = widgetSessionSummaryFor(context, section, item)
-            val visibleSessionSummary = if (tiny) {
-                sessionSnapshot?.let { "Oturum +${it.plusTotal}/−${it.minusTotal}" }
-                    ?: sessionSummary?.substringAfterLast("\n")
-            } else sessionSummary
-            views.setTextViewText(R.id.allah_widget_session, visibleSessionSummary.orEmpty())
-            views.setViewVisibility(R.id.allah_widget_session,
-                if (!visibleSessionSummary.isNullOrBlank()) android.view.View.VISIBLE else android.view.View.GONE)
+            views.setTextViewText(R.id.allah_widget_session, "")
+            views.setViewVisibility(R.id.allah_widget_session, android.view.View.GONE)
             val pendingCount = WidgetActionStore.pending(context).size
             val appearancePrefs = context.getSharedPreferences("ibadet_heading_appearance", Context.MODE_PRIVATE)
             val appearanceMode = appearancePrefs.getString("mode_$section", "default") ?: "default"
@@ -225,10 +216,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.allah_widget_name, sectionPending)
             views.setOnClickPendingIntent(R.id.allah_widget_plus, actionIntent(context, ACTION_PLUS, id + 7100, id))
             views.setOnClickPendingIntent(R.id.allah_widget_minus, actionIntent(context, ACTION_MINUS, id + 7200, id))
-            val sessionPending = if (widgetSessionFor(context, section, item) != null)
-                actionIntent(context, ACTION_SESSION_FINISH, id + 7300, id) else sectionPending
             views.setOnClickPendingIntent(R.id.allah_widget_count, sectionPending)
-            views.setOnClickPendingIntent(R.id.allah_widget_session, sessionPending)
             views.setOnClickPendingIntent(R.id.allah_widget_title, sectionPending)
             manager.updateAppWidget(id, views)
         }
@@ -266,28 +254,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             return CounterHistoryStore.session(context, sessionSection, sessionItem)
         }
 
-        internal fun widgetSessionSummaryFor(context: Context, section: String, item: String): String? {
-            val sessionSection = widgetSessionSection(section, item)
-            val sessionItem = widgetSessionItem(section, item)
-            val session = widgetSessionFor(context, section, item)
-            val calendar = java.util.Calendar.getInstance().apply {
-                set(java.util.Calendar.HOUR_OF_DAY, 0)
-                set(java.util.Calendar.MINUTE, 0)
-                set(java.util.Calendar.SECOND, 0)
-                set(java.util.Calendar.MILLISECOND, 0)
-            }
-            val dayStart = calendar.timeInMillis
-            calendar.add(java.util.Calendar.DAY_OF_YEAR, 1)
-            val (plus, minus) = CounterHistoryStore.dailyTotals(
-                context, sessionSection, sessionItem, dayStart, calendar.timeInMillis
-            )
-            val lines = mutableListOf<String>()
-            if (session != null) {
-                lines.add("Oturum: ${session.startValue} → ${session.currentValue} • +${session.plusTotal} / −${session.minusTotal} • Bitir")
-            }
-            if (plus > 0 || minus > 0) lines.add("Bugün: +$plus / −$minus")
-            return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
-        }
+        internal fun widgetSessionSummaryFor(context: Context, section: String, item: String): String? = null
 
         internal fun widgetSummaryFor(context: Context, section: String, item: String): String {
             val zikirCount = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
@@ -300,18 +267,26 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val completed = tracking.getStringSet("completed", emptySet()).orEmpty()
             val numberFormat = java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr", "TR"))
             return when (section) {
-                "Zikirlerim", "Allah" -> numberFormat.format(zikirCount)
+                "Zikirlerim", "Allah" -> {
+                    val p = context.getSharedPreferences("ibadet_feature_Zikirlerim", Context.MODE_PRIVATE)
+                    val target = p.getInt("target_dhikr_" + item, 0)
+                    val visit = CounterHistoryStore.visit(context, "Zikirlerim", item)
+                    "Hedeflenen sayı: ${numberFormat.format(target)}\nTamamlanan sayı: ${numberFormat.format(zikirCount)}\nTamamlanmayan sayı: ${numberFormat.format((target - zikirCount).coerceAtLeast(0))}\nŞu an okunan sayı: ${numberFormat.format(visit.currentVisitCount)}"
+                }
                 "Namazlarım", "Hatimlerim", "Oruçlarım" -> {
                     val prefix = if (section == "Namazlarım" && item != "Genel") "Namazlarım • $item:" else "$section:"
                     val count = if (section == "Namazlarım" && item == "Genel") {
                         completed.count { it.startsWith("Namazlarım:") || it.startsWith("Namazlarım •") }
                     } else completed.count { it.startsWith(prefix) }
                     val target = if (section == "Hatimlerim") " / 604" else ""
-                    "Tamamlanan: ${numberFormat.format(count)}$target"
+                    "Tamamlanan sayı: ${numberFormat.format(count)} • Hedeflenen sayı: ${if (section == "Hatimlerim") "604" else "—"} • Tamamlanmayan sayı: ${if (section == "Hatimlerim") numberFormat.format((604 - count).coerceAtLeast(0)) else "—"}"
                 }
                 "Farz Namazlarımın Tesbihatları" -> {
                     val p = context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları", Context.MODE_PRIVATE)
-                    "Tamamlanan: ${numberFormat.format(p.getInt("counter_" + item, 0))}"
+                    val count = p.getInt("counter_" + item, 0)
+                    val target = p.getInt("target_counter_" + item, 0)
+                    val visit = CounterHistoryStore.visit(context, section, item)
+                    "Hedeflenen sayı: ${numberFormat.format(target)}\nTamamlanan sayı: ${numberFormat.format(count)}\nTamamlanmayan sayı: ${numberFormat.format((target - count).coerceAtLeast(0))}\nŞu an okunan sayı: ${numberFormat.format(visit.currentVisitCount)}"
                 }
                 "Ramazanlarım" -> {
                     val p = context.getSharedPreferences("ibadet_feature_Ramazanlarım", Context.MODE_PRIVATE)
