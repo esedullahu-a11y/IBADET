@@ -418,15 +418,15 @@ private fun PrayerScheduleCard(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                                Text("BAŞLANGIÇ", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                                Text("SAATİ", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                                Text("BAŞLANGIÇ", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
+                                Text("SAATİ", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             }
                             Text(startText, color = ink, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                                Text("BİTİŞ", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                                Text("SAATİ", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                                Text("BİTİŞ", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
+                                Text("SAATİ", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             }
                             Text(endText, color = ink, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
@@ -434,15 +434,15 @@ private fun PrayerScheduleCard(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                                Text("GEÇEN", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                                Text("SÜRE", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                                Text("GEÇEN", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
+                                Text("SÜRE", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             }
                             Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                                Text("KALAN", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                                Text("SÜRE", color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                                Text("KALAN", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
+                                Text("SÜRE", modifier = Modifier.fillMaxWidth(), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             }
                             Text(PrayerCardThemes.formatDuration(remaining, themeId), color = ink, fontSize = 6.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
