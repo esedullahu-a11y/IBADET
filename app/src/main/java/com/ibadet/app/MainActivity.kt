@@ -448,7 +448,9 @@ private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String) {
             delay(1000)
         }
     }
-    val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
+    val scheduleByName = remember(state, nowMillis / 60_000L) {
+        PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
+    }
     val schedule = PrayerCardThemes.displayOrder.mapNotNull { scheduleByName[it] }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         schedule.chunked(5).forEach { rowItems ->
