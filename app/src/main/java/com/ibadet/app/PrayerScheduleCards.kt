@@ -120,7 +120,7 @@ private fun PrayerMetricCell(
             Text(
                 value,
                 color = color,
-                fontSize = valueSize,
+                fontSize = valueSize,\n                letterSpacing = (-0.25).sp,
                 lineHeight = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
@@ -241,13 +241,13 @@ fun PrayerScheduleCards(
                                 } else {
                                     val cardDetailColor = if (item.isKerahat) Color(0xFF54202D) else detailColor
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Başlangıç saati", prayerClock(start), cardDetailColor, 8.2.sp) }
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Bitiş saati", prayerClock(end), cardDetailColor, 8.2.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Başlangıç\nsaati", prayerClock(start), cardDetailColor, 8.2.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Bitiş\nsaati", prayerClock(end), cardDetailColor, 8.2.sp) }
                                     }
                                     Spacer(Modifier.height(2.dp))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), cardDetailColor, 7.4.sp) }
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), cardDetailColor, 7.4.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Geçen\nsüre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), cardDetailColor, if (durationFormatId == "hhmmss") 6.2.sp else 7.4.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Kalan\nsüre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), cardDetailColor, if (durationFormatId == "hhmmss") 6.2.sp else 7.4.sp) }
                                     }
                                 }
                             }
