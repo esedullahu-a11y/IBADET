@@ -239,14 +239,15 @@ fun PrayerScheduleCards(
                                 if (isKabirNur) {
                                     Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
+                                    val cardDetailColor = if (item.isKerahat) Color(0xFF54202D) else detailColor
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Başlangıç saati", prayerClock(start), detailColor, 7.5.sp) }
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Bitiş saati", prayerClock(end), detailColor, 7.5.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Başlangıç saati", prayerClock(start), cardDetailColor, 7.5.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Bitiş saati", prayerClock(end), cardDetailColor, 7.5.sp) }
                                     }
                                     Spacer(Modifier.height(2.dp))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), detailColor, 6.8.sp) }
-                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), detailColor, 6.8.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Geçen süre", if (start == null) "—" else prayerDuration(elapsed, durationFormatId), cardDetailColor, 6.8.sp) }
+                                        Box(Modifier.weight(1f)) { PrayerMetricCell("Kalan süre", if (end == null) "—" else prayerDuration(remaining, durationFormatId), cardDetailColor, 6.8.sp) }
                                     }
                                 }
                             }
