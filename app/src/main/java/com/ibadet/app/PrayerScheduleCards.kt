@@ -208,7 +208,7 @@ fun PrayerScheduleCards(
 
                     Box(Modifier.weight(1f)) {
                         Card(
-                            modifier = Modifier.fillMaxWidth().aspectRatio(0.50f)
+                            modifier = Modifier.fillMaxWidth().aspectRatio(if (isTeheccud) 0.43f else 0.50f)
                                 .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
@@ -226,7 +226,7 @@ fun PrayerScheduleCards(
                                 }
                                 Text(
                                     prayerCardTitle(context, item.name),
-                                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                                    modifier = Modifier.fillMaxWidth().height(if (isTeheccud) 34.dp else 42.dp),
                                     color = accent,
                                     fontSize = 8.5.sp,
                                     lineHeight = 9.5.sp,
