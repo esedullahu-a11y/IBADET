@@ -93,7 +93,8 @@ class PrayerTimeEngineTest {
         assertEquals("01:01", PrayerCardThemes.formatDuration(3_661_000L, PrayerCardThemes.SOFT))
         assertEquals("01:01:01", PrayerCardThemes.formatDuration(3_661_000L, PrayerCardThemes.DETAILED))
         assertEquals("00:00", PrayerCardThemes.formatDuration(-1L, PrayerCardThemes.SOFT))
-        assertEquals(2, PrayerCardThemes.options.size)
+        assertEquals(1, PrayerCardThemes.options.size)
+        assertEquals(PrayerCardThemes.SOFT, PrayerCardThemes.options.single().id)
     }
 
     @Test

@@ -9,8 +9,7 @@ object PrayerCardThemes {
     data class Option(val id: String, val title: String, val description: String)
 
     val options = listOf(
-        Option(SOFT, "Tema 1 • Sade", "Başlangıç / Bitiş ve saat-dakika sayaçları"),
-        Option(DETAILED, "Tema 2 • Ayrıntılı", "Başlangıç saati / Bitiş saati ve saniyeli sayaçlar")
+        Option(SOFT, "5+5+5 • Sade", "Eşit kartlar ve saniyeli sayaçlar")
     )
 
     val displayOrder = listOf(

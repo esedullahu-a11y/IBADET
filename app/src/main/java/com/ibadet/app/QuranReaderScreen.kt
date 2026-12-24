@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -137,6 +139,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("ibadet_quran", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf("Sureler") }
     var selectedIndex by remember { mutableIntStateOf(0) }
+    val readerMenuState = remember(mode) { LazyListState() }
     var mealTranslations by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var mealLoading by remember { mutableStateOf(false) }
     var bookmarks by remember { mutableStateOf(prefs.getStringSet("bookmarks", emptySet())?.toSet() ?: emptySet()) }
@@ -333,13 +336,20 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
         selectedIndex = savedIndex.coerceIn(1, maxIndex)
     }
 
+    fun goBack() {
+        if (selectedIndex > 0) {
+            stopVerseAudio()
+            selectedIndex = 0
+        } else onBack()
+    }
+    BackHandler { goBack() }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
-                modifier = Modifier.clickable { if (selectedIndex > 0) selectedIndex = 0 else onBack() }.padding(end = 12.dp))
+                modifier = Modifier.clickable { goBack() }.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
                 Text("KUR'AN'I KERİM", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("Çevrimdışı Uthmani mushaf", color = quranMuted, fontSize = 11.sp)
@@ -473,6 +483,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                 "Yer imleri" -> {
                     val orderedBookmarks = bookmarks.sortedWith(compareBy({ it.substringBefore(":").toIntOrNull() ?: 999 }, { it.substringAfter(":").toIntOrNull() ?: 999 }))
                     LazyColumn(
+                        state = readerMenuState,
                         modifier = Modifier.heightIn(max = 600.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -498,7 +509,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                     }
                 }
-                "Sureler" -> LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                "Sureler" -> LazyColumn(state = readerMenuState, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     items(data.suras, key = { it.index }) { sura ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
@@ -520,7 +531,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                     }
                 }
-                "Sayfalar" -> LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                "Sayfalar" -> LazyColumn(state = readerMenuState, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(data.pages, key = { it.index }) { page ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
@@ -533,7 +544,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
                         }
                     }
                 }
-                else -> LazyColumn(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                else -> LazyColumn(state = readerMenuState, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(data.juzs, key = { it.index }) { juz ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {

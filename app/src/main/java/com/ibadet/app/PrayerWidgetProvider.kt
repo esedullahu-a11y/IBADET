@@ -149,6 +149,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_schedule_container, if (layoutMode == PrayerWidgetLayoutMode.SCHEDULE) View.VISIBLE else View.GONE)
 
             val palette = prayerWidgetPaletteFor(themeId)
+            val colorId = PrayerCardColors.load(context)
             views.setInt(R.id.widget_root, "setBackgroundColor", palette[0])
             views.setTextColor(R.id.widget_title, palette[2])
             views.setTextColor(R.id.widget_status, palette[3])
@@ -224,7 +225,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     val timeId = context.resources.getIdentifier("widget_medium_${key}_time", "id", context.packageName)
                     val phaseId = context.resources.getIdentifier("widget_medium_${key}_phase", "id", context.packageName)
                     val timerId = context.resources.getIdentifier("widget_medium_${key}_timer", "id", context.packageName)
-                    if (nameId != 0) views.setTextViewText(nameId, item.name)
+                    if (nameId != 0) views.setTextViewText(nameId, PrayerCardNames.load(context, item.name) ?: item.name)
                     if (timeId != 0) views.setTextViewText(timeId, item.timeText)
                     val start = item.startMillis ?: now
                     val end = item.endMillis ?: now
@@ -246,11 +247,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     }
                     if (tileId != 0) {
                         views.setViewVisibility(tileId, View.VISIBLE)
-                        views.setInt(tileId, "setBackgroundColor", if (item.isKerahat) 0xFFFFEBEE.toInt() else palette[1])
+                        views.setInt(tileId, "setBackgroundColor", PrayerCardColors.forCard(colorId, item.isKerahat).background.toInt())
                     }
-                    val textColor = if (item.isKerahat) 0xFFC62828.toInt() else palette[4]
+                    val tilePalette = PrayerCardColors.forCard(colorId, item.isKerahat)
+                    val textColor = if (item.isKerahat) tilePalette.header.toInt() else tilePalette.ink.toInt()
                     if (nameId != 0) {
-                        views.setTextViewText(nameId, item.name)
+                        views.setTextViewText(nameId, PrayerCardNames.load(context, item.name) ?: item.name)
                         views.setTextColor(nameId, textColor)
                     }
                     if (timeId != 0) {
@@ -259,7 +261,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     }
                     if (detailId != 0) {
                         views.setTextViewText(detailId, item.detailText)
-                        views.setTextColor(detailId, palette[3])
+                        views.setTextColor(detailId, textColor)
                     }
                     if (phaseId != 0) views.setViewVisibility(phaseId, View.GONE)
                     if (timerId != 0) views.setViewVisibility(timerId, View.GONE)
