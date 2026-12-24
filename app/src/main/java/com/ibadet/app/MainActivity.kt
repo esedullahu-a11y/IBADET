@@ -14,6 +14,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
+import android.os.Handler
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -107,10 +108,6 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val previousPermission = hadLocationPermission
         hadLocationPermission = hasLocationPermission
-        if (!hasLocationPermission) {
-            getSharedPreferences("ibadet_location", Context.MODE_PRIVATE)
-                .edit().remove("lat").remove("lon").apply()
-        }
         PrayerAlarmScheduler.schedule(this)
         PrayerWidgetProvider.refreshAll(this)
         // Recreate the dashboard if Android settings changed location access
@@ -461,31 +458,34 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 locationStatus = "Telefonun konum hizmetini aç."
                 return
             }
-            locationStatus = "Konum alınıyor…"
+            val cachedLocation = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+                .mapNotNull { name -> runCatching { manager.getLastKnownLocation(name) }.getOrNull() }
+                .maxByOrNull { it.time }
+            fun applyResolvedLocation(result: Location) {
+                location = result
+                context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
+                    .putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
+                PrayerWidgetProvider.refreshAll(context)
+                PrayerAlarmScheduler.schedule(context)
+                locationStatus = "Konum hazır"
+            }
+            if (cachedLocation != null) applyResolvedLocation(cachedLocation)
+            locationStatus = if (cachedLocation != null) "Kayıtlı konumla vakitler gösteriliyor; konum güncelleniyor…" else "Konum alınıyor…"
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (locationStatus.startsWith("Konum alınıyor")) {
+                    locationStatus = "Konum alınamadı. Konum iznini ve GPS'i kontrol edip yeniden dene."
+                }
+            }, 15_000L)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 manager.getCurrentLocation(provider, null, context.mainExecutor) { result ->
-                    if (result != null) {
-                        location = result
-                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit().putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
-                        PrayerWidgetProvider.refreshAll(context)
-                        PrayerAlarmScheduler.schedule(context)
-                        locationStatus = "Konum hazır"
-                    } else {
-                        locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
-                    }
+                    if (result != null) applyResolvedLocation(result)
+                    else if (cachedLocation == null) locationStatus = "Konum alınamadı. Yeniden deneyebilirsin."
                 }
             } else {
                 @Suppress("DEPRECATION")
                 manager.requestSingleUpdate(provider, object : LocationListener {
                     override fun onLocationChanged(result: Location) {
-                        location = result
-                        context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
-                            .putFloat("lat", result.latitude.toFloat())
-                            .putFloat("lon", result.longitude.toFloat())
-                            .apply()
-                        PrayerWidgetProvider.refreshAll(context)
-                        PrayerAlarmScheduler.schedule(context)
-                        locationStatus = "Konum hazır"
+                        applyResolvedLocation(result)
                     }
                     @Deprecated("Deprecated by Android")
                     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
@@ -571,15 +571,9 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 rowItems.forEach { item ->
                                     val cardPalette = when (prayerCardColor) {
-                                        "navy" -> Color(0xFF234766) to Color(0xFFEAF1F7)
-                                        "sand" -> Color(0xFF8A6840) to Color(0xFFF7F0E5)
-                                        "charcoal" -> Color(0xFF42464B) to Color(0xFFF0F1F2)
-                                        "teal" -> Color(0xFF087F91) to Color(0xFFE7F5F6)
-                                        "purple" -> Color(0xFF7651A6) to Color(0xFFF2EDF8)
-                                        "burgundy" -> Color(0xFF873D50) to Color(0xFFF8ECEF)
-                                        "blue" -> Color(0xFF326B9A) to Color(0xFFEAF2F9)
-                                        "olive" -> Color(0xFF66733D) to Color(0xFFF0F2E7)
-                                        "slate" -> Color(0xFF536477) to Color(0xFFEDF0F4)
+                                        "turquoise_white" -> Color(0xFF078C91) to Color(0xFFF4FFFF)
+                                        "white_green_blue" -> Color(0xFF237C65) to Color(0xFFF2F8FF)
+                                        "turquoise_green" -> Color(0xFF087F78) to Color(0xFFEAF8F3)
                                         else -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.surface
                                     }
                                     val accent = if (item.isKerahat) Color(0xFFD32F2F) else cardPalette.first
@@ -719,20 +713,12 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
             "soft" to "YUMUŞAK", "round" to "YUVARLAK", "extra_round" to "GENİŞ YUVARLAK",
             "capsule" to "KAPSÜL", "oval" to "OVAL", "cut" to "KESİK KÖŞE",
             "soft_cut" to "HAFİF KESİK", "top_round" to "ÜST YUVARLAK", "bottom_round" to "ALT YUVARLAK",
-            "top_flat" to "ÜST DÜZ", "bottom_flat" to "ALT DÜZ", "arch" to "KEMERLİ",
-            "seccade" to "SECCADE", "slanted" to "EĞİK", "hex" to "ALTIGEN"
+            "arch" to "KEMERLİ", "seccade" to "SECCADE"
         )
         val colorOptions = listOf(
-            "classic" to ("KLASİK YEŞİL" to (MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.surface)),
-            "navy" to ("LACİVERT" to (Color(0xFF234766) to Color(0xFFEAF1F7))),
-            "sand" to ("KUM BEJİ" to (Color(0xFF8A6840) to Color(0xFFF7F0E5))),
-            "charcoal" to ("FÜME" to (Color(0xFF42464B) to Color(0xFFF0F1F2))),
-            "teal" to ("TURKUAZ" to (Color(0xFF087F91) to Color(0xFFE7F5F6))),
-            "purple" to ("MOR" to (Color(0xFF7651A6) to Color(0xFFF2EDF8))),
-            "burgundy" to ("BORDO" to (Color(0xFF873D50) to Color(0xFFF8ECEF))),
-            "blue" to ("MAVİ" to (Color(0xFF326B9A) to Color(0xFFEAF2F9))),
-            "olive" to ("ZEYTİN" to (Color(0xFF66733D) to Color(0xFFF0F2E7))),
-            "slate" to ("GRİ MAVİ" to (Color(0xFF536477) to Color(0xFFEDF0F4)))
+            "turquoise_white" to ("TURKUAZ + BEYAZ" to (Color(0xFF078C91) to Color(0xFFF4FFFF))),
+            "white_green_blue" to ("BEYAZ + YEŞİL + MAVİ" to (Color(0xFF237C65) to Color(0xFFF2F8FF))),
+            "turquoise_green" to ("TURKUAZ + YEŞİL" to (Color(0xFF087F78) to Color(0xFFEAF8F3)))
         )
         AlertDialog(
             onDismissRequest = { showPrayerCardSettings = false },
@@ -743,7 +729,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("VAKİT KARTLARIN TASARIMI", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    shapeOptions.chunked(3).forEach { rowOptions ->
+                    shapeOptions.chunked(7).forEach { rowOptions ->
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             rowOptions.forEach { (key, label) ->
                                 Card(
@@ -760,12 +746,12 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                     }
                                 }
                             }
-                            repeat(3 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(7 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                     Divider()
                     Text("VAKİT KARTLARIN RENKLERİ", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    colorOptions.chunked(2).forEach { rowOptions ->
+                    colorOptions.chunked(3).forEach { rowOptions ->
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             rowOptions.forEach { (key, data) ->
                                 val (label, colors) = data
