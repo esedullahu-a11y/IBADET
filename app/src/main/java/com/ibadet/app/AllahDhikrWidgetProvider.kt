@@ -65,7 +65,24 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
         val widgetPrefs = context.getSharedPreferences("ibadet_progress_widget", Context.MODE_PRIVATE)
         val section = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_section", "Zikirlerim") ?: "Zikirlerim" else "Zikirlerim"
         val item = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetPrefs.getString("widget_${widgetId}_item", "Allah") ?: "Allah" else "Allah"
-        if (intent.action == ACTION_SESSION_FINISH) return // Legacy widget intent; no session UI.
+        // Honor pending intents from older installed widgets without exposing session controls.
+        if (intent.action == ACTION_SESSION_FINISH) {
+            val sessionSection = when (section) {
+                "Allah" -> "Zikirlerim"
+                "Namazlarım" -> if (item.isNotBlank() && item != "Genel") "Namazlarım • $item" else "Namazlarım"
+                else -> section
+            }
+            val sessionItem = if (sessionSection in setOf("Namazlarım", "Hatimlerim", "Oruçlarım", "Ramazanlarım")) "Genel" else item
+            CounterHistoryStore.finishSession(context, sessionSection, sessionItem)
+            refreshAll(context)
+            val open = Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_OPEN_SECTION, section)
+                putExtra(MainActivity.EXTRA_OPEN_ITEM, item)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            context.startActivity(open)
+            return
+        }
         val operation = widgetOperationFor(section, intent.action) ?: return
         WidgetActionStore.enqueue(context, section, operation, item)
         val open = Intent(context, MainActivity::class.java).apply {
