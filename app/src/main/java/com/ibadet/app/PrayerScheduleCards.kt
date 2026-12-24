@@ -7,14 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -140,12 +135,12 @@ fun PrayerScheduleCards(
                     val isTeheccud = item.name == "TEHECCÜD"
                     val accent = if (item.isKerahat) kerahatAccent else palette.first
                     val surface = if (item.isKerahat) kerahatSurface else palette.second
-                    var menuExpanded by remember(item.name) { mutableStateOf(false) }
+                    val elapsed = start?.let { (nowMillis - it).coerceAtLeast(0L) } ?: 0L
+                    val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
 
                     Box(Modifier.weight(1f)) {
                         Card(
-                            modifier = Modifier.fillMaxWidth().height(122.dp)
-                                .clickable { menuExpanded = true }
+                            modifier = Modifier.fillMaxWidth().height(164.dp)
                                 .testTag("prayer-time-card"),
                             shape = cardShape,
                             colors = CardDefaults.cardColors(containerColor = surface)
@@ -172,49 +167,15 @@ fun PrayerScheduleCards(
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.weight(1f))
+                                Spacer(Modifier.height(2.dp))
                                 if (isKabirNur) {
                                     Text("UYUYUNCA", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                 } else {
-                                    Text(
-                                        prayerClock(start),
-                                        color = Color(0xFF183A35),
-                                        fontSize = 11.sp,
-                                        lineHeight = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1
-                                    )
-                                    Text("Detay için dokun", color = accent, fontSize = 6.sp, textAlign = TextAlign.Center, maxLines = 1)
-                                }
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                            modifier = Modifier.width(224.dp).background(MaterialTheme.colorScheme.surface)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 9.dp),
-                                verticalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Text(
-                                    prayerCardTitle(context, item.name),
-                                    color = accent,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                                if (isKabirNur) {
-                                    Text("UYUYUNCA", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                } else {
-                                    val elapsed = start?.let { (nowMillis - it).coerceAtLeast(0L) } ?: 0L
-                                    val remaining = end?.let { (it - nowMillis).coerceAtLeast(0L) } ?: 0L
-                                    Text("BAŞLANGIÇ SAATİ     ${prayerClock(start)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
-                                    Text("BİTİŞ SAATİ              ${prayerClock(end)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
-                                    Text("GEÇEN VAKİT            ${if (start == null) "—" else prayerDuration(elapsed)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
-                                    Text("KALAN VAKİT             ${if (end == null) "—" else prayerDuration(remaining)}", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+                                    val detailColor = Color(0xFF183A35)
+                                    Text("BAŞ: ${prayerClock(start)}", color = detailColor, fontSize = 6.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
+                                    Text("BİT: ${prayerClock(end)}", color = detailColor, fontSize = 6.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
+                                    Text("GEÇ: ${if (start == null) "—" else prayerDuration(elapsed)}", color = detailColor, fontSize = 5.sp, lineHeight = 7.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                                    Text("KAL: ${if (end == null) "—" else prayerDuration(remaining)}", color = detailColor, fontSize = 5.sp, lineHeight = 7.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
