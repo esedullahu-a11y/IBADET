@@ -12,7 +12,7 @@
         android:hardwareAccelerated="true"
         android:label="İBADET"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/IbadetTheme">
         <receiver
             android:name=".PrayerBootReceiver"
             android:enabled="true"

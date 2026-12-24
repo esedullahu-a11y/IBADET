@@ -11,10 +11,10 @@ internal data class PrayerCardPalette(
 
 internal object PrayerCardColors {
     const val KEY = "prayer_card_color"
-    const val DEFAULT = "turquoise_white"
+    const val DEFAULT = "white_green_blue"
     val options = listOf(
-        PrayerCardPalette(DEFAULT, "Turkuaz • Beyaz", 0xFFF7FFFD, 0xFF087F73, 0xFFC8F3E9, 0xFF85CFC2, 0xFF102E2A),
-        PrayerCardPalette("white_green_blue", "Beyaz • Yeşil • Mavi", 0xFFFFFFFF, 0xFF186A48, 0xFFDCEEFF, 0xFF8FC1D5, 0xFF153849),
+        PrayerCardPalette("turquoise_white", "Turkuaz • Beyaz", 0xFFF7FFFD, 0xFF087F73, 0xFFC8F3E9, 0xFF85CFC2, 0xFF102E2A),
+        PrayerCardPalette(DEFAULT, "Beyaz • Yeşil • Mavi", 0xFFFFFFFF, 0xFF186A48, 0xFFDCEEFF, 0xFF8FC1D5, 0xFF153849),
         PrayerCardPalette("turquoise_green", "Turkuaz • Yeşil", 0xFFEFFCF7, 0xFF086B65, 0xFFBCE8C5, 0xFF7CC8AA, 0xFF133E30),
         PrayerCardPalette("sun", "Sarı • Turuncu", 0xFFFFFAE7, 0xFF9D4F08, 0xFFFFE49B, 0xFFE8B464, 0xFF452600),
         PrayerCardPalette("black_white", "Siyah • Beyaz", 0xFFFFFFFF, 0xFF202124, 0xFFE8E8E8, 0xFF9C9C9C, 0xFF202124),
@@ -30,7 +30,7 @@ internal object PrayerCardColors {
         PrayerCardPalette("gray_yellow", "Gri • Sarı", 0xFFF5F6F7, 0xFF444F58, 0xFFFFEDB0, 0xFFC6B369, 0xFF2D3438)
     )
     val kerahat = PrayerCardPalette("kerahat", "Kerahat", 0xFFFFF3F3, 0xFFC81925, 0xFFFFD5D8, 0xFFF4A0A6, 0xFF102E2A)
-    fun find(id: String?): PrayerCardPalette = options.firstOrNull { it.id == id } ?: options.first()
+    fun find(id: String?): PrayerCardPalette = options.firstOrNull { it.id == id } ?: options.first { it.id == DEFAULT }
     fun forCard(id: String?, isKerahat: Boolean): PrayerCardPalette = if (isKerahat) kerahat else find(id)
     fun load(context: Context): String = find(context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString(KEY, DEFAULT)).id
     fun save(context: Context, id: String) {

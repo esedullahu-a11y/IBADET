@@ -15,6 +15,7 @@ import android.widget.RemoteViews
 import java.time.ZoneId
 
 internal fun prayerWidgetPaletteFor(themeId: String): IntArray = when (themeId) {
+    DEFAULT_APP_THEME -> intArrayOf(0xFFF4FAFC.toInt(), 0xFFFFFFFF.toInt(), 0xFF186A48.toInt(), 0xFF2374A7.toInt(), 0xFF173B49.toInt())
     "mint" -> intArrayOf(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF71847E.toInt(), 0xFF24443E.toInt())
     "night" -> intArrayOf(0xFF101B2A.toInt(), 0xFF1B2A3D.toInt(), 0xFF6D9BCB.toInt(), 0xFFA8B7CA.toInt(), 0xFFEAF1FA.toInt())
     "purple" -> intArrayOf(0xFFF7F4FA.toInt(), 0xFFFFFFFF.toInt(), 0xFF7651A6.toInt(), 0xFF82758F.toInt(), 0xFF352746.toInt())
@@ -136,7 +137,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
             val appPrefs = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
-            val themeId = appPrefs.getString("theme_id", "emerald") ?: "emerald"
+            val themeId = appPrefs.getString("theme_id", DEFAULT_APP_THEME) ?: DEFAULT_APP_THEME
             val textScale = appPrefs.getFloat("text_scale", 1f).coerceIn(0.8f, 1.5f)
             val imageScale = appPrefs.getFloat("image_scale", 1f).coerceIn(0.85f, 1.3f)
             val options = manager.getAppWidgetOptions(widgetId)

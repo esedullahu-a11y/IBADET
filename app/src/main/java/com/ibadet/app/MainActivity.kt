@@ -49,6 +49,8 @@ import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -81,6 +83,7 @@ private data class AppTheme(
 )
 
 private val appThemes = listOf(
+    AppTheme(DEFAULT_APP_THEME, "Beyaz • Yeşil • Mavi", "Beyaz zemin, yeşil başlıklar, mavi vurgular", Color(0xFF186A48), Color(0xFF2374A7), Color(0xFFF4FAFC), Color.White, Color(0xFF173B49)),
     AppTheme("emerald", "Zümrüt", "Klasik yeşil ve beyaz", Color(0xFF087F68), Color(0xFF39A995), Color(0xFFF5F9F7), Color.White, Color(0xFF173B35)),
     AppTheme("mint", "Nane", "Yumuşak mint ve beyaz", Color(0xFF318878), Color(0xFF75BDAE), Color(0xFFF1F8F6), Color.White, Color(0xFF24443E)),
     AppTheme("night", "Gece mavisi", "Lacivert ve mavi tonları", Color(0xFF315C91), Color(0xFF6D9BCB), Color(0xFF101B2A), Color(0xFF1B2A3D), Color(0xFFEAF1FA)),
@@ -127,20 +130,34 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).edit()
-            .putString("prayer_card_theme", PrayerCardThemes.SOFT).apply()
+        val openingPrefs = getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
+        if (!openingPrefs.getBoolean("white_green_blue_migration", false)) {
+            val editor = openingPrefs.edit().putBoolean("white_green_blue_migration", true)
+            if (openingPrefs.getString("theme_id", "emerald") == "emerald") editor.putString("theme_id", DEFAULT_APP_THEME)
+            if (openingPrefs.getString(PrayerCardColors.KEY, "turquoise_white") == "turquoise_white") editor.putString(PrayerCardColors.KEY, PrayerCardColors.DEFAULT)
+            editor.apply()
+        }
+        openingPrefs.edit().putString("prayer_card_theme", PrayerCardThemes.SOFT).apply()
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val preferences = remember {
                 getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
             }
             var themeId by remember {
-                mutableStateOf(preferences.getString("theme_id", "emerald") ?: "emerald")
+                mutableStateOf(preferences.getString("theme_id", DEFAULT_APP_THEME) ?: DEFAULT_APP_THEME)
             }
             var textScale by remember { mutableFloatStateOf(preferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)) }
             var imageScale by remember { mutableFloatStateOf(preferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)) }
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(baseDensity.density * imageScale, baseDensity.fontScale * textScale)
             val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first()
+            SideEffect {
+                // The root surface paints under the system bar; insets protect interactive content.
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = palette.background.luminance() > 0.5f
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = palette.background.luminance() > 0.5f
+            }
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
                 MaterialTheme(colorScheme = lightColorScheme(
                     primary = palette.primary,
@@ -149,7 +166,8 @@ class MainActivity : ComponentActivity() {
                     surface = palette.surface,
                     onSurface = palette.onSurface
                 )) {
-                    Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = palette.background) {
+                    Surface(Modifier.fillMaxSize(), color = palette.background) {
+                        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                         IbadetApp(
                             applicationContext,
                             themeId,
@@ -174,6 +192,7 @@ class MainActivity : ComponentActivity() {
                             initialSection = intent.getStringExtra(EXTRA_OPEN_SECTION),
                             initialItem = intent.getStringExtra(EXTRA_OPEN_ITEM)
                         )
+                        }
                     }
                 }
             }
@@ -186,10 +205,13 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     var selectedSection by remember { mutableStateOf(initialSection ?: WidgetActionStore.pending(context).firstOrNull()?.section) }
     var page by remember { mutableIntStateOf(0) }
     val parentSections = remember { mutableStateListOf<String>() }
+    val parentPages = remember { mutableStateListOf<Int>() }
     val homeListState = rememberLazyListState()
     var settingsCategory by remember { mutableStateOf<String?>(null) }
+    var settingsDetail by remember { mutableStateOf<String?>(null) }
+    var counterScope by remember { mutableStateOf<String?>(null) }
     fun openSection(section: String) {
-        selectedSection?.let { if (it != section) parentSections.add(it) }
+        selectedSection?.let { if (it != section) { parentSections.add(it); parentPages.add(page) } }
         selectedSection = section
         page = 0
     }
@@ -203,11 +225,13 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         if (pendingScreen && pendingWidgetActions.isNotEmpty()) {
             pendingScreen = false
             selectedSection = null
+        } else if (selectedSection == "Ayarlarım" && settingsDetail != null) {
+            settingsDetail = null
         } else if (selectedSection == "Ayarlarım" && settingsCategory != null) {
             settingsCategory = null
         } else {
             selectedSection = if (parentSections.isNotEmpty()) parentSections.removeAt(parentSections.lastIndex) else null
-            page = 0
+            page = if (parentPages.isNotEmpty()) parentPages.removeAt(parentPages.lastIndex) else 0
         }
     }
     BackHandler { goBack() }
@@ -315,6 +339,17 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         return true
     }
 
+    Column(Modifier.fillMaxSize()) {
+        val visibleSection = selectedSection
+        if (!(pendingScreen && pendingWidgetActions.isNotEmpty()) && visibleSection != null && visibleSection in PersonalizationStore.sections &&
+            visibleSection !in listOf("Ayarlarım", "Kart Tasarımı", "Başlık Görünümleri", "Widget İşlem Geçmişi")) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { counterScope = visibleSection; openSection("Özel Sayaçlar") }, contentPadding = PaddingValues(horizontal=6.dp,vertical=0.dp)) {
+                    Text("ÖZEL SAYAÇLAR", fontSize = 11.sp)
+                }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
     if (pendingScreen && pendingWidgetActions.isNotEmpty()) {
         WidgetApprovalScreen(
             pending = pendingWidgetActions,
@@ -361,7 +396,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             },
             onBack = { goBack() }
         )
-        selectedSection == null -> HomeScreen(context, homeListState) { if (it == "Ayarlarım") settingsCategory = null; openSection(it) }
+        selectedSection == null -> HomeScreen(context, homeListState) { if (it == "Ayarlarım") { settingsCategory = null; settingsDetail = null }; if (it == "Özel Sayaçlar") counterScope = null; openSection(it) }
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { goBack() }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { goBack() }
         selectedSection == "Allah" -> AllahNamesScreen(context, initialItem) { goBack() }
@@ -376,7 +411,12 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             }
         )
         selectedSection == "Başlık Görünümleri" -> HeadingAppearanceScreen(context) { goBack() }
-        selectedSection == "Kart Tasarımı" -> PrayerCardSettingsScreen(context) { goBack() }
+        selectedSection == "Kart Tasarımı" -> PrayerCardSettingsMenu(context, { openSection(it) }) { goBack() }
+        selectedSection == "VAKİT KARTLARIN TASARIMI" -> PrayerCardSettingsScreen(context, false) { goBack() }
+        selectedSection == "VAKİT KARTLARIN RENKLERİ" -> PrayerCardSettingsScreen(context, true) { goBack() }
+        selectedSection == "Bölüm Adları" -> LabelSettingsScreen(context, false) { goBack() }
+        selectedSection == "Sayaç Adları" -> LabelSettingsScreen(context, true) { goBack() }
+        selectedSection == "Özel Sayaçlar" -> PersonalCounterScreen(context, counterScope) { goBack() }
         selectedSection == "Vakit Adları" -> PrayerNameSettingsScreen(context) { goBack() }
         selectedSection == "Ayarlarım" -> SettingsScreen(
             context = context,
@@ -387,8 +427,10 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             onTextScaleChange = onTextScaleChange,
             onImageScaleChange = onImageScaleChange,
             category = settingsCategory,
-            onCategoryChange = { settingsCategory = it },
-            onOpenSection = { openSection(it) },
+            detail = settingsDetail,
+            onCategoryChange = { settingsCategory = it; settingsDetail = null },
+            onDetailChange = { settingsDetail = it },
+            onOpenSection = { if (it == "Özel Sayaçlar") counterScope = null; openSection(it) },
             onBack = { goBack() }
         )
         selectedSection in trackingSections.map { it.first } -> TrackingScreen(
@@ -405,12 +447,14 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         )
         else -> FeatureSectionScreen(context, selectedSection!!, onBack = { goBack() })
     }
+        }
+    }
 }
 
 // A five-column tile must use the whole available width for each metric.
 // Measure the actual glyphs, rather than guessing from the title's character count.
 @Composable
-private fun PrayerFitText(
+internal fun PrayerFitText(
     text: String,
     color: Color,
     fontSize: Float,
@@ -604,54 +648,47 @@ private fun PrayerScheduleGrid(state: PrayerDashboardState, themeId: String, col
     }
 }
 @Composable
-private fun PrayerCardSettingsScreen(context: Context, onBack: () -> Unit) {
+private fun PrayerCardSettingsMenu(context: Context, onOpen: (String) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(12.dp).testTag("card-settings-menu"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CustomSettingsHeader(PersonalizationStore.label(context,"Kart Tasarımı"), onBack)
+        SettingsTileGrid(listOf("VAKİT KARTLARIN TASARIMI","VAKİT KARTLARIN RENKLERİ").map {
+            SettingChoice(it, PersonalizationStore.label(context,it))
+        }, onOpen)
+    }
+}
+
+@Composable
+private fun PrayerCardSettingsScreen(context: Context, colors: Boolean, onBack: () -> Unit) {
     var selectedColor by remember { mutableStateOf(PrayerCardColors.load(context)) }
     val samples = remember {
         listOf(
             PrayerDisplayItem("SEHER", "02:29 – 06:50", startMillis = 0L, endMillis = 15_861_000L),
+            PrayerDisplayItem("İMSAK", "06:49 – 08:22", startMillis = 0L, endMillis = 5_580_000L),
             PrayerDisplayItem("SABAH", "06:49 – 08:22", startMillis = 0L, endMillis = 5_580_000L),
-            PrayerDisplayItem("GÜNEŞ KERAHATİ", "08:22 – 09:22", isKerahat = true, startMillis = 0L, endMillis = 3_600_000L)
+            PrayerDisplayItem("GÜNEŞ KERAHATİ", "08:22 – 09:22", isKerahat = true, startMillis = 0L, endMillis = 3_600_000L),
+            PrayerDisplayItem("İŞRAK", "09:22 – 12:10", startMillis = 0L, endMillis = 10_080_000L)
         )
     }
-    LazyColumn(Modifier.fillMaxSize().testTag("prayer-color-settings"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text("Kart Tasarımı", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            }
-            Text("VAKİT KARTLARIN TASARIMI", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Text("5 + 5 + 5 • Eşit kartlar", color = Muted, fontSize = 12.sp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                samples.forEach { sample ->
-                    PrayerScheduleCard(sample, PrayerCardThemes.SOFT, 0L, Modifier.weight(1f), preview = true, colorId = selectedColor)
+    LazyColumn(Modifier.fillMaxSize().testTag(if(colors) "prayer-color-settings" else "prayer-design-settings"), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { CustomSettingsHeader(PersonalizationStore.label(context,if(colors) "VAKİT KARTLARIN RENKLERİ" else "VAKİT KARTLARIN TASARIMI"),onBack) }
+        if (colors) {
+            item {
+                SettingsTileGrid(PrayerCardColors.options.map { option ->
+                    SettingChoice("prayer-color-${option.id}",option.title,listOf(Color(option.header),Color(option.background),Color(option.metric)),option.id==selectedColor)
+                }) { id ->
+                    selectedColor=id.removePrefix("prayer-color-")
+                    PrayerCardColors.save(context,selectedColor)
                 }
             }
+        } else {
+            item { SettingsTileGrid(listOf(SettingChoice("approved-design","5 + 5 + 5",selected=true))) {
+                context.getSharedPreferences("ibadet_preferences",Context.MODE_PRIVATE).edit().putString("prayer_card_theme",PrayerCardThemes.SOFT).apply()
+            } }
         }
-        item { Text("VAKİT KARTLARIN RENKLERİ", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
-        items(PrayerCardColors.options.size) { index ->
-            val option = PrayerCardColors.options[index]
-            val selected = selectedColor == option.id
-            fun choose() {
-                selectedColor = option.id
-                PrayerCardColors.save(context, option.id)
-            }
-            Card(
-                modifier = Modifier.fillMaxWidth().testTag("prayer-color-${option.id}").clickable { choose() },
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else Color(0xFFD8E1DF))
-            ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RadioButton(selected = selected, onClick = { choose() })
-                    Column(Modifier.weight(1f)) {
-                        Text(option.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(option.header, option.background, option.metric).forEach { shade ->
-                                Box(Modifier.size(22.dp).background(Color(shade), RoundedCornerShape(5.dp)).border(1.dp, Color(option.outline), RoundedCornerShape(5.dp)))
-                            }
-                        }
-                    }
-                    if (selected) Text("SEÇİLİ", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                samples.forEach { sample ->
+                    PrayerScheduleCard(sample, PrayerCardThemes.SOFT, 0L, Modifier.weight(1f), preview = true, colorId = selectedColor)
                 }
             }
         }
@@ -661,33 +698,29 @@ private fun PrayerCardSettingsScreen(context: Context, onBack: () -> Unit) {
 
 @Composable
 private fun PrayerNameSettingsScreen(context: Context, onBack: () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().testTag("prayer-name-settings"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text("VAKİT ADLARI", fontWeight = FontWeight.Bold, fontSize = 21.sp)
+    var selected by remember { mutableStateOf<String?>(null) }
+    fun back() { if (selected!=null) selected=null else onBack() }
+    BackHandler(enabled=selected!=null) { back() }
+    LazyColumn(Modifier.fillMaxSize().testTag("prayer-name-settings"), contentPadding=PaddingValues(12.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        item { CustomSettingsHeader(PersonalizationStore.label(context,"Vakit Adları","VAKİT ADLARI"),::back) }
+        val name=selected
+        if(name==null) {
+            item {
+                SettingsTileGrid(PrayerCardThemes.displayOrder.map { key ->
+                    SettingChoice(key,PrayerCardNames.load(context,key)?:prayerDashboardTitle(key).replace('\n',' '))
+                }) { selected=it }
             }
-        }
-        items(PrayerCardThemes.displayOrder, key = { it }) { name ->
-            val defaultTitle = prayerDashboardTitle(name).replace('\n', ' ')
-            var value by remember(name) { mutableStateOf(PrayerCardNames.load(context, name) ?: defaultTitle) }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedTextField(value = value, onValueChange = { value = it.take(48) }, label = { Text(defaultTitle) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = {
-                            PrayerCardNames.save(context, name, "")
-                            value = defaultTitle
-                        }, modifier = Modifier.weight(1f)) { Text("Varsayılan") }
-                        Button(onClick = {
-                            PrayerCardNames.save(context, name, value)
-                            value = PrayerCardNames.load(context, name) ?: defaultTitle
-                        }, modifier = Modifier.weight(1f)) { Text("Kaydet") }
-                    }
+        } else {
+            item {
+                val defaultTitle=prayerDashboardTitle(name).replace('\n',' ')
+                var value by remember(name) { mutableStateOf(PrayerCardNames.load(context,name)?:defaultTitle) }
+                OutlinedTextField(value,{value=it.take(48)},label={Text(defaultTitle)},singleLine=true,modifier=Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick={PrayerCardNames.save(context,name,"");value=defaultTitle},modifier=Modifier.weight(1f)){Text("Varsayılan")}
+                    Button(onClick={PrayerCardNames.save(context,name,value);back()},enabled=value.isNotBlank(),modifier=Modifier.weight(1f)){Text("Kaydet")}
                 }
             }
         }
-        item { Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Tamam") } }
     }
 }
 @Composable
@@ -849,11 +882,11 @@ private fun HomeScreen(context: Context, homeListState: LazyListState, onOpen: (
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(PersonalizationStore.label(context,"Vakitler","VAKİTLER"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("Günlük vakit durumun", color = Muted, fontSize = 11.sp)
                     }
                     Text(
-                        "KART TASARIMI",
+                        PersonalizationStore.label(context,"Kart Tasarımı","KART TASARIMI"),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -903,6 +936,7 @@ private fun HomeScreen(context: Context, homeListState: LazyListState, onOpen: (
         item { SectionCard("Ramazanlarım", "Ramazan günlerini ve kayıtlarını takip et") { onOpen("Ramazanlarım") } }
         item { SectionCard("Farz Namazlarımın Tesbihatları", "Beş vakit namazın tesbihat sayaçları") { onOpen("Farz Namazlarımın Tesbihatları") } }
         item { SectionCard("Takvimim", "Hicrî ve miladî günler, özel günler") { onOpen("Takvimim") } }
+        item { SectionCard("Özel Sayaçlar", "Bölümlere sayaç ekle ve yönet") { onOpen("Özel Sayaçlar") } }
         item { SectionCard("Ayarlarım", "Tema ve uygulama tercihleri") { onOpen("Ayarlarım") } }
         item { SectionCard("Başlık Görünümleri", "Bölüm simgelerini görsel veya yazı olarak kişiselleştir") { onOpen("Başlık Görünümleri") } }
         item { SectionCard("Widget İşlem Geçmişi", "Widget onaylarını, retleri ve geri alınabilir işlemleri görüntüle") { onOpen("Widget İşlem Geçmişi") } }
@@ -952,7 +986,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(PersonalizationStore.label(androidx.compose.ui.platform.LocalContext.current,if (title == "KUR\'AN\'I KERİM") "Kur’an-ı Kerim" else title,title), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Spacer(Modifier.height(3.dp))
                 Text(subtitle, color = Muted, fontSize = 11.sp)
             }
@@ -1009,7 +1043,7 @@ private fun HeadingAppearanceScreen(context: Context, onBack: () -> Unit) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text("Başlık Görünümleri", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(PersonalizationStore.label(context,"Başlık Görünümleri"), color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             Text("Her bölümün solundaki alanı ayrı ayrı görsel veya yazı olarak düzenleyebilirsin. Bölüm adı sağda değişmeden kalır.", color = Muted, fontSize = 12.sp)
         }
@@ -1079,8 +1113,18 @@ private fun SettingsGroupRow(title: String, subtitle: String, onClick: () -> Uni
     }
 }
 
+internal val settingsChildren = linkedMapOf(
+    "VAKİT KARTLARI ARAYÜZ AYARI" to listOf("Kart Tasarımı","İKİNDİ HESAPLAMA YÖNTEMİ","VAKİT SIRALAMASI"),
+    "AD DÜZENLEME" to listOf("Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri"),
+    "SAYAÇ DÜZENLEME" to listOf("Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","TAKİP KUTUSU SÜTUN SAYISI","TAKİP KUTUSU BOYUTU"),
+    "GENEL GÖRÜNÜM" to listOf("YAZI BOYUTU","GÖRSEL YAKINLAŞTIRMA","UYGULAMA TEMASI"),
+    "BİLDİRİMLER" to listOf("NAMAZ VAKTİ BİLDİRİMLERİ","BİLDİRİM SESİ","HATIRLATMA SÜRESİ","KESİN ALARM İZNİ"),
+    "YEDEKLEME" to listOf("YEDEKLEME")
+)
+private val routedSettings = setOf("Kart Tasarımı","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri","Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları")
+
 @Composable
-private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, category: String?, onCategoryChange: (String?) -> Unit, onOpenSection: (String) -> Unit, onBack: () -> Unit) {
+private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, category: String?, detail: String?, onCategoryChange: (String?) -> Unit, onDetailChange: (String?) -> Unit, onOpenSection: (String) -> Unit, onBack: () -> Unit) {
     val appPreferences = remember {
         context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
     }
@@ -1093,6 +1137,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         context.getSharedPreferences("ibadet_notification_preferences", Context.MODE_PRIVATE)
     }
     val prayerNames = PrayerScheduleOrder.load(context)
+    var notificationPrayer by remember { mutableStateOf(prayerNames.first()) }
     var displayOrder by remember { mutableStateOf(PrayerScheduleOrder.load(context)) }
     var enabledPrayers by remember {
         mutableStateOf(prayerNames.associateWith { notificationPrefs.getBoolean("enabled_" + it, true) })
@@ -1155,47 +1200,30 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(category) { listState.scrollToItem(0) }
+    LaunchedEffect(category,detail) { listState.scrollToItem(0) }
     LazyColumn(
         Modifier.fillMaxSize().testTag("settings-list"),
         state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text(category ?: "Ayarlarım", color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        item { CustomSettingsHeader(PersonalizationStore.label(context,detail ?: category ?: "Ayarlarım"),onBack) }
+        if (category == null) {
+            item { SettingsTileGrid(settingsGroups.map { SettingChoice(it.first,PersonalizationStore.label(context,it.first)) }) { onCategoryChange(it) } }
+        } else if (detail == null) {
+            item { SettingsTileGrid(settingsChildren[category].orEmpty().map { SettingChoice(it,PersonalizationStore.label(context,it)) }) {
+                if (it in routedSettings) onOpenSection(it) else onDetailChange(it)
+            } }
+        } else when (detail) {
+            "İKİNDİ HESAPLAMA YÖNTEMİ" -> {
+                item {
+                    SettingsTileGrid(listOf(SettingChoice("HANAFI","Hanefî",selected=madhab=="HANAFI"),SettingChoice("SHAFI","Şâfiî",selected=madhab=="SHAFI"))) {
+                        madhab=it;appPreferences.edit().putString("madhab",it).apply()
+                        PrayerAlarmScheduler.schedule(context);PrayerWidgetProvider.refreshAll(context)
+                    }
+                }
             }
-        }
-        when (category) {
-            null -> items(settingsGroups, key = { it.first }) { (title, subtitle) ->
-                SettingsGroupRow(title, subtitle) { onCategoryChange(title) }
-            }
-            "VAKİT KARTLARI ARAYÜZ AYARI" -> {
-                item { SettingsGroupRow("Kart Tasarımı", "5+5+5 düzeni ve 15 renk kombinasyonu") { onOpenSection("Kart Tasarımı") } }
-        item {
-            Spacer(Modifier.height(10.dp))
-            Text("İKİNDİ HESAPLAMA YÖNTEMİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = madhab == "HANAFI", onClick = {
-                    madhab = "HANAFI"
-                    appPreferences.edit().putString("madhab", madhab).apply()
-                    PrayerAlarmScheduler.schedule(context)
-                    PrayerWidgetProvider.refreshAll(context)
-                })
-                Text("Hanefî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                Spacer(Modifier.width(10.dp))
-                RadioButton(selected = madhab == "SHAFI", onClick = {
-                    madhab = "SHAFI"
-                    appPreferences.edit().putString("madhab", madhab).apply()
-                    PrayerAlarmScheduler.schedule(context)
-                    PrayerWidgetProvider.refreshAll(context)
-                })
-                Text("Şâfiî", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-            }
-            Text("Türkiye hesaplama yöntemi korunur; yalnızca ikindi vakti mezhep tercihine göre değişir.", color = Muted, fontSize = 11.sp)
-        }
+            "VAKİT SIRALAMASI" -> {
         item {
             Text("VAKİT SIRALAMASI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Okları kullanarak vakitleri istediğin sıraya taşı. Bu sıra widget ve bildirim listesine uygulanır. Ana ekrandaki 5+5+5 düzeni korunur.", color = Muted, fontSize = 12.sp)
@@ -1226,60 +1254,21 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }
         }
             }
-            "AD DÜZENLEME" -> {
-                item { SettingsGroupRow("Vakit Adları", "15 vakit kartının başlığını düzenle") { onOpenSection("Vakit Adları") } }
-                item { SettingsGroupRow("Başlık Görünümleri", "Bölümlerin simge ve yazı görünümü") { onOpenSection("Başlık Görünümleri") } }
-            }
-            "SAYAÇ DÜZENLEME" -> {
-                items(listOf("Namazlarım", "Oruçlarım", "Zikirlerim", "Hatimlerim", "Allah", "Farz Namazlarımın Tesbihatları")) { section ->
-                    SettingsGroupRow(section, "Sayaç ve takip kayıtlarını düzenle") { onOpenSection(section) }
-                }
-        item {
-            Spacer(Modifier.height(10.dp))
-            Text("TAKİP KUTUSU SÜTUN SAYISI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                (3..5).forEach { columns ->
-                    Row(Modifier.weight(1f).clickable {
-                        gridColumns = columns
-                        appPreferences.edit().putInt("grid_columns", columns).apply()
-                    }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = gridColumns == columns, onClick = {
-                            gridColumns = columns
-                            appPreferences.edit().putInt("grid_columns", columns).apply()
-                        })
-                        Text("$columns", color = MaterialTheme.colorScheme.onSurface)
+            "TAKİP KUTUSU SÜTUN SAYISI" -> {
+                item {
+                    SettingsTileGrid((3..5).map { SettingChoice(it.toString(),it.toString(),selected=gridColumns==it) }) {
+                        gridColumns=it.toInt();appPreferences.edit().putInt("grid_columns",gridColumns).apply()
                     }
                 }
             }
-        }
-        item {
-            Spacer(Modifier.height(10.dp))
-            Text("TAKİP KUTUSU BOYUTU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.weight(1f).clickable {
-                    gridSize = "compact"
-                    appPreferences.edit().putString("grid_size", gridSize).apply()
-                }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = gridSize == "compact", onClick = {
-                        gridSize = "compact"
-                        appPreferences.edit().putString("grid_size", gridSize).apply()
-                    })
-                    Text("11–15 sırası", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
-                }
-                Row(Modifier.weight(1f).clickable {
-                    gridSize = "large"
-                    appPreferences.edit().putString("grid_size", gridSize).apply()
-                }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = gridSize == "large", onClick = {
-                        gridSize = "large"
-                        appPreferences.edit().putString("grid_size", gridSize).apply()
-                    })
-                    Text("1–5 sırası", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+            "TAKİP KUTUSU BOYUTU" -> {
+                item {
+                    SettingsTileGrid(listOf(SettingChoice("compact","11–15 sırası",selected=gridSize=="compact"),SettingChoice("large","1–5 sırası",selected=gridSize=="large"))) {
+                        gridSize=it;appPreferences.edit().putString("grid_size",gridSize).apply()
+                    }
                 }
             }
-        }
-            }
-            "GENEL GÖRÜNÜM" -> {
+            "YAZI BOYUTU" -> {
         item {
             Text("YAZI BOYUTU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Küçükten büyüğe: ${(textScale * 100).toInt()}% • Tüm sekmelere uygulanır.", color = Muted, fontSize = 12.sp)
@@ -1289,6 +1278,8 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 Text("A+ Büyük", color = Muted, fontSize = 11.sp)
             }
         }
+            }
+            "GÖRSEL YAKINLAŞTIRMA" -> {
         item {
             Text("GÖRÜNÜM / GÖRSEL YAKINLAŞTIRMA", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Ekran öğeleri ve görseller: ${(imageScale * 100).toInt()}% • Tüm sekmelere uygulanır.", color = Muted, fontSize = 12.sp)
@@ -1299,40 +1290,13 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }
             Text("Bu iki ayar ana ekran widget'ının yazı ve iç boşluk ölçeğine de uygulanır.", color = Muted, fontSize = 10.sp)
         }
-        item {
-            Text("UYGULAMA TEMASI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text("Seçtiğin tema uygulama yeniden açıldığında da korunur.", color = Muted, fontSize = 12.sp)
-        }
-        items(appThemes.size) { index ->
-            val theme = appThemes[index]
-            val selected = theme.id == themeId
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onThemeChange(theme.id) },
-                shape = RoundedCornerShape(15.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-            ) {
-                Row(
-                    Modifier.padding(15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        Modifier.size(38.dp).background(theme.primary, CircleShape).border(2.dp, theme.secondary, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (selected) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(theme.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                        Text(theme.description, color = Muted, fontSize = 12.sp)
-                    }
-                    if (selected) Text("Seçili", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+            "UYGULAMA TEMASI" -> {
+                item {
+                    SettingsTileGrid(appThemes.map { SettingChoice(it.id,it.title,listOf(it.primary,it.secondary,it.background),selected=themeId==it.id) },onThemeChange)
                 }
             }
-        }
-            }
-            "BİLDİRİMLER" -> {
+            "NAMAZ VAKTİ BİLDİRİMLERİ" -> {
         item {
             Spacer(Modifier.height(10.dp))
             Text("NAMAZ VAKTİ BİLDİRİMLERİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1348,8 +1312,9 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 ) { Text("Bildirim iznini ver") }
             }
         }
-        items(prayerNames.size) { index ->
-            val prayer = prayerNames[index]
+                item { SettingsTileGrid(prayerNames.map { SettingChoice(it,PrayerCardNames.load(context,it)?:it,selected=notificationPrayer==it) }) { notificationPrayer=it } }
+        item {
+            val prayer = notificationPrayer
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -1396,6 +1361,8 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 }
             }
         }
+            }
+            "BİLDİRİM SESİ" -> {
         item {
             Text("BİLDİRİM SESİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text(
@@ -1431,6 +1398,8 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 ) { Text("Seçilen sesi dinle") }
             }
         }
+            }
+            "HATIRLATMA SÜRESİ" -> {
         item {
             Text("HATIRLATMA SÜRESİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text(
@@ -1448,6 +1417,8 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
                 steps = 11
             )
         }
+            }
+            "KESİN ALARM İZNİ" -> {
         item {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 OutlinedButton(
@@ -1468,7 +1439,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             "YEDEKLEME" -> {
         item {
             Spacer(Modifier.height(10.dp))
-            Text("YEDEKLEME", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(PersonalizationStore.label(context,"YEDEKLEME"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Takipler, notlar, ayarlar, konum ve indirilen meal kayıtlarını tek bir dosyada sakla. Dosya şifrelenmez; güvenli yerde tutabilir ve Drive'a kendin yükleyebilirsin.", color = Muted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -1485,6 +1456,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }
         }
             }
+            else -> Unit
         }
     }
 }
@@ -1531,10 +1503,10 @@ private fun TrackingScreen(
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(PersonalizationStore.label(context,title), color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
-        Text(if (title == "Hatimlerim") "Tamamlanan sayfa: $safeCompleted / 604" else "Tamamlanan toplam: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(if (title == "Hatimlerim") "${PersonalizationStore.label(context,PersonalizationStore.counterKey(title,"Genel"),"Tamamlanan sayfa")}: $safeCompleted / 604" else "${PersonalizationStore.label(context,PersonalizationStore.counterKey(title,"Genel"),"Tamamlanan toplam")}: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Bu sayfa", color = Muted, fontSize = 12.sp)
@@ -1711,7 +1683,7 @@ private fun WidgetApprovalScreen(
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 10.dp))
-            Text("WIDGET İŞLEM GEÇMİŞİ", color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(PersonalizationStore.label(androidx.compose.ui.platform.LocalContext.current,"Widget İşlem Geçmişi","WIDGET İŞLEM GEÇMİŞİ"), color = MaterialTheme.colorScheme.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             when (selectedHistoryTab) {

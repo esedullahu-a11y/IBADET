@@ -174,7 +174,7 @@ fun LiveBroadcastScreen(onBack: () -> Unit) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("‹ Geri") }
             Spacer(Modifier.weight(1f))
-            Text("CANLI YAYIN", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(PersonalizationStore.label(context,"Canlı Yayın","CANLI YAYIN"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         }
         Text("Mekke ve Medine yayınlarını ayrı ayrı izle.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

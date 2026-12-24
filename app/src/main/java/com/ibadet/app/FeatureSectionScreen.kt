@@ -268,7 +268,7 @@ fun FeatureSectionScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
                     modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(PersonalizationStore.label(context,title), color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -389,7 +389,7 @@ fun FeatureSectionScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(dhikr, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                                Text(PersonalizationStore.counterLabel(context,title,dhikr), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                                 Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
                                 val activeSession = remember(sessionRevision, dhikr) { CounterHistoryStore.session(context, title, dhikr) }
                                 if (activeSession != null) {
@@ -642,7 +642,7 @@ fun FeatureSectionScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(prayer, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(PersonalizationStore.counterLabel(context,title,prayer), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text("$count zikir", color = featureMuted, fontSize = 12.sp)
                                 val activeSession = remember(sessionRevision, prayer) { CounterHistoryStore.session(context, title, prayer) }
                                 if (activeSession != null) {

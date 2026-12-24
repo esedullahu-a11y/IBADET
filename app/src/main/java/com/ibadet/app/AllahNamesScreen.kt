@@ -254,7 +254,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text("Allah", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(PersonalizationStore.label(context,"Allah"), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
             Text("Allah'ın güzel isimleri ve hadislerde bildirilen diğer isim/nitelemeler.", color = Color(0xFF71847E), fontSize = 12.sp)
             Text("Meşhur 99'luk tertip bütün ilâhî isimlerin sayısını sınırlamaz; kaynaklarda farklı tertipler bulunur.", color = Color(0xFF71847E), fontSize = 11.sp)
@@ -264,7 +264,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("SEÇİLİ İSİM", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     Text(selected.arabic, color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                    Text(selected.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(PersonalizationStore.counterLabel(context,"Allah",selected.name), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Text(selected.meaning, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
                     Text("Kaynak: ${selected.source}", color = Color(0xFF71847E), fontSize = 10.sp)
                     Text("${formatAllahCount(selectedCount)} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -300,7 +300,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                 border = if (selected.name == entry.name) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(entry.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(PersonalizationStore.counterLabel(context,"Allah",entry.name), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                         Text(entry.arabic, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
                         Text(entry.meaning, color = Color(0xFF71847E), fontSize = 11.sp)
                     }
@@ -318,7 +318,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                 border = if (selected.name == entry.name) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(entry.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(PersonalizationStore.counterLabel(context,"Allah",entry.name), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                         Text(entry.arabic, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
                         Text(entry.meaning, color = Color(0xFF71847E), fontSize = 11.sp)
                         Text("Kaynak: ${entry.source}", color = Color(0xFF71847E), fontSize = 9.sp)
@@ -337,7 +337,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                 border = if (selected.name == entry.name) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(entry.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                        Text(PersonalizationStore.counterLabel(context,"Allah",entry.name), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                         Text(entry.arabic, color = MaterialTheme.colorScheme.primary, fontSize = 20.sp)
                         Text(entry.meaning, color = Color(0xFF71847E), fontSize = 11.sp)
                         Text("Kaynak: ${entry.source}", color = Color(0xFF71847E), fontSize = 9.sp)

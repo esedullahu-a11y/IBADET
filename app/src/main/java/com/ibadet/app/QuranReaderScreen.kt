@@ -351,7 +351,7 @@ fun QuranReaderScreen(context: Context, onBack: () -> Unit) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
                 modifier = Modifier.clickable { goBack() }.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
-                Text("KUR'AN'I KERİM", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(PersonalizationStore.label(context,"Kur’an-ı Kerim","KUR'AN'I KERİM"), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("Çevrimdışı Uthmani mushaf", color = quranMuted, fontSize = 11.sp)
             }
             TextButton(onClick = { openLast() }) { Text("Kaldığım yer") }

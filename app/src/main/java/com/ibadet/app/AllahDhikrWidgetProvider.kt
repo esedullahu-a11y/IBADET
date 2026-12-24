@@ -17,6 +17,7 @@ internal data class UniversalWidgetPalette(
 )
 
 internal fun universalWidgetPaletteFor(themeId: String): UniversalWidgetPalette = when (themeId) {
+    DEFAULT_APP_THEME -> UniversalWidgetPalette(0xFFF4FAFC.toInt(), 0xFFFFFFFF.toInt(), 0xFF186A48.toInt(), 0xFF2374A7.toInt(), 0xFF173B49.toInt())
     "mint" -> UniversalWidgetPalette(0xFFF1F8F6.toInt(), 0xFFFFFFFF.toInt(), 0xFF318878.toInt(), 0xFF75BDAE.toInt(), 0xFF24443E.toInt())
     "night" -> UniversalWidgetPalette(0xFF101B2A.toInt(), 0xFF1B2A3D.toInt(), 0xFF315C91.toInt(), 0xFF6D9BCB.toInt(), 0xFFEAF1FA.toInt())
     "purple" -> UniversalWidgetPalette(0xFFF7F4FA.toInt(), 0xFFFFFFFF.toInt(), 0xFF7651A6.toInt(), 0xFFA78BCB.toInt(), 0xFF352746.toInt())
@@ -122,7 +123,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             val section = widgetPrefs.getString("widget_${id}_section", "Zikirlerim") ?: "Zikirlerim"
             val item = widgetPrefs.getString("widget_${id}_item", "Allah") ?: "Allah"
             val appPrefs = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
-            val themeId = appPrefs.getString("theme_id", "emerald") ?: "emerald"
+            val themeId = appPrefs.getString("theme_id", DEFAULT_APP_THEME) ?: DEFAULT_APP_THEME
             val palette = universalWidgetPaletteFor(themeId)
             val scale = appPrefs.getFloat("text_scale", 1f).coerceIn(0.8f, 1.5f)
             val imageScale = appPrefs.getFloat("image_scale", 1f).coerceIn(0.85f, 1.3f)
@@ -157,7 +158,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             views.setTextViewTextSize(R.id.allah_widget_plus, TypedValue.COMPLEX_UNIT_SP, if (tiny) 14f else if (compact) 16f else 20f)
             views.setTextViewTextSize(R.id.allah_widget_minus, TypedValue.COMPLEX_UNIT_SP, if (tiny) 14f else if (compact) 16f else 20f)
             val genericItems = setOf("Genel içerik", "Oruç günleri", "Ramazan günleri", "Kur’an sayfaları (1–604)")
-            views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) section else item)
+            views.setTextViewText(R.id.allah_widget_name, if (item in genericItems) PersonalizationStore.label(context,section) else PersonalizationStore.counterLabel(context,section,item))
             views.setTextViewText(R.id.allah_widget_count, widgetSummaryFor(context, section, item))
             val sessionSnapshot = widgetSessionFor(context, section, item)
             val sessionSummary = widgetSessionSummaryFor(context, section, item)
@@ -208,7 +209,7 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.allah_widget_heading_text, android.view.View.VISIBLE)
                 }
             }
-            views.setTextViewText(R.id.allah_widget_title, section)
+            views.setTextViewText(R.id.allah_widget_title, PersonalizationStore.label(context,section))
             views.setTextViewTextSize(R.id.allah_widget_title, TypedValue.COMPLEX_UNIT_SP, (if (compact) 9f else 13f) * scale)
             views.setTextViewTextSize(R.id.allah_widget_heading_text, TypedValue.COMPLEX_UNIT_SP, if (compact) 8f else 10f)
             views.setViewVisibility(R.id.allah_widget_title, if (tiny) android.view.View.GONE else android.view.View.VISIBLE)

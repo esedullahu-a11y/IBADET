@@ -3,7 +3,7 @@ package com.ibadet.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso.pressBack
-import org.junit.Assert.assertEquals
+import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
@@ -13,41 +13,57 @@ class SettingsNavigationTest {
     @Test fun hardwareBackReturnsThroughSettingsAndKeepsSelectedColor() {
         val context = compose.activity
         val oldColor = PrayerCardColors.load(context)
+        fun choice(id: String) = compose.onNodeWithTag("settings-choice-$id")
         try {
-            // A pending widget approval is not discarded when returning home.
             if (compose.onAllNodesWithTag("home-sections-list").fetchSemanticsNodes().isEmpty()) pressBack()
             val home = compose.onNodeWithTag("home-sections-list")
             home.assertIsDisplayed()
             home.performScrollToNode(hasTestTag("section-Ayarlarım"))
             compose.onNodeWithTag("section-Ayarlarım").performClick()
-            compose.onNodeWithText("VAKİT KARTLARI ARAYÜZ AYARI").assertIsDisplayed().performClick()
-            compose.onNodeWithText("Kart Tasarımı").assertIsDisplayed().performClick()
-            compose.onNodeWithText("VAKİT KARTLARIN TASARIMI").assertIsDisplayed()
+            val firstRow = settingsGroups.take(5).map { choice(it.first).assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+            firstRow.forEach { assertEquals(firstRow.first().top,it.top,1f);assertEquals(firstRow.first().width,it.width,2f) }
+            firstRow.zipWithNext().forEach { (a,b) -> assertTrue(a.right <= b.left) }
+            choice("VAKİT KARTLARI ARAYÜZ AYARI").performClick()
+            choice("Kart Tasarımı").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("card-settings-menu").assertIsDisplayed()
+            choice("VAKİT KARTLARIN TASARIMI").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("prayer-design-settings").assertIsDisplayed()
             compose.onAllNodesWithText("Tema 2", substring = true).assertCountEquals(0)
-            compose.onNodeWithTag("prayer-color-settings").performScrollToNode(hasTestTag("prayer-color-sun"))
-            compose.onNodeWithTag("prayer-color-sun").performClick()
+            pressBack()
+            choice("VAKİT KARTLARIN RENKLERİ").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("prayer-color-settings").assertIsDisplayed()
+            val colors=PrayerCardColors.options.take(5).map { choice("prayer-color-${it.id}").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+            colors.forEach { assertEquals(colors.first().top,it.top,1f); assertEquals(colors.first().width,it.width,2f) }
+            choice("prayer-color-sun").performClick()
             compose.waitForIdle()
             assertEquals("sun", PrayerCardColors.load(context))
             pressBack()
-            compose.onNodeWithText("Kart Tasarımı").assertIsDisplayed()
+            compose.onNodeWithTag("card-settings-menu").assertIsDisplayed()
             pressBack()
-            compose.onNodeWithText("AD DÜZENLEME").assertIsDisplayed().performClick()
-            compose.onNodeWithText("Vakit Adları").assertIsDisplayed().performClick()
+            choice("Kart Tasarımı").assertIsDisplayed()
+            pressBack()
+            choice("AD DÜZENLEME").performClick()
+            choice("Vakit Adları").performClick()
             compose.onNodeWithTag("prayer-name-settings").assertIsDisplayed()
             pressBack()
-            compose.onNodeWithText("Vakit Adları").assertIsDisplayed()
+            choice("Vakit Adları").assertIsDisplayed()
             pressBack()
-            compose.onNodeWithText("SAYAÇ DÜZENLEME").assertIsDisplayed().performClick()
-            compose.onNodeWithText("Namazlarım").assertIsDisplayed()
+            choice("SAYAÇ DÜZENLEME").performClick()
+            choice("Özel Sayaçlar").performClick()
+            compose.onNodeWithTag("personal-counter-screen").assertIsDisplayed()
+            choice("Vakitler").performClick()
+            compose.onNodeWithTag("custom-add-counter").assertIsDisplayed()
             pressBack()
-            compose.onNodeWithText("Ayarlarım").assertIsDisplayed()
+            choice("Vakitler").assertIsDisplayed()
+            pressBack()
+            choice("Özel Sayaçlar").assertIsDisplayed()
+            pressBack()
+            choice("SAYAÇ DÜZENLEME").assertIsDisplayed()
             pressBack()
             home.assertIsDisplayed()
             compose.onNodeWithTag("section-Ayarlarım").assertIsDisplayed()
             pressBack()
             home.assertIsDisplayed()
-        } finally {
-            PrayerCardColors.save(context, oldColor)
-        }
+        } finally { PrayerCardColors.save(context,oldColor) }
     }
 }

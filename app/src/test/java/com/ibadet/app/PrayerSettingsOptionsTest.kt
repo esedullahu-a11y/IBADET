@@ -13,6 +13,8 @@ class PrayerSettingsOptionsTest {
             assertEquals(PrayerCardColors.kerahat, PrayerCardColors.forCard(option.id, true))
         }
         assertEquals(PrayerCardColors.DEFAULT, PrayerCardColors.find("invalid").id)
+        assertEquals("white_green_blue", PrayerCardColors.DEFAULT)
+        assertEquals("white_green_blue", DEFAULT_APP_THEME)
         assertEquals(1, PrayerCardThemes.options.size)
         assertEquals(15, PrayerCardThemes.displayOrder.size)
     }

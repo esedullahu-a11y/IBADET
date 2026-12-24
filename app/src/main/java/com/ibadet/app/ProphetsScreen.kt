@@ -217,7 +217,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
             Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
                 modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
-                Text("PEYGAMBERLERİMİZ", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(PersonalizationStore.label(context,"Peygamberlerimiz","PEYGAMBERLERİMİZ"), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("Profilleri düzenleyebilir, silebilir ve geri getirebilirsin.", color = Color(0xFF71847E), fontSize = 11.sp)
             }
             TextButton(onClick = { showDeleted = !showDeleted }) {
