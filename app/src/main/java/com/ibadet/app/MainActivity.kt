@@ -416,7 +416,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
     val sectionCustomizationPrefs = remember(context) { context.getSharedPreferences("ibadet_section_customization", Context.MODE_PRIVATE) }
     val prayerCardPrefs = remember(context) { context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE) }
     var prayerCardShape by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_shape", "classic") ?: "classic") }
-    var prayerCardColor by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_color", "classic") ?: "classic") }
+    var prayerCardColor by remember { mutableStateOf(prayerCardPrefs.getString("prayer_card_color", "turquoise_green") ?: "turquoise_green") }
     var prayerDurationFormat by remember { mutableStateOf(prayerCardPrefs.getString("prayer_duration_format", "hhmmss").let { if (it == "hhmm") "hhmm" else "hhmmss" }) }
     var showPrayerCardSettings by remember { mutableStateOf(false) }
     var location by remember(context) {
@@ -722,6 +722,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                                 modifier = Modifier.weight(1f).height(54.dp).clickable {
                                     prayerCardPrefs.edit().putString("prayer_duration_format", key).commit()
                                     prayerDurationFormat = prayerCardPrefs.getString("prayer_duration_format", key) ?: key
+                                    showPrayerCardSettings = false
                                     PrayerWidgetProvider.refreshAll(context)
                                 },
                                 shape = RoundedCornerShape(10.dp),
