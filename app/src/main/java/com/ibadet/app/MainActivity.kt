@@ -561,44 +561,6 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
         contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(48.dp).background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape
-                    ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("ا", color = MaterialTheme.colorScheme.primary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("İBADET", color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text("İbadet yolculuğunda yanında", color = Muted, fontSize = 12.sp)
-                }
-                Text("☾", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp)
-            }
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("BUGÜNÜ HUZURLA DEĞERLENDİR", color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text(
-                        prayerState?.let { "Şu an " + it.currentName + " vakti" } ?: "Her güzel niyet bir başlangıçtır",
-                        color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "İbadetlerini takip et, hedeflerini düzenle ve kaldığın yerden devam et.",
-                        color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 18.sp
-                    )
-                }
-            }
-        }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -607,50 +569,13 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                         Text("VAKİTLER", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("Günlük vakit durumun", color = Muted, fontSize = 11.sp)
                     }
-                    val madhabLabel = if (
-                        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
-                            .getString("madhab", "HANAFI") == "SHAFI"
-                    ) "ŞÂFİÎ" else "HANEFÎ"
-                    Text(madhabLabel, color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
-                }
-
-                val currentValue = prayerState?.currentName ?: "Konum bekleniyor"
-                val cards = listOf(
-                    Triple("ŞU ANKİ VAKİT • BAŞLANGIÇ SAATİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatClock(it.currentStartMillis) } ?: currentValue, "◷"),
-                    Triple("ŞU ANKİ VAKTİN GEÇEN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.elapsedMillis) } ?: "--:--:--", "↗"),
-                    Triple("ŞU ANKİ VAKTİN KALAN SÜRESİ", prayerState?.let { it.currentName + "\n" + PrayerTimeEngine.formatDuration(it.remainingMillis) } ?: "--:--:--", "⌛"),
-                    Triple("SONRAKİ VAKTİN ZAMANI", prayerState?.let { it.nextName + "\n" + PrayerTimeEngine.formatClock(it.nextMillis) } ?: "—", "→")
-                )
-                cards.chunked(2).forEach { rowCards ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowCards.forEach { (label, value, symbol) ->
-                            Card(
-                                modifier = Modifier.weight(1f).height(112.dp),
-                                shape = RoundedCornerShape(17.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                            ) {
-                                Column(
-                                    Modifier.fillMaxSize().padding(13.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(label, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.sp, lineHeight = 10.sp)
-                                    }
-                                    Text(
-                                        value,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontSize = if (value.length > 15) 13.sp else 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        lineHeight = 20.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        "KART TASARIMI",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.clickable { onOpen("Ayarlarım") }.padding(horizontal = 4.dp, vertical = 8.dp)
+                    )
                 }
 
                 prayerState?.let { state ->
