@@ -416,11 +416,13 @@ private fun PrayerScheduleCard(
                 Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, minLines = 2)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Başlangıç\nzamanı", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                        Text("Başlangıç", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, letterSpacing = (-0.35).sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.fillMaxWidth())
+                        Text("zamanı", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                         Text(startText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Bitiş\nzamanı", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                        Text("Bitiş", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip, modifier = Modifier.fillMaxWidth())
+                        Text("zamanı", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                         Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
