@@ -428,7 +428,6 @@ private fun PrayerScheduleCard(
                     Text("KALAN SÜRE", color = ink, fontSize = 6.5.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
                     Text(PrayerCardThemes.formatDuration(remaining, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                 }
-                }
             }
         }
     }
