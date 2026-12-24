@@ -120,7 +120,8 @@ private fun PrayerMetricCell(
             Text(
                 value,
                 color = color,
-                fontSize = valueSize,\n                letterSpacing = (-0.25).sp,
+                fontSize = valueSize,
+                letterSpacing = (-0.25).sp,
                 lineHeight = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
