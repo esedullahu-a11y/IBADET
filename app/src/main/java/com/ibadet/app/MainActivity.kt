@@ -392,44 +392,45 @@ private fun PrayerScheduleCard(
     val elapsed = if (start != null) (nowMillis - start).coerceAtLeast(0L) else 0L
     val remaining = if (end != null) (end - nowMillis).coerceAtLeast(0L) else 0L
     val titleSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 9.sp
-    val labelSize = if (themeId == PrayerCardThemes.SOFT) 8.sp else 7.sp
-    val timeSize = if (themeId == PrayerCardThemes.SOFT) 11.sp else 10.sp
+    val labelSize = 7.sp
+    val timeSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 9.sp
+    val durationSize = if (themeId == PrayerCardThemes.SOFT) 9.sp else 7.sp
     Card(
-        modifier = modifier.height(if (preview) 145.dp else 174.dp),
+        modifier = modifier.height(if (preview) 145.dp else 150.dp),
         shape = RoundedCornerShape(if (themeId == PrayerCardThemes.SOFT) 17.dp else 15.dp),
         colors = CardDefaults.cardColors(containerColor = background),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 7.dp),
+            Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             if (item.name == "KABİR NUR") {
-                Text("🛏️", fontSize = 24.sp, lineHeight = 27.sp)
-                Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("UYUYUNCA", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("🕌", fontSize = 22.sp, lineHeight = 24.sp)
+                Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3)
+                Text("UYUYUNCA", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
             } else {
                 if (item.name == "TEHECCÜD") Text("🌙", fontSize = 20.sp, lineHeight = 22.sp)
                 Text(title, color = accent, fontSize = titleSize, fontWeight = FontWeight.ExtraBold, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, minLines = 2)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (themeId == PrayerCardThemes.SOFT) "Başlangıç" else "Başlangıç\nsaati", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, lineHeight = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Text(startText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text(if (themeId == PrayerCardThemes.SOFT) "Başlangıç" else "Başlangıç\nsaati", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, lineHeight = 8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                        Text(startText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (themeId == PrayerCardThemes.SOFT) "Bitiş" else "Bitiş\nsaati", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, lineHeight = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text(if (themeId == PrayerCardThemes.SOFT) "Bitiş" else "Bitiş\nsaati", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, lineHeight = 8.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                        Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Geçen süre", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
-                        Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text("Geçen\nsüre", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 8.sp, maxLines = 2)
+                        Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Kalan süre", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
-                        Text(PrayerCardThemes.formatDuration(remaining, themeId), color = ink, fontSize = if (themeId == PrayerCardThemes.SOFT) 10.sp else 8.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text("Kalan\nsüre", color = ink, fontSize = labelSize, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 8.sp, maxLines = 2)
+                        Text(PrayerCardThemes.formatDuration(remaining, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -596,7 +597,7 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("home-sections-list"),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 6.dp, top = 18.dp, end = 6.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
 
@@ -619,10 +620,9 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
                 prayerState?.let { state ->
                     val scheduleByName = PrayerTimeEngine.dailyDisplayItems(state, nowMillis).associateBy { it.name }
                     val schedule = PrayerCardThemes.displayOrder.mapNotNull { scheduleByName[it] }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("VAKİTLER VE KERAhat VAKİTLERİ".uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         schedule.chunked(5).forEach { rowItems ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 rowItems.forEach { item ->
                                     PrayerScheduleCard(
                                         item = item,
