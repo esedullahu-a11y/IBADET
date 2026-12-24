@@ -461,19 +461,34 @@ private fun HomeScreen(context: Context, onOpen: (String) -> Unit) {
             val cachedLocation = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
                 .mapNotNull { name -> runCatching { manager.getLastKnownLocation(name) }.getOrNull() }
                 .maxByOrNull { it.time }
+            var fallbackListener: LocationListener? = null
             fun applyResolvedLocation(result: Location) {
                 location = result
                 context.getSharedPreferences("ibadet_location", Context.MODE_PRIVATE).edit()
                     .putFloat("lat", result.latitude.toFloat()).putFloat("lon", result.longitude.toFloat()).apply()
+                fallbackListener?.let { listener -> runCatching { manager.removeUpdates(listener) } }
                 PrayerWidgetProvider.refreshAll(context)
                 PrayerAlarmScheduler.schedule(context)
                 locationStatus = "Konum hazır"
             }
+            fallbackListener = object : LocationListener {
+                override fun onLocationChanged(result: Location) = applyResolvedLocation(result)
+                override fun onProviderEnabled(providerName: String) {}
+                override fun onProviderDisabled(providerName: String) {
+                    if (location == null) locationStatus = "Konum sağlayıcısı kapatıldı."
+                }
+                @Deprecated("Deprecated by Android")
+                override fun onStatusChanged(providerName: String?, status: Int, extras: Bundle?) {}
+            }
+            manager.requestLocationUpdates(provider, 0L, 0f, fallbackListener!!, Looper.getMainLooper())
             if (cachedLocation != null) applyResolvedLocation(cachedLocation)
             locationStatus = if (cachedLocation != null) "Kayıtlı konumla vakitler gösteriliyor; konum güncelleniyor…" else "Konum alınıyor…"
             Handler(Looper.getMainLooper()).postDelayed({
+                fallbackListener?.let { listener -> runCatching { manager.removeUpdates(listener) } }
                 if (locationStatus.startsWith("Konum alınıyor")) {
                     locationStatus = "Konum alınamadı. Konum iznini ve GPS'i kontrol edip yeniden dene."
+                } else if (locationStatus.contains("konum güncelleniyor")) {
+                    locationStatus = "Kayıtlı konumla vakitler gösteriliyor."
                 }
             }, 15_000L)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
