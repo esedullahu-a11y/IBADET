@@ -419,24 +419,24 @@ private fun PrayerScheduleCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("BAŞLANGIÇ\nZAMANI", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 8.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                            Text("BAŞLANGIÇ VAKTİ", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             Text(startText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("BİTİŞ\nZAMANI", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, lineHeight = 8.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                            Text("BİTİŞ VAKTİ", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false)
                             Text(endText, color = ink, fontSize = timeSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                         }
                     }
                     Column(
                         Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Text("GEÇEN SÜRE", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
+                        Text("GEÇEN SÜRE", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
                         Text(PrayerCardThemes.formatDuration(elapsed, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                        Text("KALAN SÜRE", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
+                        Text("KALAN SÜRE", color = ink, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
                         Text(PrayerCardThemes.formatDuration(remaining, themeId), color = ink, fontSize = durationSize, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
