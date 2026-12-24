@@ -249,6 +249,7 @@ fun PrayerScheduleCards(
                             Spacer(Modifier.weight(1f))
                     }
                 }
+                }
                 repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
