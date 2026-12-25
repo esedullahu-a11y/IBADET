@@ -13,6 +13,10 @@ import org.junit.Test
 internal fun sendHardwareBack() {
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
     ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("input keyevent 4")).use { it.readBytes() }
+    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    // BACK delivery and Compose recomposition are asynchronous on API 35.
+    android.os.SystemClock.sleep(350)
+    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 }
 
 class SettingsNavigationTest {
