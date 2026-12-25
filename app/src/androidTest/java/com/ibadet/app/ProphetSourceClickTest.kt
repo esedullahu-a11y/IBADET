@@ -158,6 +158,7 @@ class ProphetSourceClickTest {
         compose.onNodeWithTag("home-sections-list")
             .performScrollToNode(hasTestTag("section-Zikirlerim"))
         compose.onNodeWithTag("section-Zikirlerim").performClick()
+        compose.onNodeWithTag("annual-catalog-ZİKİR SAYAÇLARIM").performClick()
         compose.waitForIdle()
 
         listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat").forEach { name ->

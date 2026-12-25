@@ -892,7 +892,7 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
     }
     Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("‹",Modifier.clickable { back() }.padding(end=8.dp),fontSize=32.sp,color=MaterialTheme.colorScheme.primary)
+            Text("‹",Modifier.testTag("annual-back").clickable { back() }.padding(end=8.dp),fontSize=32.sp,color=MaterialTheme.colorScheme.primary)
             Text(upperTr(section),Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Bold)
             TextButton(onClick=onSettings,modifier=Modifier.testTag("section-settings")) { Text("⚙") }
         }

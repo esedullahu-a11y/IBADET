@@ -117,7 +117,7 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
     var names by remember { mutableStateOf(WorshipGoals.names(context,section)) }
     var selected by remember(group) { mutableStateOf<String?>(null) }
     var savedNotice by remember(group) { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled=group!=null) { group=null }
+    androidx.activity.compose.BackHandler { if(group!=null) group=null else onBack() }
     if(group=="hedef") {
         CompactGoalSettings(context,section,names) { group=null }
         return
