@@ -192,16 +192,16 @@ private fun CompactGoalSettings(context:Context,section:String,names:List<String
     var saved by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().testTag("worship-goal-settings").padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         CustomSettingsHeader("HEDEF VE SAYAÇ",onBack)
-        if(categories.size>1) SettingsTileGrid(categories.map { SettingChoice(it,it,selected=it==category) }) { category=it }
+        if(categories.size>1) SettingsTileGrid(categories.map { SettingChoice(it,it,selected=it==category) }) { category=it; saved=false }
         Text("HEDEF BELİRLE",color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
             listOf(100,300,500,700,1000).forEach { preset ->
-                OutlinedButton(onClick={selectedItem?.let { targets[it]=preset.toString();dirty[it]=true };saved=false},enabled=selectedItem!=null,modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)) { Text(preset.toString(),fontSize=12.sp) }
+                OutlinedButton(onClick={selectedItem?.let { targets[it]=preset.toString();dirty[it]=true };saved=false},enabled=selectedItem!=null,modifier=Modifier.weight(1f).testTag("goal-preset-"+preset),contentPadding=PaddingValues(2.dp)) { Text(preset.toString(),fontSize=12.sp) }
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             items(visible,key={it}) { item ->
-                OutlinedButton(onClick={selectedItem=if(selectedItem==item) null else item},modifier=Modifier.fillMaxWidth()) { Text(upperTr(PersonalizationStore.counterLabel(context,section,item)),fontSize=12.sp) }
+                OutlinedButton(onClick={selectedItem=if(selectedItem==item) null else item;saved=false},modifier=Modifier.fillMaxWidth().testTag("goal-select-"+item)) { Text(upperTr(PersonalizationStore.counterLabel(context,section,item)),fontSize=12.sp) }
                 if(selectedItem==item) {
                 Surface(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -218,7 +218,7 @@ private fun CompactGoalSettings(context:Context,section:String,names:List<String
         }
         }
         Button(onClick={
-            names.filter { dirty[it]==true }.forEach { item ->
+            names.filter { it==selectedItem && dirty[it]==true }.forEach { item ->
                 targets[item]?.toIntOrNull()?.let { WorshipGoals.save(context,section,item,it) }
                 if(section=="Zikirlerim") {
                     val before=dhikrPrefs.getInt("dhikr_"+item,ALLAH_DHIKR_BASELINE)
@@ -230,8 +230,8 @@ private fun CompactGoalSettings(context:Context,section:String,names:List<String
                 }
             }
             if(section=="Zikirlerim") AllahDhikrWidgetProvider.refreshAll(context)
-            dirty.clear()
+            selectedItem?.let { dirty.remove(it) }
             saved=true
-        },modifier=Modifier.fillMaxWidth().testTag("worship-save-all"),enabled=targets.values.all { it.toIntOrNull()!=null } && counts.values.all { it.toIntOrNull()!=null }) { Text(if(saved) "KAYDEDİLDİ" else "KAYDET") }
+        },modifier=Modifier.fillMaxWidth().testTag("worship-save-all"),enabled=selectedItem?.let { targets[it]?.toIntOrNull()!=null && (section!="Zikirlerim" || counts[it]?.toIntOrNull()!=null) }==true) { Text(if(saved) "KAYDEDİLDİ" else "KAYDET") }
     }
 }
