@@ -627,8 +627,11 @@ fun FeatureSectionScreen(
                 item { Text("Her vakit için sayaç ayrı tutulur.", color = featureMuted, fontSize = 12.sp) }
                 items(listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")) { prayer ->
                     val count = counters[prayer] ?: 0
+                    var expanded by remember(prayer) { mutableStateOf(false) }
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            Row(Modifier.fillMaxWidth().clickable { expanded=!expanded }.padding(8.dp),verticalAlignment=Alignment.CenterVertically) { Text(upperTr(PersonalizationStore.counterLabel(context,title,prayer)),Modifier.weight(1f),fontWeight=FontWeight.SemiBold); Text(if(expanded) "−" else "›") }
+                            if(expanded) {
                             WorshipSummary(context,title,prayer,count,currentWorshipCount(title,prayer))
                         Row(
                             Modifier.fillMaxWidth().padding(4.dp),
@@ -652,6 +655,7 @@ fun FeatureSectionScreen(
                                 CounterHistoryStore.recordChange(context, title, prayer, count, next)
                             }) { Text("+") }
                             TextButton(onClick = { confirmPrayerReset = prayer }) { Text("Sıfırla") }
+                        }
                         }
                         }
                     }

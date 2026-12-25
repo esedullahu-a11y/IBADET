@@ -123,7 +123,7 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
     LazyColumn(Modifier.fillMaxSize().testTag("worship-settings"),contentPadding=PaddingValues(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item { CustomSettingsHeader(upperTr(section)+" AYARLARI") { if(group!=null) group=null else onBack() } }
         if(group==null) item {
-            val choices= listOf(SettingChoice("ad","AD DÜZENLEME"),SettingChoice("hedef","HEDEF VE SAYAÇ"),SettingChoice("ozel","ÖZEL SAYAÇLAR"))+
+            val choices= listOf(SettingChoice("ad","AD DÜZENLEME"),SettingChoice("hedef","HEDEF VE SAYAÇ"),SettingChoice("ozel","ÖZEL SAYAÇLAR"),SettingChoice("media","RESİM, SES VE AÇIKLAMA"))+
                 when(section) {
                     "Zikirlerim" -> listOf(SettingChoice("sira","SIRALAMA DÜZENLEME"),SettingChoice("ekle","ZİKİR EKLE"))
                     "Namazlarım" -> listOf(SettingChoice("sira","SIRALAMA DÜZENLEME"))
@@ -156,6 +156,8 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
                     if(group=="ad") {
                         OutlinedTextField(name,{name=it.take(64);savedNotice=false},label={Text("AD")},singleLine=true,modifier=Modifier.fillMaxWidth())
                         Button(onClick={PersonalizationStore.saveLabel(context,id,name);savedNotice=true},enabled=name.isNotBlank()) { Text("KAYDET") }
+                    } else if(group=="media") {
+                        CounterMediaEditor(context,id)
                     } else if(group=="sira") {
                         OutlinedTextField(position,{position=it.filter(Char::isDigit).take(4);savedNotice=false},label={Text("SIRA NUMARASI")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),singleLine=true)
                         Button(onClick={
@@ -236,4 +238,19 @@ private fun CompactGoalSettings(context:Context,section:String,names:List<String
             saved=true
         },modifier=Modifier.fillMaxWidth().testTag("worship-save-all"),enabled=selectedItem?.let { targets[it]?.toIntOrNull()!=null && (section!="Zikirlerim" || counts[it]?.toIntOrNull()!=null) }==true) { Text(if(saved) "KAYDEDİLDİ" else "KAYDET") }
     }
+}
+
+@Composable
+private fun CounterMediaEditor(context:Context,id:String) {
+    val prefs=remember { context.getSharedPreferences("ibadet_counter_media",Context.MODE_PRIVATE) }
+    var description by remember(id) { mutableStateOf(prefs.getString(id+":description","").orEmpty()) }
+    var picture by remember(id) { mutableStateOf(prefs.getString(id+":image","").orEmpty()) }
+    var audio by remember(id) { mutableStateOf(prefs.getString(id+":audio","").orEmpty()) }
+    val imagePicker=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if(uri!=null) { runCatching { context.contentResolver.takePersistableUriPermission(uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }; picture=uri.toString();prefs.edit().putString(id+":image",picture).apply() } }
+    val audioPicker=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> if(uri!=null) { runCatching { context.contentResolver.takePersistableUriPermission(uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }; audio=uri.toString();prefs.edit().putString(id+":audio",audio).apply() } }
+    OutlinedTextField(description,{description=it.take(4000)},label={Text("AÇIKLAMA")},modifier=Modifier.fillMaxWidth())
+    Button(onClick={prefs.edit().putString(id+":description",description).apply()}) { Text("AÇIKLAMAYI KAYDET") }
+    TextButton(onClick={description="";prefs.edit().remove(id+":description").apply()}) { Text("AÇIKLAMAYI SİL") }
+    Row { TextButton(onClick={imagePicker.launch(arrayOf("image/*"))}) { Text(if(picture.isBlank()) "RESİM EKLE" else "RESMİ DEĞİŞTİR") }; TextButton(onClick={picture="";prefs.edit().remove(id+":image").apply()},enabled=picture.isNotBlank()) { Text("SİL") } }
+    Row { TextButton(onClick={audioPicker.launch(arrayOf("audio/*"))}) { Text(if(audio.isBlank()) "SES EKLE" else "SESİ DEĞİŞTİR") }; TextButton(onClick={audio="";prefs.edit().remove(id+":audio").apply()},enabled=audio.isNotBlank()) { Text("SİL") } }
 }

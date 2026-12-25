@@ -14,13 +14,14 @@ import androidx.core.app.NotificationCompat
 class PrayerNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prayer = intent.getStringExtra("prayer_name") ?: "Namaz"
+        val displayName = PrayerCardNames.load(context, prayer) ?: "$prayer vakti"
         val leadMinutes = intent.getIntExtra("lead_minutes", 0)
         ensureChannel(context, prayer)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notification = NotificationCompat.Builder(context, channelId(prayer))
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("İBADET • $prayer vakti")
-            .setContentText(if (leadMinutes > 0) "$prayer vaktine $leadMinutes dakika kaldı." else "$prayer vakti girdi.")
+            .setContentTitle("İBADET • $displayName")
+            .setContentText(if (leadMinutes > 0) "$displayName için $leadMinutes dakika kaldı." else "$displayName başladı.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
