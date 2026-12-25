@@ -45,6 +45,7 @@ internal fun applyApprovedWidgetTrackingAction(context: Context, action: Pending
 
     val sectionKey = when (action.section) {
         "Namazlarım" -> if (action.item == "Genel" || action.item.isBlank()) "Namazlarım" else "Namazlarım • ${action.item}"
+        "Hatimlerim" -> HatimProgress.activeKey(context)
         else -> action.section
     }
     val prefs = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE)
@@ -53,7 +54,7 @@ internal fun applyApprovedWidgetTrackingAction(context: Context, action: Pending
         if (entry.startsWith("$sectionKey:")) entry.substringAfterLast(":").toIntOrNull() else null
     }
     val number = if (action.operation == "TRACK_PLUS") {
-        val limit = if (action.section == "Hatimlerim") 604 else 100000
+        val limit = if (action.section == "Hatimlerim") HatimProgress.total(sectionKey==HatimProgress.TURKEY) else 100000
         (1..limit).firstOrNull { "$sectionKey:$it" !in current }
     } else existingNumbers.maxOrNull()
     if (number == null) {
@@ -81,6 +82,7 @@ internal fun applyApprovedWidgetTrackingAction(context: Context, action: Pending
         context, sectionKey, "Genel", before, after, source = "WIDGET",
         movement = if (recordKey in current) 1 else -1
     )
+    if (action.section == "Hatimlerim" && action.operation == "TRACK_PLUS") HatimProgress.setLast(context,sectionKey,number)
     AllahDhikrWidgetProvider.refreshAll(context)
     return true
 }

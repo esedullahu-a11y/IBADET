@@ -295,11 +295,11 @@ class AllahDhikrWidgetProvider : AppWidgetProvider() {
             return when (section) {
                 "Zikirlerim", "Allah" -> numberFormat.format(zikirCount)
                 "Namazlarım", "Hatimlerim", "Oruçlarım" -> {
-                    val prefix = if (section == "Namazlarım" && item != "Genel") "Namazlarım • $item:" else "$section:"
+                    val prefix = if (section == "Namazlarım" && item != "Genel") "Namazlarım • $item:" else if(section=="Hatimlerim") HatimProgress.activeKey(context)+":" else "$section:"
                     val count = if (section == "Namazlarım" && item == "Genel") {
                         completed.count { it.startsWith("Namazlarım:") || it.startsWith("Namazlarım •") }
                     } else completed.count { it.startsWith(prefix) }
-                    val target = if (section == "Hatimlerim") " / 604" else ""
+                    val target = if (section == "Hatimlerim") " / "+HatimProgress.total(HatimProgress.activeKey(context)==HatimProgress.TURKEY) else ""
                     "Tamamlanan: ${numberFormat.format(count)}$target"
                 }
                 "Farz Namazlarımın Tesbihatları" -> {

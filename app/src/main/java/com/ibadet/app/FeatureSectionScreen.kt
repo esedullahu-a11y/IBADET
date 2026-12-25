@@ -126,6 +126,7 @@ fun FeatureSectionScreen(
     }
     var voiceStatus by remember { mutableStateOf("Sesli sayım için cihazda Türkçe çevrimdışı konuşma hizmeti gerekir.") }
     var voiceListening by remember { mutableStateOf(false) }
+    var voiceItem by remember { mutableStateOf<String?>(null) }
     var hasMicPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
@@ -260,34 +261,16 @@ fun FeatureSectionScreen(
         AllahDhikrWidgetProvider.refreshAll(context)
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().testTag("feature-section-list"),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
-                    modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-                Text(PersonalizationStore.label(context,title), color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        when (title) {
-            "Zikirlerim" -> {
-                item {
-                    Text("Zikir sayaçların ayrı ayrı saklanır. Her dokunuş bir artırır; eksi ile geri alabilirsin.", color = featureMuted, fontSize = 12.sp)
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                            Text("ÇEVRİMDIŞI SESLİ SAYIM", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Text(voiceStatus, color = featureMuted, fontSize = 11.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = {
-                                        if (!hasMicPermission) {
+    fun stopVoice() {
+        voiceRecognizer?.cancel(); voiceRecognizer?.destroy(); voiceRecognizer=null; voiceListening=false; voiceItem=null
+        voiceStatus="Sesli sayım durduruldu."
+    }
+    fun startVoice(target: String? = null) {
+        if (voiceListening) return
+        voiceItem=target
+        if (!hasMicPermission) {
                                             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                        } else if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+                                        } else if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
                                             voiceStatus = "Bu cihazda çevrimdışı konuşma hizmeti bulunamadı. Türkçe çevrimdışı dil paketini yükle veya elle say."
                                         } else {
                                             runCatching {
@@ -299,7 +282,7 @@ fun FeatureSectionScreen(
                                                     override fun onBeginningOfSpeech() {}
                                                     override fun onRmsChanged(rmsdB: Float) {}
                                                     override fun onBufferReceived(buffer: ByteArray?) {}
-                                                    override fun onEndOfSpeech() { voiceListening = false }
+                                                    override fun onEndOfSpeech() {}
                                                     override fun onError(error: Int) {
                                                         voiceListening = false
                                                         voiceStatus = "Ses algılanamadı. Tekrar deneyebilir veya elle sayabilirsin."
@@ -309,12 +292,17 @@ fun FeatureSectionScreen(
                                                     override fun onResults(results: Bundle?) {
                                                         val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                                                         val normalized = phrase.lowercase(Locale("tr", "TR"))
-                                                        val match = dhikrNames.firstOrNull { normalized.contains(it.lowercase(Locale("tr", "TR"))) }
+                                                        val candidates = (if (target != null) listOf(target) else dhikrNames.sortedByDescending { it.length })
+                                                        val match = candidates.firstOrNull { candidate ->
+                                                            val names = listOf(candidate, PersonalizationStore.counterLabel(context,title,candidate)).distinct()
+                                                            names.any { label -> Regex("(?<![\\p{L}])"+Regex.escape(label.lowercase(Locale("tr","TR")))+"(?![\\p{L}])").containsMatchIn(normalized) }
+                                                        }
                                                         if (match != null) {
-                                                            val next = (dhikrCounts[match] ?: ALLAH_DHIKR_BASELINE) + 1
+                                                            val previous = dhikrCounts[match] ?: ALLAH_DHIKR_BASELINE
+                                                            val next = (previous.toLong()+1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                                                             dhikrCounts = dhikrCounts + (match to next)
                                                             prefs.edit().putInt("dhikr_" + match, next).apply()
-                                                            CounterHistoryStore.recordChange(context, title, match, next - 1, next, source = "VOICE")
+                                                            CounterHistoryStore.recordChange(context, title, match, previous, next, source = "VOICE")
                                                             voiceStatus = "Tanınan: $match • 1 artırıldı."
                                                         } else {
                                                             voiceStatus = if (phrase.isBlank()) "Zikir tanınamadı; tekrar dene." else "Tanınan söz: $phrase • Listendeki zikirlerle eşleşmedi."
@@ -339,7 +327,33 @@ fun FeatureSectionScreen(
                                                 voiceStatus = "Sesli sayım başlatılamadı: ${it.message}"
                                             }
                                         }
-                                    },
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().testTag("feature-section-list"),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp,
+                    modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
+                Text(PersonalizationStore.label(context,title), color = MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        when (title) {
+            "Zikirlerim" -> {
+                item {
+                    Text("Zikir sayaçların ayrı ayrı saklanır. Her dokunuş bir artırır; eksi ile geri alabilirsin.", color = featureMuted, fontSize = 12.sp)
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text("ÇEVRİMDIŞI SESLİ SAYIM", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(voiceStatus, color = featureMuted, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { startVoice() },
                                     enabled = !voiceListening,
                                     modifier = Modifier.weight(1f)
                                 ) { Text(if (hasMicPermission) "Sesli say" else "Mikrofon izni") }
@@ -384,28 +398,27 @@ fun FeatureSectionScreen(
                 items(dhikrNames, key = { it }) { dhikr ->
                     val count = dhikrCounts[dhikr] ?: ALLAH_DHIKR_BASELINE
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(PersonalizationStore.counterLabel(context,title,dhikr), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
+                        Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            Text(upperTr(PersonalizationStore.counterLabel(context,title,dhikr)), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                            Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
+                            WorshipSummary(context,title,dhikr,count,CurrentWorshipCounts.get(title,dhikr))
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                OutlinedButton(onClick = {
+                                    val next = (count - 1).coerceAtLeast(0)
+                                    dhikrCounts = dhikrCounts + (dhikr to next)
+                                    prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                                    CounterHistoryStore.recordChange(context, title, dhikr, count, next)
+                                }) { Text("−") }
+                                Button(onClick = {
+                                    val next = (count.toLong()+1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                                    dhikrCounts = dhikrCounts + (dhikr to next)
+                                    prefs.edit().putInt("dhikr_" + dhikr, next).apply()
+                                    CounterHistoryStore.recordChange(context, title, dhikr, count, next)
+                                }) { Text("+") }
+                                OutlinedButton(onClick={ if(voiceListening && voiceItem==dhikr) stopVoice() else startVoice(dhikr) },enabled=!voiceListening || voiceItem==dhikr,modifier=Modifier.weight(1f).testTag("zikir-mic-$dhikr")) { Text(if(voiceListening && voiceItem==dhikr) "DURDUR" else "🎙 MİKROFON",fontSize=10.sp) }
+                                TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla",fontSize=10.sp) }
                             }
-                            OutlinedButton(onClick = {
-                                val next = (count - 1).coerceAtLeast(0)
-                                dhikrCounts = dhikrCounts + (dhikr to next)
-                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
-                                CounterHistoryStore.recordChange(context, title, dhikr, count, next)
-                            }) { Text("−") }
-                            Button(onClick = {
-                                val next = count + 1
-                                dhikrCounts = dhikrCounts + (dhikr to next)
-                                prefs.edit().putInt("dhikr_" + dhikr, next).apply()
-                                CounterHistoryStore.recordChange(context, title, dhikr, count, next)
-                            }) { Text("+") }
-                            TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla") }
+                            if(voiceItem==dhikr) Text(voiceStatus,color=featureMuted,fontSize=10.sp)
                         }
                     }
                 }
@@ -564,6 +577,7 @@ fun FeatureSectionScreen(
                 val doneCount = selectedDays.size
                 item {
                     Text("Hicrî $ramadanYear • Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
+                    WorshipSummary(context,title,"Genel",doneCount,CurrentWorshipCounts.get(title,"Genel"))
                     Text("$doneCount / 30 gün", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = doneCount / 30f, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(
@@ -613,8 +627,10 @@ fun FeatureSectionScreen(
                 items(listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")) { prayer ->
                     val count = counters[prayer] ?: 0
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            WorshipSummary(context,title,prayer,count,CurrentWorshipCounts.get(title,prayer))
                         Row(
-                            Modifier.fillMaxWidth().padding(12.dp),
+                            Modifier.fillMaxWidth().padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -635,6 +651,7 @@ fun FeatureSectionScreen(
                                 CounterHistoryStore.recordChange(context, title, prayer, count, next)
                             }) { Text("+") }
                             TextButton(onClick = { confirmPrayerReset = prayer }) { Text("Sıfırla") }
+                        }
                         }
                     }
                 }

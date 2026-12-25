@@ -87,6 +87,12 @@ private data class AppTheme(
 )
 
 private val appThemes = listOf(
+    AppTheme("bg_cream", "Açık krem", "Yeşil ve siyah yazılar, beyaz kartlar", Color(0xFF186A48), Color(0xFF186A48), Color(0xFFF5F0E6), Color.White, Color(0xFF202626)),
+    AppTheme("bg_pearl", "İnci grisi", "Yeşil ve siyah yazılar, beyaz kartlar", Color(0xFF186A48), Color(0xFF186A48), Color(0xFFECECEB), Color.White, Color(0xFF202626)),
+    AppTheme("bg_ivory", "Fildişi", "Yeşil ve siyah yazılar, beyaz kartlar", Color(0xFF186A48), Color(0xFF186A48), Color(0xFFFCF9F0), Color.White, Color(0xFF202626)),
+    AppTheme("bg_sage", "Açık adaçayı", "Yeşil ve siyah yazılar, beyaz kartlar", Color(0xFF186A48), Color(0xFF186A48), Color(0xFFE3EBDF), Color.White, Color(0xFF202626)),
+    AppTheme("bg_sand", "Kum beji", "Yeşil ve siyah yazılar, beyaz kartlar", Color(0xFF186A48), Color(0xFF186A48), Color(0xFFEDE3D2), Color.White, Color(0xFF202626)),
+    AppTheme("bg_offwhite", "Kırık beyaz", "Yeşil ve siyah yazılar, beyaz kartlar", Color(0xFF186A48), Color(0xFF186A48), Color(0xFFF7F7F5), Color.White, Color(0xFF202626)),
     AppTheme(DEFAULT_APP_THEME, "Beyaz • Yeşil • Mavi", "Beyaz zemin, yeşil başlıklar, mavi vurgular", Color(0xFF186A48), Color(0xFF2374A7), Color(0xFFF4FAFC), Color.White, Color(0xFF173B49)),
     AppTheme("emerald", "Zümrüt", "Klasik yeşil ve beyaz", Color(0xFF087F68), Color(0xFF39A995), Color(0xFFF5F9F7), Color.White, Color(0xFF173B35)),
     AppTheme("mint", "Nane", "Yumuşak mint ve beyaz", Color(0xFF318878), Color(0xFF75BDAE), Color(0xFFF1F8F6), Color.White, Color(0xFF24443E)),
@@ -103,6 +109,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private var hadLocationPermission: Boolean? = null
+
+    override fun onDestroy() {
+        if (isFinishing) CurrentWorshipCounts.clear()
+        super.onDestroy()
+    }
 
     override fun onResume() {
         super.onResume()
@@ -156,7 +167,7 @@ class MainActivity : ComponentActivity() {
             var imageScale by remember { mutableFloatStateOf(preferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)) }
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(baseDensity.density * imageScale, baseDensity.fontScale * textScale)
-            val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first()
+            val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first { it.id == DEFAULT_APP_THEME }
             SideEffect {
                 // The root surface paints under the system bar; insets protect interactive content.
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -350,6 +361,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         if (!(pendingScreen && pendingWidgetActions.isNotEmpty()) && visibleSection != null && visibleSection in PersonalizationStore.sections &&
             visibleSection !in listOf("Ayarlarım", "Kart Tasarımı", "Başlık Görünümleri", "Widget İşlem Geçmişi")) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.End) {
+                if (visibleSection in worshipSettingsRoutes.values) TextButton(onClick = { openSection(upperTr(visibleSection)+" AYARLARI") },modifier=Modifier.testTag("section-settings"), contentPadding=PaddingValues(horizontal=6.dp,vertical=0.dp)) { Text("⚙ AYARLAR",fontSize=11.sp) }
                 TextButton(onClick = { counterScope = visibleSection; openSection("Özel Sayaçlar") }, contentPadding = PaddingValues(horizontal=6.dp,vertical=0.dp)) {
                     Text("ÖZEL SAYAÇLAR", fontSize = 11.sp)
                 }
@@ -416,6 +428,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 completed = preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()
             }
         )
+        selectedSection in worshipSettingsRoutes.keys -> WorshipSectionSettings(context,worshipSettingsRoutes.getValue(selectedSection!!),{ counterScope=worshipSettingsRoutes.getValue(selectedSection!!);openSection("Özel Sayaçlar") },{goBack()})
         selectedSection == "Başlık Görünümleri" -> HeadingAppearanceScreen(context) { goBack() }
         selectedSection == "Kart Tasarımı" -> PrayerCardSettingsMenu(context, { openSection(it) }) { goBack() }
         selectedSection == "VAKİT KARTLARIN TASARIMI" -> PrayerCardSettingsScreen(context, false) { goBack() }
@@ -442,6 +455,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             onOpenSection = { if (it == "Özel Sayaçlar") counterScope = null; openSection(it) },
             onBack = { goBack() }
         )
+        selectedSection == "Hatimlerim" -> HatimTrackingScreen(context, { section, number -> isDone(section, number) }, { section, number -> toggle(section, number) }, { completed = preferences.getStringSet("completed", emptySet()).orEmpty().toSet() }, { goBack() })
         selectedSection in trackingSections.map { it.first } -> TrackingScreen(
             context = context,
             title = selectedSection!!,
@@ -1098,7 +1112,8 @@ internal val settingsGroups = listOf(
     "GENEL GÖRÜNÜM" to "Yazı, görsel yakınlaştırma ve uygulama teması",
     "BİLDİRİMLER" to "Vakit hatırlatmaları, ses ve titreşim",
     "YEDEKLEME" to "Verileri yedekle ve geri yükle",
-    "SIRALAMA DÜZENLEME" to "Grup ve bölüm sıralaması"
+    "SIRALAMA DÜZENLEME" to "Grup ve bölüm sıralaması",
+    "ARAYÜZ RENK AYARI" to "Altı arka plan rengi"
 )
 
 @Composable
@@ -1122,13 +1137,15 @@ private fun SettingsGroupRow(title: String, subtitle: String, onClick: () -> Uni
 internal val settingsChildren = linkedMapOf(
     "VAKİT KARTLARI ARAYÜZ AYARI" to listOf("Kart Tasarımı","İKİNDİ HESAPLAMA YÖNTEMİ","VAKİT SIRALAMASI"),
     "AD DÜZENLEME" to listOf("Grup Adları","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri"),
-    "SAYAÇ DÜZENLEME" to listOf("Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","TAKİP KUTUSU SÜTUN SAYISI","TAKİP KUTUSU BOYUTU"),
+    "SAYAÇ DÜZENLEME" to listOf("Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","NAMAZLARIM AYARLARI","ORUÇLARIM AYARLARI","ZİKİRLERİM AYARLARI","HATİMLERİM AYARLARI","ALLAH AYARLARI","FARZ NAMAZLARIMIN TESBİHATLARI AYARLARI","RAMAZANLARIM AYARLARI","TAKİP KUTUSU SÜTUN SAYISI","TAKİP KUTUSU BOYUTU"),
     "GENEL GÖRÜNÜM" to listOf("YAZI BOYUTU","GÖRSEL YAKINLAŞTIRMA","UYGULAMA TEMASI"),
     "BİLDİRİMLER" to listOf("NAMAZ VAKTİ BİLDİRİMLERİ","BİLDİRİM SESİ","HATIRLATMA SÜRESİ","KESİN ALARM İZNİ"),
     "YEDEKLEME" to listOf("YEDEKLEME"),
-    "SIRALAMA DÜZENLEME" to listOf("GRUP SIRALAMASI","BÖLÜM SIRALAMASI")
+    "SIRALAMA DÜZENLEME" to listOf("GRUP SIRALAMASI","BÖLÜM SIRALAMASI"),
+    "ARAYÜZ RENK AYARI" to listOf("ARAYÜZ RENK AYARI")
 )
-private val routedSettings = setOf("Grup Adları","GRUP SIRALAMASI","BÖLÜM SIRALAMASI","Kart Tasarımı","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri","Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları")
+private val worshipSettingsRoutes = listOf("Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","Ramazanlarım").associateBy { upperTr(it)+" AYARLARI" }
+private val routedSettings = worshipSettingsRoutes.keys + setOf("Grup Adları","GRUP SIRALAMASI","BÖLÜM SIRALAMASI","Kart Tasarımı","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri","Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları")
 
 @Composable
 private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, category: String?, detail: String?, onCategoryChange: (String?) -> Unit, onDetailChange: (String?) -> Unit, onOpenSection: (String) -> Unit, onBack: () -> Unit) {
@@ -1215,7 +1232,9 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { CustomSettingsHeader(PersonalizationStore.label(context,detail ?: category ?: "Ayarlarım"),onBack) }
-        if (category == null) {
+        if (category == "ARAYÜZ RENK AYARI") {
+            item { SettingsTileGrid(appThemes.filter { it.id.startsWith("bg_") }.map { SettingChoice(it.id,it.title,listOf(it.background,it.surface,it.primary),selected=themeId==it.id) },onThemeChange) }
+        } else if (category == null) {
             item { SettingsTileGrid(settingsGroups.map { SettingChoice(it.first,PersonalizationStore.label(context,it.first)) }) { onCategoryChange(it) } }
         } else if (detail == null) {
             item { SettingsTileGrid(settingsChildren[category].orEmpty().map { SettingChoice(it,PersonalizationStore.label(context,it)) }) {
@@ -1481,129 +1500,58 @@ private fun TrackingScreen(
     onPageChange: (Int) -> Unit,
     onBack: () -> Unit
 ) {
-    BackHandler(enabled = page > 0) { onPageChange(page - 1) }
-    val namazCategories = widgetPrayerCategories
-    var selectedNamazCategory by remember(title, initialItem) {
-        mutableStateOf(if (title == "Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel")
-    }
-    var namazMenuExpanded by remember { mutableStateOf(false) }
-    val trackingKey = if (title == "Namazlarım" && selectedNamazCategory != "Genel") "$title • $selectedNamazCategory" else title
-    LaunchedEffect(selectedNamazCategory) { if (title == "Namazlarım") onPageChange(0) }
-    val gridSize = remember(title) {
-        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getString("grid_size", "large") ?: "large"
-    }
-    val cellSize = if (gridSize == "compact") 52.dp else 58.dp
-    val gridColumns = remember(title) {
-        context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE).getInt("grid_columns", 5).coerceIn(3, 5)
-    }
-    val trackingPrefs = remember(context) { context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE) }
-    var fastingTarget by remember { mutableIntStateOf(trackingPrefs.getInt("fasting_target", 0)) }
-    var fastingTargetInput by remember { mutableStateOf(if (fastingTarget > 0) fastingTarget.toString() else "") }
-    val first = page * 100 + 1
-    val totalTarget = if (title == "Hatimlerim") 604 else Int.MAX_VALUE
-    val pageTotal = if (title == "Hatimlerim") (totalTarget - first + 1).coerceIn(0, 100) else 100
-    val numbers = (first until (first + pageTotal)).toList()
-    val safeCompleted = if (title == "Hatimlerim") completedCount.coerceAtMost(totalTarget) else completedCount
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 12.dp))
-            Text(PersonalizationStore.label(context,title), color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(12.dp))
-        Text(if (title == "Hatimlerim") "${PersonalizationStore.label(context,PersonalizationStore.counterKey(title,"Genel"),"Tamamlanan sayfa")}: $safeCompleted / 604" else "${PersonalizationStore.label(context,PersonalizationStore.counterKey(title,"Genel"),"Tamamlanan toplam")}: $completedCount", color = Emerald, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Bu sayfa", color = Muted, fontSize = 12.sp)
-            Text("${if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount} / $pageTotal", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-        }
-        Spacer(Modifier.height(5.dp))
-        LinearProgressIndicator(
-            progress = if (pageTotal == 0) 0f else (if (title == "Namazlarım") numbers.count { isDone(trackingKey, it) } else pageCompletedCount).coerceAtMost(pageTotal) / pageTotal.toFloat(),
-            modifier = Modifier.fillMaxWidth().height(7.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        )
-        Spacer(Modifier.height(7.dp))
-        Text("Seçtiğin kutular bu telefona kaydedilir.", color = Muted, fontSize = 12.sp)
-        if (title == "Namazlarım") {
-            Box {
-                OutlinedButton(onClick = { namazMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Namaz kategorisi: $selectedNamazCategory")
-                }
-                DropdownMenu(
-                    expanded = namazMenuExpanded,
-                    onDismissRequest = { namazMenuExpanded = false },
-                    modifier = Modifier.heightIn(max = 420.dp)
-                ) {
-                    namazCategories.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text(category) },
-                            onClick = {
-                                selectedNamazCategory = category
-                                namazMenuExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-        }
-        if (title == "Oruçlarım") {
-            Spacer(Modifier.height(8.dp))
-            Text("ORUÇ HEDEFİ", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = fastingTargetInput,
-                    onValueChange = { fastingTargetInput = it.filter { char -> char.isDigit() }.take(6) },
-                    modifier = Modifier.weight(1f),
-                    label = { Text("Toplam gün hedefi") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                Button(onClick = {
-                    val target = fastingTargetInput.toIntOrNull() ?: 0
-                    fastingTarget = target.coerceAtLeast(0)
-                    trackingPrefs.edit().putInt("fasting_target", fastingTarget).apply()
-                }, enabled = fastingTargetInput.isNotBlank()) { Text("Kaydet") }
-            }
-            if (fastingTarget > 0) {
-                Text("İşaretlenen: ${completedCount.coerceAtMost(fastingTarget)} / $fastingTarget gün", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                LinearProgressIndicator(
-                    progress = completedCount.coerceAtMost(fastingTarget) / fastingTarget.toFloat(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(gridColumns),
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+    var selectedNamazCategory by remember(title,initialItem) { mutableStateOf(if(title=="Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel") }
+    var categoryOpen by remember { mutableStateOf(false) }
+    val key = if(title=="Namazlarım" && selectedNamazCategory!="Genel") title+" • "+selectedNamazCategory else title
+    val prefs=context.getSharedPreferences("ibadet_tracking",Context.MODE_PRIVATE)
+    val numbers=(1..30).map{page*30+it}
+    val savedNumbers=prefs.getStringSet("completed",emptySet()).orEmpty().mapNotNull { if(it.startsWith(key+":")) it.substringAfterLast(":").toIntOrNull() else null }
+    val count=savedNumbers.size
+    // Reading the shared state in isDone keeps the summary reactive to checkbox changes.
+    val checked=numbers.count { isDone(key,it) }
+    val target=WorshipGoals.target(context,title,selectedNamazCategory)
+    BackHandler(enabled=page>0) { onPageChange(page-1) }
+    Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        CustomSettingsHeader(upperTr(PersonalizationStore.label(context,title)),onBack)
+        if(title=="Namazlarım") Text(upperTr(PersonalizationStore.counterLabel(context,title,selectedNamazCategory)),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+        WorshipSummary(context,title,selectedNamazCategory,count,CurrentWorshipCounts.get(key,"Genel"))
+        LinearProgressIndicator(progress=checked/30f,modifier=Modifier.fillMaxWidth().height(5.dp))
+        LazyVerticalGrid(columns=GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("tracking-thirty-grid"),
+            horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
             items(numbers) { number ->
-                val done = isDone(trackingKey, number)
-                Box(
-                    Modifier.size(cellSize)
-                        .background(if (done) Emerald else MaterialTheme.colorScheme.surface, RoundedCornerShape(9.dp))
-                        .border(1.dp, if (done) Emerald else Color(0xFFE1E8E5), RoundedCornerShape(9.dp))
-                        .clickable { onToggle(trackingKey, number) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(number.toString(), color = if (done) Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = if (gridSize == "compact") 12.sp else 14.sp)
-                        if (done) Text("✓", color = Color.White, fontSize = 11.sp, lineHeight = 11.sp)
-                    }
+                val done=isDone(key,number)
+                val shown=(number-1)%30+1
+                Box(Modifier.height(55.dp).background(if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,RoundedCornerShape(9.dp))
+                    .border(1.dp,MaterialTheme.colorScheme.primary.copy(alpha=.2f),RoundedCornerShape(9.dp))
+                    .testTag("tracking-number-"+shown).clickable{onToggle(key,number)},contentAlignment=Alignment.Center) {
+                    Text(shown.toString(),fontWeight=FontWeight.Bold,color=if(done) Color.White else MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { if (page > 0) onPageChange(page - 1) }, enabled = page > 0, modifier = Modifier.weight(1f)) { Text("Önceki 100") }
-            Text("${page + 1}. sayfa", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            Button(onClick = { onPageChange(page + 1) }, enabled = title != "Hatimlerim" || page < 6, modifier = Modifier.weight(1f)) { Text("Sonraki 100") }
+        // Only 1–30 is shown; later batches preserve the old absolute record identifiers.
+        if(page>0 || target>30 || (savedNumbers.maxOrNull()?:0)>30 || checked==30) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                OutlinedButton(onClick={onPageChange(page-1)},enabled=page>0,modifier=Modifier.weight(1f)) { Text("ÖNCEKİ",fontSize=10.sp) }
+                Text("GRUP "+(page+1),fontSize=11.sp)
+                Button(onClick={onPageChange(page+1)},modifier=Modifier.weight(1f)) { Text("SONRAKİ",fontSize=10.sp) }
+            }
+        }
+        if(title=="Namazlarım") {
+            OutlinedButton(onClick={categoryOpen=true},modifier=Modifier.fillMaxWidth().testTag("prayer-category-button")) { Text("NAMAZ KATEGORİSİ") }
         }
     }
+    if(categoryOpen) AlertDialog(onDismissRequest={categoryOpen=false},title={Text("NAMAZ KATEGORİLERİ",fontWeight=FontWeight.Bold)},text={
+        LazyColumn(Modifier.heightIn(max=420.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            val groups=linkedMapOf("GENEL" to listOf("Genel"),"FARZ NAMAZLAR" to widgetPrayerCategories.filter{it.startsWith("Farz")},
+                "SÜNNET NAMAZLAR" to widgetPrayerCategories.filter{it.startsWith("Sünnet")},
+                "VACİP NAMAZLAR" to widgetPrayerCategories.filter{it=="Nafile • Vitir"},
+                "NAFİLE VE DİĞER NAMAZLAR" to widgetPrayerCategories.filter{it.startsWith("Nafile")&&it!="Nafile • Vitir"})
+            groups.forEach { (group,entries) ->
+                item {Text(group,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,fontSize=12.sp)}
+                item {SettingsTileGrid(entries.map{SettingChoice(it,if(it=="Genel") "GENEL" else upperTr(PersonalizationStore.counterLabel(context,title,it).substringAfter(" • ")),selected=it==selectedNamazCategory) }) { selectedNamazCategory=it;categoryOpen=false;onPageChange(0) }}
+            }
+        }
+    },confirmButton={TextButton(onClick={categoryOpen=false}){Text("KAPAT")}})
 }
 
 @Composable

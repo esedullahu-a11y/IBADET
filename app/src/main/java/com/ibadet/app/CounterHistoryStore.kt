@@ -120,6 +120,7 @@ object CounterHistoryStore {
                 .putInt(prefix + "_minus", nextMinus)
                 .commit()
             check(saved) { "Sayaç geçmişi ve oturum diske kaydedilemedi." }
+            if (source in setOf("APP","VOICE","WIDGET","UNDO","RESET")) CurrentWorshipCounts.record(section,item,delta,source=="RESET")
         }
     }
 

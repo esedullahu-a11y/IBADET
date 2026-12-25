@@ -146,9 +146,10 @@ internal fun PersonalCounterScreen(context: Context, initialScope: String?, onBa
                 Text("HEDEFLENEN SAYI: ${selected.target}")
                 Text("TAMAMLANAN SAYI: ${selected.value}")
                 Text("TAMAMLANMAYAN SAYI: ${(selected.target-selected.value).coerceAtLeast(0)}")
+                Text("ŞU ANKİ TAMAMLANAN SAYI: ${CurrentWorshipCounts.get("Özel Sayaçlar",selected.id)}")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick={ PersonalizationStore.adjust(context,selected.id,-1); refresh() },modifier=Modifier.weight(1f)) { Text("AZALT") }
-                    Button(onClick={ PersonalizationStore.adjust(context,selected.id,1); refresh() },modifier=Modifier.weight(1f)) { Text("ARTIR") }
+                    OutlinedButton(onClick={ PersonalizationStore.adjust(context,selected.id,-1); if(selected.value>0) CurrentWorshipCounts.record("Özel Sayaçlar",selected.id,-1); refresh() },modifier=Modifier.weight(1f)) { Text("AZALT") }
+                    Button(onClick={ PersonalizationStore.adjust(context,selected.id,1); if(selected.value<Int.MAX_VALUE) CurrentWorshipCounts.record("Özel Sayaçlar",selected.id,1); refresh() },modifier=Modifier.weight(1f)) { Text("ARTIR") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick={ editor=true },modifier=Modifier.weight(1f)) { Text("DÜZENLE") }

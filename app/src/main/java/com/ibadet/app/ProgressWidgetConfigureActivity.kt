@@ -48,7 +48,7 @@ class ProgressWidgetConfigureActivity : Activity() {
                 .plus("Allah").distinct()
         }
         "Farz Namazlarımın Tesbihatları" -> listOf("Sabah", "Öğlen", "İkindi", "Akşam", "Yatsı")
-        "Hatimlerim" -> listOf("Kur’an sayfaları (1–604)")
+        "Hatimlerim" -> listOf("Kur’an sayfaları (1–604)") // stable legacy widget item; active format determines page limit
         "Oruçlarım" -> listOf("Oruç günleri")
         "Ramazanlarım" -> listOf("Ramazan günleri")
         else -> listOf("Genel içerik")
