@@ -66,9 +66,12 @@ internal fun HomeOrderSettings(context: Context, groupOrder: Boolean, onBack: ()
     var order by remember(groupOrder, selected) {
         mutableStateOf(if (groupOrder) groups else HomeOrganization.loadSections(context, selected))
     }
+    var chosen by remember(selected) { mutableStateOf<String?>(null) }
+    var position by remember(selected) { mutableStateOf("") }
     fun save(value: List<String>) {
         order = value
         if (groupOrder) HomeOrganization.saveGroups(context, value) else HomeOrganization.saveSections(context, selected, value)
+        android.widget.Toast.makeText(context,"KAYDEDİLDİ",android.widget.Toast.LENGTH_SHORT).show()
     }
     LazyColumn(Modifier.fillMaxSize().testTag("home-order-settings"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item { CustomSettingsHeader(PersonalizationStore.label(context, if (groupOrder) "GRUP SIRALAMASI" else "BÖLÜM SIRALAMASI"), onBack) }
@@ -76,12 +79,19 @@ internal fun HomeOrderSettings(context: Context, groupOrder: Boolean, onBack: ()
             SettingsTileGrid(groups.map { SettingChoice(it, PersonalizationStore.label(context, it), selected = selected == it) }) { selected = it }
         }
         item { OutlinedButton(onClick = { save(if (groupOrder) HomeOrganization.groups.keys.toList() else HomeOrganization.groups.getValue(selected)) }) { Text("Varsayılan sıra") } }
-        itemsIndexed(order, key = { _, value -> value }) { i, value ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(PersonalizationStore.label(context, value), Modifier.weight(1f), fontSize = 13.sp)
-                OutlinedButton(onClick = { save(HomeOrganization.move(order, i, -1)) }, enabled = i > 0, modifier = Modifier.testTag("order-up-" + value)) { Text("↑") }
-                OutlinedButton(onClick = { save(HomeOrganization.move(order, i, 1)) }, enabled = i < order.lastIndex, modifier = Modifier.testTag("order-down-" + value)) { Text("↓") }
+        item {
+            SettingsTileGrid(order.mapIndexed { index,value -> SettingChoice(value,"${index+1}. "+PersonalizationStore.label(context,value),selected=chosen==value) }) {
+                chosen=it;position=(order.indexOf(it)+1).toString()
             }
+        }
+        if(chosen!=null) item {
+            Text(PersonalizationStore.label(context,chosen!!))
+            OutlinedTextField(position,{position=it.filter(Char::isDigit).take(3)},label={Text("SIRA NUMARASI")},singleLine=true)
+            Button(onClick={
+                val from=order.indexOf(chosen)
+                val to=(position.toIntOrNull()?:1)-1
+                save(HomeOrganization.move(order,from,to-from))
+            },enabled=(position.toIntOrNull()?:0) in 1..order.size) { Text("KAYDET") }
         }
     }
 }
