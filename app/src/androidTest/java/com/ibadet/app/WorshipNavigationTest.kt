@@ -85,6 +85,26 @@ class WorshipNavigationTest {
         sendHardwareBack()
         try { rule.onNodeWithTag("home-sections-list").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 82: rule.onNodeWithTag(\"home-sections-list\").assertIsDisplayed()",e) }
     }
+    @Test fun prayerPageJumpPersistsAndReturnsToCatalog() {
+        val prefs=rule.activity.getSharedPreferences("ibadet_tracking",android.content.Context.MODE_PRIVATE)
+        val old=prefs.getInt("page:Genel",0)
+        try {
+            prefs.edit().putInt("page:Genel",0).commit()
+            rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Namazlarım"))
+            rule.onNodeWithTag("section-Namazlarım").performClick()
+            rule.onNodeWithTag("prayer-group-GENEL").performClick()
+            rule.onNodeWithTag("prayer-category-list").performScrollToNode(hasTestTag("prayer-category-Genel"))
+            rule.onNodeWithTag("prayer-category-Genel").performClick()
+            rule.onNodeWithText("SAYFA NUMARASI").performTextInput("7")
+            rule.onNodeWithText("GİT",ignoreCase=false).performClick()
+            rule.waitForIdle()
+            assertEquals(6,prefs.getInt("page:Genel",-1))
+            rule.onNodeWithTag("tracking-prayer-grid").performScrollToIndex(0)
+            rule.onNodeWithTag("tracking-number-181").assertExists()
+            rule.onNodeWithTag("tracking-back").performClick()
+            rule.onNodeWithTag("prayer-category-list").assertExists()
+        } finally { prefs.edit().putInt("page:Genel",old).commit() }
+    }
     @Test fun annualDhikrPagesCoverExactly390Cells() {
         val numbers=(0..12).flatMap { dhikrYearNumbers(it).toList() }
         assertEquals((1..390).toList(),numbers)
