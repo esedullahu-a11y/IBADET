@@ -74,9 +74,10 @@ class WorshipNavigationTest {
         rule.onNodeWithTag("worship-settings").performScrollToNode(hasText("SIRA NUMARASI"))
         try { rule.onNodeWithText("SIRA NUMARASI").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 75: rule.onNodeWithText(\"SIRA NUMARASI\").assertIsDisplayed()",e) }
         rule.onNodeWithTag("worship-settings").performScrollToIndex(0)
-        rule.onNodeWithText("‹").performClick()
-        rule.onNodeWithTag("worship-settings").performScrollToIndex(0)
-        rule.onNodeWithText("‹").performClick()
+        sendHardwareBack()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-choice-sira").assertExists()
+        sendHardwareBack()
         rule.waitForIdle()
         try { rule.onNodeWithTag("tracking-category-Farz • Sabah").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 78: rule.onNodeWithTag(\"tracking-category-Farz • Sabah\").assertIsDisplayed()",e) }
         sendHardwareBack()
