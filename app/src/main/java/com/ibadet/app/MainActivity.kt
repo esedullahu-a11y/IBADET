@@ -37,6 +37,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -224,10 +226,19 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
     val parentSections = remember { mutableStateListOf<String>() }
     val parentPages = remember { mutableStateListOf<Int>() }
     val homeListState = rememberLazyListState()
+    val prayerCatalogState = rememberLazyListState()
+    val prayerGridState = rememberLazyGridState()
+    var prayerCategory by remember { mutableStateOf(if(initialSection == "Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel") }
+    var prayerCatalogOpen by remember { mutableStateOf(initialSection != "Namazlarım" || initialItem.isNullOrBlank()) }
     var settingsCategory by remember { mutableStateOf<String?>(null) }
     var settingsDetail by remember { mutableStateOf<String?>(null) }
     var counterScope by remember { mutableStateOf<String?>(null) }
     fun openSection(section: String) {
+        if (section == "Namazlarım" && selectedSection != section) {
+            prayerCategory = "Genel"
+            prayerCatalogOpen = true
+            prayerGridState.requestScrollToItem(0)
+        }
         selectedSection?.let { if (it != section) { parentSections.add(it); parentPages.add(page) } }
         selectedSection = section
         page = 0
@@ -460,14 +471,17 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             context = context,
             title = selectedSection!!,
             page = page,
-            initialItem = initialItem,
-            completedCount = completed.count { it.startsWith("${selectedSection!!}:") || (selectedSection == "Namazlarım" && it.startsWith("Namazlarım •")) },
-            pageCompletedCount = (page * 100 + 1..(if (selectedSection == "Hatimlerim") minOf(page * 100 + 100, 604) else page * 100 + 100)).count { isDone(selectedSection!!, it) },
+            selectedNamazCategory = if(selectedSection == "Namazlarım") prayerCategory else "Genel",
+            categoryOpen = selectedSection == "Namazlarım" && prayerCatalogOpen,
+            catalogState = prayerCatalogState,
+            prayerGridState = prayerGridState,
+            onCategoryChange = { prayerCategory = it; prayerCatalogOpen = false; page = 0; prayerGridState.requestScrollToItem(0) },
+            onOpenCatalog = { prayerCatalogOpen = true; page = 0 },
             isDone = { section, number -> isDone(section, number) },
             onToggle = { section, number -> toggle(section, number) },
-            onPageChange = { page = it },
+            onPageChange = { if (selectedSection == "Namazlarım" && page != it) prayerGridState.requestScrollToItem(0); page = it },
             onSettings = { openSection(upperTr(selectedSection!!)+" AYARLARI") },
-            onBack = { if (page > 0) page-- else goBack() }
+            onBack = { goBack() }
         )
         else -> FeatureSectionScreen(context, selectedSection!!, onBack = { goBack() })
     }
@@ -1496,31 +1510,41 @@ private fun TrackingScreen(
     context: Context,
     title: String,
     page: Int,
-    initialItem: String? = null,
-    completedCount: Int,
-    pageCompletedCount: Int,
+    selectedNamazCategory: String,
+    categoryOpen: Boolean,
+    catalogState: LazyListState,
+    prayerGridState: LazyGridState,
+    onCategoryChange: (String) -> Unit,
+    onOpenCatalog: () -> Unit,
     isDone: (String, Int) -> Boolean,
     onToggle: (String, Int) -> Unit,
     onPageChange: (Int) -> Unit,
     onSettings: () -> Unit,
     onBack: () -> Unit
 ) {
-    var selectedNamazCategory by remember(title,initialItem) { mutableStateOf(if(title=="Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel") }
     val prayer = title=="Namazlarım"
-    var categoryOpen by remember(title,initialItem) { mutableStateOf(prayer && initialItem.isNullOrBlank()) }
+    val otherGridState = rememberLazyGridState()
+    val pageSize = if(prayer) 35 else 30
     val key = if(title=="Namazlarım" && selectedNamazCategory!="Genel") title+" • "+selectedNamazCategory else title
     val prefs=context.getSharedPreferences("ibadet_tracking",Context.MODE_PRIVATE)
-    val numbers=(1..30).map{page*30+it}
+    val numbers=(1..pageSize).map{page*pageSize+it}
     val savedNumbers=prefs.getStringSet("completed",emptySet()).orEmpty().mapNotNull { if(it.startsWith(key+":")) it.substringAfterLast(":").toIntOrNull() else null }
     val count=savedNumbers.size
     // Reading the shared state in isDone keeps the summary reactive to checkbox changes.
     val checked=numbers.count { isDone(key,it) }
     val target=WorshipGoals.target(context,title,selectedNamazCategory)
-    BackHandler(enabled=page>0 && !categoryOpen) { onPageChange(page-1) }
-    BackHandler(enabled=prayer && !categoryOpen && page==0) { categoryOpen=true }
+    fun navigateBack() {
+        when {
+            categoryOpen -> onBack()
+            page > 0 -> onPageChange(page-1)
+            prayer -> onOpenCatalog()
+            else -> onBack()
+        }
+    }
+    BackHandler { navigateBack() }
     Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("‹",color=MaterialTheme.colorScheme.primary,fontSize=32.sp,modifier=Modifier.clickable(onClick=onBack).padding(end=8.dp))
+            Text("‹",color=MaterialTheme.colorScheme.primary,fontSize=32.sp,modifier=Modifier.testTag("tracking-back").clickable { navigateBack() }.padding(end=8.dp))
             Text(upperTr(PersonalizationStore.label(context,title)),fontWeight=FontWeight.Bold,fontSize=20.sp,modifier=Modifier.weight(1f),color=MaterialTheme.colorScheme.onSurface)
             TextButton(onClick=onSettings,modifier=Modifier.testTag("section-settings")) { Text("⚙",fontSize=24.sp) }
         }
@@ -1530,7 +1554,7 @@ private fun TrackingScreen(
                 "SÜNNET NAMAZLAR" to names.filter{it.startsWith("Sünnet")},
                 "VACİP NAMAZLAR" to names.filter{it=="Nafile • Vitir"},
                 "NAFİLE VE DİĞER NAMAZLAR" to names.filter{it.startsWith("Nafile")&&it!="Nafile • Vitir"})
-            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            LazyColumn(Modifier.weight(1f).testTag("prayer-category-list"),state=catalogState,verticalArrangement=Arrangement.spacedBy(7.dp)) {
                 groups.forEach { (group,entries) ->
                     item {
                         Surface(shape=RoundedCornerShape(9.dp),modifier=Modifier.fillMaxWidth()) {
@@ -1539,7 +1563,7 @@ private fun TrackingScreen(
                                 entries.forEach { entry ->
                                     val entryKey=if(entry=="Genel") title else title+" • "+entry
                                     val total=prefs.getStringSet("completed",emptySet()).orEmpty().count { it.startsWith(entryKey+":") }
-                                    Row(Modifier.fillMaxWidth().clickable { selectedNamazCategory=entry;categoryOpen=false;onPageChange(0) }.padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    Row(Modifier.fillMaxWidth().testTag("prayer-category-"+entry).clickable { onCategoryChange(entry) }.padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
                                         Text(upperTr(PersonalizationStore.counterLabel(context,title,entry).substringAfter(" • ")),Modifier.weight(1f),fontSize=13.sp)
                                         Text(total.toString()+" / "+WorshipGoals.target(context,title,entry),fontSize=13.sp,color=MaterialTheme.colorScheme.primary)
                                     }
@@ -1550,14 +1574,14 @@ private fun TrackingScreen(
                 }
             }
         } else {
-        if(title=="Namazlarım") Text(upperTr(PersonalizationStore.counterLabel(context,title,selectedNamazCategory)),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+        if(prayer) Text(upperTr(PersonalizationStore.counterLabel(context,title,selectedNamazCategory)),modifier=Modifier.testTag("tracking-category-"+selectedNamazCategory),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
         WorshipSummary(context,title,selectedNamazCategory,count,currentWorshipCount(key,"Genel"))
         if(!prayer) LinearProgressIndicator(progress=checked/30f,modifier=Modifier.fillMaxWidth().height(5.dp),color=MaterialTheme.colorScheme.primary,trackColor=MaterialTheme.colorScheme.primary.copy(alpha=.13f))
-        LazyVerticalGrid(columns=GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("tracking-thirty-grid"),
+        LazyVerticalGrid(columns=GridCells.Fixed(5),state=if(prayer) prayerGridState else otherGridState,modifier=Modifier.weight(1f).testTag(if(prayer) "tracking-prayer-grid" else "tracking-thirty-grid"),
             horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
             items(numbers) { number ->
                 val done=isDone(key,number)
-                val shown=(number-1)%30+1
+                val shown=(number-1)%pageSize+1
                 Box(Modifier.height(if(prayer) 44.dp else 55.dp).background(if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,RoundedCornerShape(9.dp))
                     .border(1.dp,MaterialTheme.colorScheme.primary.copy(alpha=.2f),RoundedCornerShape(9.dp))
                     .testTag("tracking-number-"+shown).clickable{onToggle(key,number)},contentAlignment=Alignment.Center) {
@@ -1565,8 +1589,8 @@ private fun TrackingScreen(
                 }
             }
         }
-        // Only 1–30 is shown; later batches preserve the old absolute record identifiers.
-        if(page>0 || target>30 || (savedNumbers.maxOrNull()?:0)>30 || checked==30) {
+        // Keep absolute record identifiers unchanged for saved data and widget sync.
+        if(page>0 || target>pageSize || (savedNumbers.maxOrNull()?:0)>pageSize || checked==pageSize) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 OutlinedButton(onClick={onPageChange(page-1)},enabled=page>0,modifier=Modifier.weight(1f)) { Text("ÖNCEKİ",fontSize=10.sp) }
                 Text("GRUP "+(page+1),fontSize=11.sp)
@@ -1574,7 +1598,7 @@ private fun TrackingScreen(
             }
         }
         if(title=="Namazlarım") {
-            Button(onClick={categoryOpen=true},modifier=Modifier.fillMaxWidth().testTag("prayer-category-button"),shape=RoundedCornerShape(12.dp)) { Text("NAMAZ KATEGORİLERİ") }
+            Button(onClick=onOpenCatalog,modifier=Modifier.fillMaxWidth().testTag("prayer-category-button"),shape=RoundedCornerShape(12.dp)) { Text("NAMAZ KATEGORİLERİ") }
         }
     }
     }

@@ -2,10 +2,18 @@ package com.ibadet.app
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.test.espresso.Espresso.pressBack
+import android.os.ParcelFileDescriptor
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+
+// Inject the actual Android BACK key without Espresso's root-focus picker.
+// Each caller still checks the destination; a missed or wrong BACK fails the test.
+internal fun sendHardwareBack() {
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("input keyevent 4")).use { it.readBytes() }
+}
 
 class SettingsNavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -16,6 +24,11 @@ class SettingsNavigationTest {
         val oldStyle = SettingsMenuStyle.load(context)
         SettingsMenuStyle.save(context,SettingsMenuStyle.GROUPED)
         fun choice(id: String) = compose.onNodeWithTag("settings-choice-$id")
+        fun pressBack() {
+            compose.waitForIdle()
+            sendHardwareBack()
+            compose.waitForIdle()
+        }
         try {
             if (compose.onAllNodesWithTag("home-sections-list").fetchSemanticsNodes().isEmpty()) pressBack()
             val home = compose.onNodeWithTag("home-sections-list")
