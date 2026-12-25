@@ -3,6 +3,7 @@ package com.ibadet.app
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
+import androidx.compose.ui.test.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -31,6 +32,44 @@ class RemainingFeatureTest {
             assertEquals(page*30+1,numbers.first())
             assertEquals((page+1)*30,numbers.last())
             assertEquals(30,numbers.toSet().size)
+        }
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class AppearanceRegressionTest {
+    @get:org.junit.Rule val rule=androidx.compose.ui.test.junit4.createAndroidComposeRule<MainActivity>()
+    @Test fun appearanceControlsPersistAndAllPalettesAreAvailable() {
+        val prefs=rule.activity.getSharedPreferences("ibadet_preferences",android.content.Context.MODE_PRIVATE)
+        val oldText=prefs.getFloat("text_scale",1f)
+        val oldImage=prefs.getFloat("image_scale",1f)
+        val oldTheme=prefs.getString("theme_id",null)
+        try {
+            rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Ayarlarım"))
+            rule.onNodeWithTag("section-Ayarlarım").performClick()
+            rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-choice-GENEL GÖRÜNÜM"))
+            rule.onNodeWithTag("settings-choice-GENEL GÖRÜNÜM").performClick()
+            rule.onNodeWithTag("settings-choice-YAZI BOYUTU").performClick()
+            rule.onNodeWithText("+",ignoreCase=false).performClick()
+            rule.waitForIdle()
+            assertTrue(prefs.getFloat("text_scale",1f)>=oldText)
+            rule.onNodeWithText("ÖRNEK YAZI • 123").assertExists()
+            sendHardwareBack()
+            rule.waitForIdle()
+            rule.onNodeWithTag("settings-choice-GÖRSEL YAKINLAŞTIRMA").performClick()
+            rule.onNodeWithText("+",ignoreCase=false).performClick()
+            rule.waitForIdle()
+            assertTrue(prefs.getFloat("image_scale",1f)>=oldImage)
+            rule.onNodeWithText("ÖRNEK KART").assertExists()
+            sendHardwareBack()
+            rule.waitForIdle()
+            rule.onNodeWithTag("settings-choice-UYGULAMA TEMASI").performClick()
+            rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-choice-combo_15"))
+            rule.onNodeWithTag("settings-choice-combo_15").performClick()
+            rule.waitForIdle()
+            assertEquals("combo_15",prefs.getString("theme_id",null))
+        } finally {
+            prefs.edit().putFloat("text_scale",oldText).putFloat("image_scale",oldImage).putString("theme_id",oldTheme).commit()
         }
     }
 }
