@@ -1506,7 +1506,8 @@ private fun TrackingScreen(
     onBack: () -> Unit
 ) {
     var selectedNamazCategory by remember(title,initialItem) { mutableStateOf(if(title=="Namazlarım") widgetPrayerCategoryForItem(initialItem.orEmpty()) else "Genel") }
-    var categoryOpen by remember { mutableStateOf(false) }
+    val prayer = title=="Namazlarım"
+    var categoryOpen by remember(title,initialItem) { mutableStateOf(prayer && initialItem.isNullOrBlank()) }
     val key = if(title=="Namazlarım" && selectedNamazCategory!="Genel") title+" • "+selectedNamazCategory else title
     val prefs=context.getSharedPreferences("ibadet_tracking",Context.MODE_PRIVATE)
     val numbers=(1..30).map{page*30+it}
@@ -1515,25 +1516,52 @@ private fun TrackingScreen(
     // Reading the shared state in isDone keeps the summary reactive to checkbox changes.
     val checked=numbers.count { isDone(key,it) }
     val target=WorshipGoals.target(context,title,selectedNamazCategory)
-    BackHandler(enabled=page>0) { onPageChange(page-1) }
+    BackHandler(enabled=page>0 && !categoryOpen) { onPageChange(page-1) }
+    BackHandler(enabled=prayer && !categoryOpen && page==0) { categoryOpen=true }
     Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text("‹",color=MaterialTheme.colorScheme.primary,fontSize=32.sp,modifier=Modifier.clickable(onClick=onBack).padding(end=8.dp))
             Text(upperTr(PersonalizationStore.label(context,title)),fontWeight=FontWeight.Bold,fontSize=20.sp,modifier=Modifier.weight(1f),color=MaterialTheme.colorScheme.onSurface)
             TextButton(onClick=onSettings,modifier=Modifier.testTag("section-settings")) { Text("⚙",fontSize=24.sp) }
         }
+        if(prayer && categoryOpen) {
+            val names=WorshipGoals.names(context,title)
+            val groups=linkedMapOf("GENEL" to listOf("Genel"),"FARZ NAMAZLAR" to names.filter{it.startsWith("Farz")},
+                "SÜNNET NAMAZLAR" to names.filter{it.startsWith("Sünnet")},
+                "VACİP NAMAZLAR" to names.filter{it=="Nafile • Vitir"},
+                "NAFİLE VE DİĞER NAMAZLAR" to names.filter{it.startsWith("Nafile")&&it!="Nafile • Vitir"})
+            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                groups.forEach { (group,entries) ->
+                    item {
+                        Surface(shape=RoundedCornerShape(9.dp),modifier=Modifier.fillMaxWidth()) {
+                            Column {
+                                Text(group,Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(10.dp),color=Color.White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                                entries.forEach { entry ->
+                                    val entryKey=if(entry=="Genel") title else title+" • "+entry
+                                    val total=prefs.getStringSet("completed",emptySet()).orEmpty().count { it.startsWith(entryKey+":") }
+                                    Row(Modifier.fillMaxWidth().clickable { selectedNamazCategory=entry;categoryOpen=false;onPageChange(0) }.padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Text(upperTr(PersonalizationStore.counterLabel(context,title,entry).substringAfter(" • ")),Modifier.weight(1f),fontSize=13.sp)
+                                        Text(total.toString()+" / "+WorshipGoals.target(context,title,entry),fontSize=13.sp,color=MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
         if(title=="Namazlarım") Text(upperTr(PersonalizationStore.counterLabel(context,title,selectedNamazCategory)),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
         WorshipSummary(context,title,selectedNamazCategory,count,currentWorshipCount(key,"Genel"))
-        LinearProgressIndicator(progress=checked/30f,modifier=Modifier.fillMaxWidth().height(5.dp),color=MaterialTheme.colorScheme.primary,trackColor=MaterialTheme.colorScheme.primary.copy(alpha=.13f))
+        if(!prayer) LinearProgressIndicator(progress=checked/30f,modifier=Modifier.fillMaxWidth().height(5.dp),color=MaterialTheme.colorScheme.primary,trackColor=MaterialTheme.colorScheme.primary.copy(alpha=.13f))
         LazyVerticalGrid(columns=GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("tracking-thirty-grid"),
             horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
             items(numbers) { number ->
                 val done=isDone(key,number)
                 val shown=(number-1)%30+1
-                Box(Modifier.height(55.dp).background(if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,RoundedCornerShape(9.dp))
+                Box(Modifier.height(if(prayer) 44.dp else 55.dp).background(if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,RoundedCornerShape(9.dp))
                     .border(1.dp,MaterialTheme.colorScheme.primary.copy(alpha=.2f),RoundedCornerShape(9.dp))
                     .testTag("tracking-number-"+shown).clickable{onToggle(key,number)},contentAlignment=Alignment.Center) {
-                    Text(shown.toString(),fontWeight=FontWeight.Bold,color=if(done) Color.White else MaterialTheme.colorScheme.onSurface)
+                    Text(shown.toString(),fontWeight=if(prayer) FontWeight.Normal else FontWeight.Bold,fontSize=if(prayer) 15.sp else androidx.compose.ui.unit.TextUnit.Unspecified,color=if(done) Color.White else MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -1549,18 +1577,7 @@ private fun TrackingScreen(
             Button(onClick={categoryOpen=true},modifier=Modifier.fillMaxWidth().testTag("prayer-category-button"),shape=RoundedCornerShape(12.dp)) { Text("NAMAZ KATEGORİLERİ") }
         }
     }
-    if(categoryOpen) AlertDialog(onDismissRequest={categoryOpen=false},title={Text("NAMAZ KATEGORİLERİ",fontWeight=FontWeight.Bold)},text={
-        LazyColumn(Modifier.heightIn(max=420.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            val groups=linkedMapOf("GENEL" to listOf("Genel"),"FARZ NAMAZLAR" to WorshipGoals.names(context,title).filter{it.startsWith("Farz")},
-                "SÜNNET NAMAZLAR" to WorshipGoals.names(context,title).filter{it.startsWith("Sünnet")},
-                "VACİP NAMAZLAR" to WorshipGoals.names(context,title).filter{it=="Nafile • Vitir"},
-                "NAFİLE VE DİĞER NAMAZLAR" to WorshipGoals.names(context,title).filter{it.startsWith("Nafile")&&it!="Nafile • Vitir"})
-            groups.forEach { (group,entries) ->
-                item {Text(group,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,fontSize=12.sp)}
-                item {SettingsTileGrid(entries.map{SettingChoice(it,if(it=="Genel") "GENEL" else upperTr(PersonalizationStore.counterLabel(context,title,it).substringAfter(" • ")),selected=it==selectedNamazCategory) }) { selectedNamazCategory=it;categoryOpen=false;onPageChange(0) }}
-            }
-        }
-    },confirmButton={TextButton(onClick={categoryOpen=false}){Text("KAPAT")}})
+    }
 }
 
 @Composable
