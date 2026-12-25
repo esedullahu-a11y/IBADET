@@ -113,6 +113,8 @@ internal fun WorshipSummary(context: Context, section: String, item: String, com
 internal fun WorshipSectionSettings(context: Context, section: String, onCustom: () -> Unit, onBack: () -> Unit) {
     var group by remember { mutableStateOf<String?>(null) }
     var names by remember { mutableStateOf(WorshipGoals.names(context,section)) }
+    var selected by remember(group) { mutableStateOf<String?>(null) }
+    var savedNotice by remember(group) { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled=group!=null) { group=null }
     if(group=="hedef") {
         CompactGoalSettings(context,section,names) { group=null }
@@ -137,23 +139,32 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
                     names=names+value; WorshipGoals.saveDhikrOrder(context,names); name=""
                 }
             },enabled=name.isNotBlank()) { Text("EKLE") }
-        } else items(names,key={it}) { item ->
-            val id=PersonalizationStore.counterKey(section,item)
-            var name by remember(item) { mutableStateOf(PersonalizationStore.counterLabel(context,section,item)) }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Text(upperTr(PersonalizationStore.counterLabel(context,section,item)),fontWeight=FontWeight.Bold)
-                    when(group) {
-                        "ad" -> {
-                            OutlinedTextField(name,{name=it.take(64)},label={Text("AD")},singleLine=true,modifier=Modifier.fillMaxWidth())
-                            Button(onClick={PersonalizationStore.saveLabel(context,id,name)},enabled=name.isNotBlank()) { Text("KAYDET") }
-                        }
-                        "sira" -> Row(verticalAlignment=Alignment.CenterVertically) {
-                            val index=names.indexOf(item)
-                            OutlinedButton(onClick={names=HomeOrganization.move(names,index,-1);WorshipGoals.saveOrder(context,section,names)},enabled=index>0) { Text("↑") }
-                            OutlinedButton(onClick={names=HomeOrganization.move(names,index,1);WorshipGoals.saveOrder(context,section,names)},enabled=index<names.lastIndex) { Text("↓") }
-                        }
+        } else {
+            item {
+                SettingsTileGrid(names.mapIndexed { index,item ->
+                    SettingChoice(item,(if(group=="sira") "${index+1}. " else "")+upperTr(PersonalizationStore.counterLabel(context,section,item)),selected=selected==item)
+                }) { selected=it; savedNotice=false }
+            }
+            selected?.let { item ->
+                item(key="editor-"+item) {
+                    val id=PersonalizationStore.counterKey(section,item)
+                    var name by remember(item) { mutableStateOf(PersonalizationStore.counterLabel(context,section,item)) }
+                    var position by remember(item) { mutableStateOf((names.indexOf(item)+1).toString()) }
+                    Text(upperTr(PersonalizationStore.counterLabel(context,section,item)),fontSize=13.sp)
+                    if(group=="ad") {
+                        OutlinedTextField(name,{name=it.take(64);savedNotice=false},label={Text("AD")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                        Button(onClick={PersonalizationStore.saveLabel(context,id,name);savedNotice=true},enabled=name.isNotBlank()) { Text("KAYDET") }
+                    } else if(group=="sira") {
+                        OutlinedTextField(position,{position=it.filter(Char::isDigit).take(4);savedNotice=false},label={Text("SIRA NUMARASI")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),singleLine=true)
+                        Button(onClick={
+                            val from=names.indexOf(item)
+                            val to=(position.toIntOrNull()?:1)-1
+                            names=HomeOrganization.move(names,from,to-from)
+                            WorshipGoals.saveOrder(context,section,names)
+                            savedNotice=true
+                        },enabled=(position.toIntOrNull()?:0) in 1..names.size) { Text("KAYDET") }
                     }
+                    if(savedNotice) Text("KAYDEDİLDİ",color=MaterialTheme.colorScheme.primary)
                 }
             }
         }
