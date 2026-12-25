@@ -30,7 +30,7 @@ internal object PersonalizationStore {
         AllahDhikrWidgetProvider.refreshAll(context)
     }
     fun counterKey(section: String, item: String) = "counter:$section:$item"
-    fun counterLabel(context: Context, section: String, item: String) = label(context, counterKey(section,item), item)
+    fun counterLabel(context: Context, section: String, item: String) = label(context, counterKey(section,item), if(section=="Namazlarım") prayerCatalogLabel(item) else item)
     fun scopeLabel(context: Context, section: String): String =
         if (section.startsWith("Vakit: ")) {
             val name = section.removePrefix("Vakit: ")

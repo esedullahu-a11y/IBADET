@@ -57,7 +57,7 @@ internal object WorshipGoals {
     fun names(context: Context, section: String): List<String> = when(section) {
         "Namazlarım" -> {
             val saved = prefs(context).getString("worship_prayer_order",null).orEmpty().split("\n")
-            (saved.filter { it in widgetPrayerCategories } + widgetPrayerCategories).distinct()
+            (saved.filter { it in widgetPrayerCategories } + widgetPrayerCategories).distinct().filter { it != "Genel" }
         }
         else -> PersonalizationStore.builtinCounterNames(context, section)
     }
@@ -298,5 +298,24 @@ internal fun CounterMediaPreview(context:Context,id:String) {
             }
         }) { Text(if(player==null) "SESİ DİNLE" else "SESİ DURDUR") }
         if(error) Text("Ses dosyası açılamadı.")
+    }
+}
+
+internal fun prayerCatalogGroups(names:List<String>): Map<String,List<String>> = linkedMapOf(
+    "FARZ NAMAZLARIMIN" to names.filter { it.startsWith("Farz • ") },
+    "SÜNNET NAMAZLARIMIN" to names.filter { it.startsWith("Sünnet • ") },
+    "VACİP VE NAFİLE NAMAZLARIM" to names.filter { it.startsWith("Nafile • ") }
+)
+internal fun prayerCatalogLabel(item:String):String {
+    val name=upperTr(item.substringAfter(" • "))
+    return when {
+        item.startsWith("Farz • ") -> "$name NAMAZLARIMIN FARZI"
+        item.startsWith("Sünnet • ") -> when {
+            name.endsWith(" İLK") -> name.removeSuffix(" İLK")+" NAMAZLARIMIN İLK SÜNNETİ"
+            name.endsWith(" SON") -> name.removeSuffix(" SON")+" NAMAZLARIMIN SON SÜNNETİ"
+            else -> "$name NAMAZLARIMIN SÜNNETİ"
+        }
+        item.startsWith("Nafile • ") -> "$name NAMAZLARIM"
+        else -> item
     }
 }

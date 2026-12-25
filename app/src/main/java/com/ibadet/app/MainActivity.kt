@@ -1571,10 +1571,7 @@ private fun TrackingScreen(
         if(prayer && categoryOpen) {
             var expandedGroup by remember { mutableStateOf<String?>(null) }
             val names=WorshipGoals.names(context,title)
-            val groups=linkedMapOf("GENEL" to listOf("Genel"),"FARZ NAMAZLAR" to names.filter{it.startsWith("Farz")},
-                "SÜNNET NAMAZLAR" to names.filter{it.startsWith("Sünnet")},
-                "VACİP NAMAZLAR" to names.filter{it=="Nafile • Vitir"},
-                "NAFİLE VE DİĞER NAMAZLAR" to names.filter{it.startsWith("Nafile")&&it!="Nafile • Vitir"})
+            val groups=prayerCatalogGroups(names)
             LazyColumn(Modifier.weight(1f).testTag("prayer-category-list"),state=catalogState,verticalArrangement=Arrangement.spacedBy(7.dp)) {
                 groups.forEach { (group,entries) ->
                     item {
