@@ -11,12 +11,10 @@ import org.junit.Test
 // Inject the actual Android BACK key without Espresso's root-focus picker.
 // Each caller still checks the destination; a missed or wrong BACK fails the test.
 internal fun sendHardwareBack() {
-    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("input keyevent 4")).use { it.readBytes() }
-    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-    // BACK delivery and Compose recomposition are asynchronous on API 35.
-    android.os.SystemClock.sleep(350)
-    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    instrumentation.waitForIdleSync()
+    instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    instrumentation.waitForIdleSync()
 }
 
 class SettingsNavigationTest {
