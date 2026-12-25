@@ -15,6 +15,8 @@ internal fun sendHardwareBack() {
     instrumentation.waitForIdleSync()
     instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
     instrumentation.waitForIdleSync()
+    android.os.SystemClock.sleep(500)
+    instrumentation.waitForIdleSync()
 }
 
 class SettingsNavigationTest {
