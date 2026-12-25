@@ -255,7 +255,7 @@ private fun CounterMediaEditor(context:Context,id:String) {
     Button(onClick={prefs.edit().putString(id+":description",description).apply()}) { Text("AÇIKLAMAYI KAYDET") }
     TextButton(onClick={description="";prefs.edit().remove(id+":description").apply()}) { Text("AÇIKLAMAYI SİL") }
     Row { TextButton(onClick={imagePicker.launch(arrayOf("image/*"))}) { Text(if(picture.isBlank()) "RESİM EKLE" else "RESMİ DEĞİŞTİR") }; TextButton(onClick={picture="";prefs.edit().remove(id+":image").apply()},enabled=picture.isNotBlank()) { Text("SİL") } }
-    Row { TextButton(onClick={audioPicker.launch(arrayOf("audio/*"))}) { Text(if(audio.isBlank()) "SES EKLE" else "SESİ DEĞİŞTİR") }; TextButton(onClick={audio="";prefs.edit().remove(id+":audio").apply()},enabled=audio.isNotBlank()) { Text("SİL") } }
+    Row { TextButton(onClick={audioPicker.launch(arrayOf("audio/mpeg","audio/mp3"))}) { Text(if(audio.isBlank()) "SES EKLE" else "SESİ DEĞİŞTİR") }; TextButton(onClick={audio="";prefs.edit().remove(id+":audio").apply()},enabled=audio.isNotBlank()) { Text("SİL") } }
 }
 
 @Composable
