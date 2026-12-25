@@ -1557,7 +1557,6 @@ private fun TrackingScreen(
         when {
             categoryOpen -> onBack()
             prayer -> onOpenCatalog()
-            page > 0 -> onPageChange(page-1)
             else -> onBack()
         }
     }
@@ -1593,7 +1592,7 @@ private fun TrackingScreen(
             }
         } else {
         if(prayer) Text(upperTr(PersonalizationStore.counterLabel(context,title,selectedNamazCategory)),modifier=Modifier.testTag("tracking-category-"+selectedNamazCategory),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-        WorshipSummary(context,title,selectedNamazCategory,count,currentWorshipCount(key,"Genel"))
+        WorshipSummary(context,title,selectedNamazCategory,checked,currentWorshipCount(key,"Genel"), pageTarget=pageSize)
         if(!prayer) LinearProgressIndicator(progress=checked/30f,modifier=Modifier.fillMaxWidth().height(5.dp),color=MaterialTheme.colorScheme.primary,trackColor=MaterialTheme.colorScheme.primary.copy(alpha=.13f))
         LazyVerticalGrid(columns=GridCells.Fixed(5),state=if(prayer) prayerGridState else otherGridState,modifier=Modifier.weight(1f).testTag(if(prayer) "tracking-prayer-grid" else "tracking-thirty-grid"),
             horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
@@ -1608,20 +1607,20 @@ private fun TrackingScreen(
             }
         }
         // Keep absolute record identifiers unchanged for saved data and widget sync.
-        if(page>0 || target>pageSize || (savedNumbers.maxOrNull()?:0)>pageSize || checked==pageSize) {
+        if(true) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 OutlinedButton(onClick={onPageChange(page-1)},enabled=page>0,modifier=Modifier.weight(1f)) { Text("ÖNCEKİ",fontSize=10.sp) }
                 Text("SAYFA "+(page+1)+" • "+(page*pageSize+1)+"–"+((page+1)*pageSize),fontSize=10.sp)
                 Button(onClick={onPageChange(page+1)},modifier=Modifier.weight(1f)) { Text("SONRAKİ",fontSize=10.sp) }
             }
         }
-        if(prayer) {
+        run {
             var jump by remember { mutableStateOf("") }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 OutlinedTextField(jump,{jump=it.filter(Char::isDigit).take(7)},label={Text("SAYFA NUMARASI")},singleLine=true,modifier=Modifier.weight(1f))
                 TextButton(onClick={jump.toIntOrNull()?.takeIf{it in 1..1000000}?.let{onPageChange(it-1);jump=""}}) { Text("GİT") }
             }
-            Button(onClick=onOpenCatalog,modifier=Modifier.fillMaxWidth().testTag("prayer-category-button"),shape=RoundedCornerShape(12.dp)) { Text("NAMAZ KATEGORİLERİ") }
+            if(prayer) Button(onClick=onOpenCatalog,modifier=Modifier.fillMaxWidth().testTag("prayer-category-button"),shape=RoundedCornerShape(12.dp)) { Text("NAMAZ KATEGORİLERİ") }
         }
     }
     }

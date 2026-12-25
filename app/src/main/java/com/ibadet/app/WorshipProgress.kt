@@ -86,8 +86,8 @@ internal fun worshipLabelLines(label:String):String = when {
 }
 
 @Composable
-internal fun WorshipSummary(context: Context, section: String, item: String, completed: Int, current: Int, hatimInfo: Pair<Int,Int>? = null) {
-    val target = WorshipGoals.target(context, section, item)
+internal fun WorshipSummary(context: Context, section: String, item: String, completed: Int, current: Int, hatimInfo: Pair<Int,Int>? = null, pageTarget: Int? = null) {
+    val target = pageTarget ?: WorshipGoals.target(context, section, item)
     val noun = WorshipGoals.noun(section)
     val rows = listOf("TOPLAM HEDEFLENEN " + noun to target, "TAMAMLANAN " + noun to completed,
         "TAMAMLANMAYAN " + noun to (target-completed).coerceAtLeast(0)) +
@@ -101,7 +101,7 @@ internal fun WorshipSummary(context: Context, section: String, item: String, com
                     Surface(Modifier.weight(1f).height(72.dp), shape=androidx.compose.foundation.shape.RoundedCornerShape(9.dp), color=MaterialTheme.colorScheme.surface) {
                         Column(Modifier.fillMaxSize().padding(5.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                             PrayerFitText(worshipLabelLines(label),MaterialTheme.colorScheme.onSurface,12f,FontWeight.SemiBold,Modifier.fillMaxWidth().weight(1f))
-                            PrayerFitText(number.toString(),MaterialTheme.colorScheme.primary,19f,FontWeight.Bold,Modifier.fillMaxWidth().height(24.dp))
+                            PrayerFitText(number.toString(),MaterialTheme.colorScheme.primary,19f,FontWeight.Bold,Modifier.fillMaxWidth().height(24.dp).testTag("summary-value-"+label))
                         }
                     }
                 }

@@ -118,6 +118,17 @@ class WorshipNavigationTest {
         assertEquals("ŞÜKÜR NAMAZLARIM",prayerCatalogLabel("Nafile • Şükür"))
         groups.values.first().forEach { assertTrue(prayerCatalogLabel(it).endsWith(" NAMAZLARIMIN FARZI")) }
     }
+    @Test fun fastingPageJumpAndBack() {
+        rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Oruçlarım"))
+        rule.onNodeWithTag("section-Oruçlarım").performClick()
+        rule.onNodeWithText("SAYFA NUMARASI").performTextInput("3")
+        rule.onNodeWithText("GİT",ignoreCase=false).performClick()
+        rule.onNodeWithTag("tracking-thirty-grid").performScrollToIndex(0)
+        rule.onNodeWithTag("tracking-number-61").assertExists()
+        rule.onNodeWithText("SAYFA 3 • 61–90").assertExists()
+        rule.onNodeWithTag("tracking-back").performClick()
+        rule.onNodeWithTag("home-sections-list").assertExists()
+    }
     @Test fun annualDhikrPagesCoverExactly390Cells() {
         val numbers=(0..12).flatMap { dhikrYearNumbers(it).toList() }
         assertEquals((1..390).toList(),numbers)
