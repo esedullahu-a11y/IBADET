@@ -101,7 +101,22 @@ private val appThemes = listOf(
     AppTheme("night", "Gece mavisi", "Lacivert ve mavi tonları", Color(0xFF315C91), Color(0xFF6D9BCB), Color(0xFF101B2A), Color(0xFF1B2A3D), Color(0xFFEAF1FA)),
     AppTheme("purple", "Ametist", "Mor ve açık lila", Color(0xFF7651A6), Color(0xFFA78BCB), Color(0xFFF7F4FA), Color.White, Color(0xFF352746)),
     AppTheme("gold", "Siyah ve altın", "Siyah zemin ve altın vurgular", Color(0xFFB38A36), Color(0xFFD4B56B), Color(0xFF171717), Color(0xFF242424), Color(0xFFF5F0E4)),
-    AppTheme("ocean", "Okyanus", "Turkuaz ve derin mavi", Color(0xFF087F91), Color(0xFF4DB7C2), Color(0xFFF1F8F9), Color.White, Color(0xFF173B42))
+    AppTheme("ocean", "Okyanus", "Turkuaz ve derin mavi", Color(0xFF087F91), Color(0xFF4DB7C2), Color(0xFFF1F8F9), Color.White, Color(0xFF173B42)),
+    AppTheme("combo_1", "Sarı • Siyah", "Sarı • Siyah", Color(0xFFB08A00), Color(0xFFF4D03F), Color(0xFF181818), Color(0xFF242424), Color(0xFFFFFFFF)),
+    AppTheme("combo_2", "Siyah • Beyaz", "Siyah • Beyaz", Color(0xFF333333), Color(0xFF666666), Color(0xFFF5F5F5), Color(0xFFFFFFFF), Color(0xFF111111)),
+    AppTheme("combo_3", "Lacivert • Altın", "Lacivert • Altın", Color(0xFF28466C), Color(0xFFB38A36), Color(0xFF101B2A), Color(0xFF1B2A3D), Color(0xFFFFFFFF)),
+    AppTheme("combo_4", "Zümrüt • Krem", "Zümrüt • Krem", Color(0xFF087F68), Color(0xFFA38A52), Color(0xFFF5F0E6), Color(0xFFFFFFFF), Color(0xFF173B35)),
+    AppTheme("combo_5", "Turkuaz • Beyaz", "Turkuaz • Beyaz", Color(0xFF087F91), Color(0xFF39A995), Color(0xFFF1F8F9), Color(0xFFFFFFFF), Color(0xFF173B42)),
+    AppTheme("combo_6", "Bordo • Altın", "Bordo • Altın", Color(0xFF822D43), Color(0xFFB38A36), Color(0xFFFFF5F5), Color(0xFFFFFFFF), Color(0xFF43202B)),
+    AppTheme("combo_7", "Mavi • Gri", "Mavi • Gri", Color(0xFF315C91), Color(0xFF64748B), Color(0xFFEDF2F7), Color(0xFFFFFFFF), Color(0xFF172B42)),
+    AppTheme("combo_8", "Mor • Gümüş", "Mor • Gümüş", Color(0xFF7651A6), Color(0xFF8A8F99), Color(0xFFF7F4FA), Color(0xFFFFFFFF), Color(0xFF352746)),
+    AppTheme("combo_9", "Kahve • Bej", "Kahve • Bej", Color(0xFF795548), Color(0xFFA68A64), Color(0xFFEDE3D2), Color(0xFFFFFFFF), Color(0xFF382820)),
+    AppTheme("combo_10", "Yeşil • Siyah", "Yeşil • Siyah", Color(0xFF16865B), Color(0xFF39A995), Color(0xFF151C19), Color(0xFF242C28), Color(0xFFFFFFFF)),
+    AppTheme("combo_11", "Antrasit • Turuncu", "Antrasit • Turuncu", Color(0xFFA84B10), Color(0xFFE88B40), Color(0xFF222222), Color(0xFF333333), Color(0xFFFFFFFF)),
+    AppTheme("combo_12", "Pembe • Beyaz", "Pembe • Beyaz", Color(0xFFA83D70), Color(0xFFD27EA6), Color(0xFFFFF2F7), Color(0xFFFFFFFF), Color(0xFF492238)),
+    AppTheme("combo_13", "Lacivert • Mavi • Beyaz", "Lacivert • Mavi • Beyaz", Color(0xFF25456C), Color(0xFF2374A7), Color(0xFFF4FAFC), Color(0xFFFFFFFF), Color(0xFF173B49)),
+    AppTheme("combo_14", "Yeşil • Turkuaz • Krem", "Yeşil • Turkuaz • Krem", Color(0xFF186A48), Color(0xFF087F91), Color(0xFFF5F0E6), Color(0xFFFFFFFF), Color(0xFF173B35)),
+    AppTheme("combo_15", "Siyah • Altın • Beyaz", "Siyah • Altın • Beyaz", Color(0xFF80601C), Color(0xFFB38A36), Color(0xFFF7F7F5), Color(0xFFFFFFFF), Color(0xFF171717))
 )
 
 class MainActivity : ComponentActivity() {
