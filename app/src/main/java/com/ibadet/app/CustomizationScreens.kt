@@ -194,14 +194,14 @@ internal fun LabelSettingsScreen(context: Context, counters: Boolean, groupsOnly
         if (section == null && selectedItem == null) {
             val names = if (groupsOnly) HomeOrganization.groups.keys.toList() + settingsGroups.map { it.first } else if (counters) PersonalizationStore.sections.filter { PersonalizationStore.builtinCounterNames(context,it).isNotEmpty() } else PersonalizationStore.sections + settingsGroups.map { it.first } + settingsChildren.values.flatten() + listOf("VAKİT KARTLARIN TASARIMI", "VAKİT KARTLARIN RENKLERİ", "Vakit Adları", "Bölüm Adları", "Sayaç Adları", "Özel Sayaçlar")
             item {
-                SettingsMenuList(names.distinct().map { SettingChoice(it, PersonalizationStore.label(context,it)) }) {
+                SettingsTileGrid(names.distinct().map { SettingChoice(it, PersonalizationStore.label(context,it)) }) {
                     if (counters) section = it else selectedItem = it
                 }
             }
         } else if (counters && selectedItem == null && section != null) {
             val active = section!!
             item {
-                SettingsMenuList(WorshipGoals.names(context,active).map { SettingChoice(it, PersonalizationStore.counterLabel(context,active,it)) }) { selectedItem = it }
+                SettingsTileGrid(WorshipGoals.names(context,active).map { SettingChoice(it, PersonalizationStore.counterLabel(context,active,it)) }) { selectedItem = it }
             }
         } else {
             val activeItem = selectedItem!!
@@ -211,7 +211,7 @@ internal fun LabelSettingsScreen(context: Context, counters: Boolean, groupsOnly
                 OutlinedTextField(value, { value = it.take(64) }, label = { Text(activeItem) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("display-name-input"))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick = { PersonalizationStore.saveLabel(context,key,""); value=activeItem }, modifier=Modifier.weight(1f)) { Text("Varsayılan") }
-                    Button(onClick = { PersonalizationStore.saveLabel(context,key,value); back() }, modifier=Modifier.weight(1f), enabled=value.isNotBlank()) { Text("Kaydet") }
+                    Button(onClick = { PersonalizationStore.saveLabel(context,key,value); android.widget.Toast.makeText(context,"KAYDEDİLDİ",android.widget.Toast.LENGTH_SHORT).show(); back() }, modifier=Modifier.weight(1f), enabled=value.isNotBlank()) { Text("Kaydet") }
                 }
             }
         }
@@ -281,7 +281,7 @@ internal fun PersonalCounterScreen(context: Context, initialScope: String?, onBa
             confirmButton={ Button(enabled=name.isNotBlank(),onClick={
                 if(selected==null) selectedId=PersonalizationStore.add(context,scope!!,name,target.toIntOrNull()?:0,value.toIntOrNull()?:0).id
                 else PersonalizationStore.edit(context,selected.id,name,target.toIntOrNull()?:0,value.toIntOrNull()?:0)
-                editor=false;refresh()
+                editor=false;refresh();android.widget.Toast.makeText(context,"KAYDEDİLDİ",android.widget.Toast.LENGTH_SHORT).show()
             }){Text("KAYDET")} },
             dismissButton={TextButton(onClick={editor=false}){Text("Vazgeç")}})
     }
