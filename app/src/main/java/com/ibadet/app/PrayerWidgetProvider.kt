@@ -138,8 +138,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_prayer)
             val appPrefs = context.getSharedPreferences("ibadet_preferences", Context.MODE_PRIVATE)
             val themeId = appPrefs.getString("theme_id", DEFAULT_APP_THEME) ?: DEFAULT_APP_THEME
-            val textScale = appPrefs.getFloat("text_scale", 1f).coerceIn(0.8f, 1.5f)
-            val imageScale = appPrefs.getFloat("image_scale", 1f).coerceIn(0.85f, 1.3f)
+            val textScale = ((appPrefs.all["text_scale"] as? Number)?.toFloat()?.takeIf { it.isFinite() } ?: 1f).coerceIn(0.8f, 1.5f)
+            val imageScale = ((appPrefs.all["image_scale"] as? Number)?.toFloat()?.takeIf { it.isFinite() } ?: 1f).coerceIn(0.85f, 1.3f)
             val options = manager.getAppWidgetOptions(widgetId)
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 280)

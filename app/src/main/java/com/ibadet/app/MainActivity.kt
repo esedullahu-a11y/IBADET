@@ -180,8 +180,8 @@ class MainActivity : ComponentActivity() {
             var themeId by remember {
                 mutableStateOf(preferences.getString("theme_id", DEFAULT_APP_THEME) ?: DEFAULT_APP_THEME)
             }
-            var textScale by remember { mutableFloatStateOf(preferences.getFloat("text_scale", 1.0f).coerceIn(0.8f, 1.5f)) }
-            var imageScale by remember { mutableFloatStateOf(preferences.getFloat("image_scale", 1.0f).coerceIn(0.85f, 1.3f)) }
+            var textScale by remember { mutableFloatStateOf(((preferences.all["text_scale"] as? Number)?.toFloat()?.takeIf { it.isFinite() } ?: 1.0f).coerceIn(0.8f, 1.5f)) }
+            var imageScale by remember { mutableFloatStateOf(((preferences.all["image_scale"] as? Number)?.toFloat()?.takeIf { it.isFinite() } ?: 1.0f).coerceIn(0.85f, 1.3f)) }
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(baseDensity.density * imageScale, baseDensity.fontScale * textScale)
             val palette = appThemes.firstOrNull { it.id == themeId } ?: appThemes.first { it.id == DEFAULT_APP_THEME }
