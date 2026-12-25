@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -105,7 +107,8 @@ class ProphetSourceClickTest {
             val intentCountBeforeClick = Intents.getIntents().size
             compose.onNodeWithText("↗ " + source.label).performScrollTo()
             compose.waitForIdle()
-            compose.onNodeWithText("↗ " + source.label).performClick()
+            compose.onNodeWithText("↗ " + source.label).performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntil(timeoutMillis = 5000) { Intents.getIntents().size > intentCountBeforeClick }
             compose.waitForIdle()
 
             val launchedIntents = Intents.getIntents()
