@@ -1549,6 +1549,7 @@ private fun TrackingScreen(
             TextButton(onClick=onSettings,modifier=Modifier.testTag("section-settings")) { Text("⚙",fontSize=24.sp) }
         }
         if(prayer && categoryOpen) {
+            var expandedGroup by remember { mutableStateOf<String?>(null) }
             val names=WorshipGoals.names(context,title)
             val groups=linkedMapOf("GENEL" to listOf("Genel"),"FARZ NAMAZLAR" to names.filter{it.startsWith("Farz")},
                 "SÜNNET NAMAZLAR" to names.filter{it.startsWith("Sünnet")},
@@ -1559,8 +1560,8 @@ private fun TrackingScreen(
                     item {
                         Surface(shape=RoundedCornerShape(9.dp),modifier=Modifier.fillMaxWidth()) {
                             Column {
-                                Text(group,Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(10.dp),color=Color.White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
-                                entries.forEach { entry ->
+                                Text(group,Modifier.fillMaxWidth().testTag("prayer-group-"+group).clickable { expandedGroup=if(expandedGroup==group) null else group }.background(MaterialTheme.colorScheme.primary).padding(10.dp),color=Color.White,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                                if(expandedGroup==group) entries.forEach { entry ->
                                     val entryKey=if(entry=="Genel") title else title+" • "+entry
                                     val total=prefs.getStringSet("completed",emptySet()).orEmpty().count { it.startsWith(entryKey+":") }
                                     Row(Modifier.fillMaxWidth().testTag("prayer-category-"+entry).clickable { onCategoryChange(entry) }.padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
