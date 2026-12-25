@@ -31,7 +31,6 @@ internal object HomeOrganization {
         "Canlı Yayın" to ("Canlı Yayın" to "Mekke ve Medine canlı yayınları"),
         "Notlarım" to ("Notlarım" to "Kişisel notlarını düzenle"),
         "Geçmişlerim" to ("Geçmişlerim" to "İşlem ve takip geçmişin"),
-        "Ramazanlarım" to ("Ramazanlarım" to "Ramazan günlerini ve kayıtlarını takip et"),
         "Farz Namazlarımın Tesbihatları" to ("Farz Namazlarımın Tesbihatları" to "Beş vakit namazın tesbihat sayaçları"),
         "Takvimim" to ("Takvimim" to "Hicrî ve miladî günler, özel günler"),
         "Özel Sayaçlar" to ("Özel Sayaçlar" to "Bölümlere sayaç ekle ve yönet"),
