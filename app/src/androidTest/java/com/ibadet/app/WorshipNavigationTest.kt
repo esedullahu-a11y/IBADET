@@ -41,6 +41,8 @@ class WorshipNavigationTest {
         rule.onNodeWithTag("settings-choice-hedef").assertExists().performClick()
         rule.onNodeWithTag("worship-goal-settings").assertExists()
         rule.onNodeWithTag("settings-choice-FARZ").assertExists()
+        listOf(100,300,500,700,1000).forEach { rule.onNodeWithTag("goal-preset-"+it).assertExists() }
+        rule.onNodeWithTag("goal-preset-30").assertDoesNotExist()
         rule.onNodeWithText("FARZ • SABAH").performClick()
         rule.onNodeWithTag("worship-goal-Farz • Sabah").assertExists()
         rule.onNodeWithTag("worship-save-all").assertIsDisplayed()
@@ -56,6 +58,14 @@ class WorshipNavigationTest {
         } finally { WorshipGoals.save(context,"Namazlarım","Farz • Sabah",original) }
         sendHardwareBack()
         rule.onNodeWithTag("worship-settings").assertIsDisplayed()
+        rule.onNodeWithTag("settings-choice-ad").performClick()
+        rule.onNodeWithTag("settings-choice-Farz • Sabah").assertExists().performClick()
+        rule.onNodeWithText("KAYDET").assertExists()
+        sendHardwareBack()
+        rule.onNodeWithTag("settings-choice-sira").performClick()
+        rule.onNodeWithTag("settings-choice-Farz • Sabah").assertExists().performClick()
+        rule.onNodeWithText("SIRA NUMARASI").assertExists()
+        sendHardwareBack()
         sendHardwareBack()
         rule.onNodeWithTag("tracking-category-Farz • Sabah").assertIsDisplayed()
         sendHardwareBack()
