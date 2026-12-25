@@ -85,6 +85,12 @@ class WorshipNavigationTest {
         sendHardwareBack()
         try { rule.onNodeWithTag("home-sections-list").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 82: rule.onNodeWithTag(\"home-sections-list\").assertIsDisplayed()",e) }
     }
+    @Test fun annualDhikrPagesCoverExactly390Cells() {
+        val numbers=(0..12).flatMap { dhikrYearNumbers(it).toList() }
+        assertEquals((1..390).toList(),numbers)
+        assertEquals(31..60,dhikrYearNumbers(1))
+        assertEquals(361..390,dhikrYearNumbers(12))
+    }
     @Test fun currentCounterIsIndependentAndCanReset() {
         CurrentWorshipCounts.clear()
         CurrentWorshipCounts.record("Zikirlerim","Allah",2)
