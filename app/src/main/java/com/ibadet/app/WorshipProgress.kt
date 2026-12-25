@@ -140,10 +140,12 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
                 }
             },enabled=name.isNotBlank()) { Text("EKLE") }
         } else {
-            item {
-                SettingsTileGrid(names.mapIndexed { index,item ->
-                    SettingChoice(item,(if(group=="sira") "${index+1}. " else "")+upperTr(PersonalizationStore.counterLabel(context,section,item)),selected=selected==item)
+            names.chunked(5).forEachIndexed { rowIndex, rowNames ->
+            item(key="settings-row-"+rowIndex) {
+                SettingsTileGrid(rowNames.mapIndexed { index,item ->
+                    SettingChoice(item,(if(group=="sira") "${rowIndex*5+index+1}. " else "")+upperTr(PersonalizationStore.counterLabel(context,section,item)),selected=selected==item)
                 }) { selected=it; savedNotice=false }
+            }
             }
             selected?.let { item ->
                 item(key="editor-"+item) {
