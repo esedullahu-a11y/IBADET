@@ -17,16 +17,8 @@ class LiveBroadcastScreenTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun liveBroadcastSectionAndCityTabsAreAvailable() {
-        compose.waitForIdle()
-        compose.onNodeWithTag("home-sections-list")
-            .performScrollToNode(hasTestTag("section-Canlı Yayın"))
-        compose.onNodeWithTag("section-Canlı Yayın").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("MEKKE CANLI YAYINI").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("MEDİNE CANLI YAYINI").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("live-broadcast-webview").fetchSemanticsNode()
+    fun liveBroadcastSectionIsRemoved() {
+        org.junit.Assert.assertFalse(HomeOrganization.groups.values.flatten().contains("Canlı Yayın"))
+        compose.onNodeWithTag("home-sections-list").fetchSemanticsNode()
     }
 }

@@ -900,7 +900,7 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
             val y=year!!
             val mo=month!!
             val key=if(fasting) annualMonthKey(y,mo) else "dhikr:"+dhikr+":"+annualMonthKey(y,mo)
-            var marks by remember(key) { mutableStateOf(prefs.getStringSet(key,null)?.toSet() ?: if(!fasting) prefs.getStringSet("cells:"+y,emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.filter { it in (mo*31+1)..(mo*31+31) }.map { (it-mo*31).toString() }.toSet() else emptySet()) }
+            var marks by remember(key) { mutableStateOf(prefs.getStringSet(key,null)?.toSet() ?: if(!fasting && dhikr=="Allah") prefs.getStringSet(annualMonthKey(y,mo),null) ?: prefs.getStringSet("cells:"+y,emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.filter { it in (mo*31+1)..(mo*31+31) }.map { (it-mo*31).toString() }.toSet() else emptySet()) }
             var current by remember(key) { mutableIntStateOf(0) }
             Text((if(fasting) "" else upperTr(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty())+" • ")+y.toString()+" • "+annualMonthNames[mo],fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
             WorshipSummary(context,section,dhikr ?: "Genel",marks.size,current,pageTarget=31)

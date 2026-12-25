@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -161,16 +163,20 @@ class ProphetSourceClickTest {
         compose.onNodeWithTag("home-sections-list")
             .performScrollToNode(hasTestTag("section-Zikirlerim"))
         compose.onNodeWithTag("section-Zikirlerim").performClick()
-        compose.onNodeWithTag("annual-catalog-ZİKİR SAYAÇLARIM").performClick()
-        compose.waitForIdle()
-
-        listOf("Allah", "Sübhanallah", "Elhamdülillah", "Allahu Ekber", "Estağfirullah", "Salavat").forEach { name ->
-            compose.onNodeWithTag("feature-section-list")
-                .performScrollToNode(hasTestTag("zikir-count-$name"))
-            compose.onNodeWithTag("zikir-count-$name")
-                .assertExists()
-                .assertTextEquals("4.335.660 tekrar")
-        }
+        compose.onNodeWithTag("annual-catalog-ALLAHU EKBER").performClick()
+        compose.onNodeWithTag("annual-catalog-1995").performClick()
+        compose.onNodeWithTag("annual-catalog-OCAK").performClick()
+        compose.onNodeWithTag("annual-day-1").performClick()
+        compose.onNodeWithTag("annual-back").performClick()
+        compose.onNodeWithTag("annual-back").performClick()
+        compose.onNodeWithTag("annual-back").performClick()
+        compose.onNodeWithTag("annual-catalog-SÜBHANALLAH").performClick()
+        compose.onNodeWithTag("annual-catalog-1995").performClick()
+        compose.onNodeWithTag("annual-catalog-OCAK").performClick()
+        compose.onNodeWithTag("annual-day-1").assertExists()
+        val prefs = compose.activity.getSharedPreferences("ibadet_dhikr_years", android.content.Context.MODE_PRIVATE)
+        assertTrue(prefs.getStringSet("dhikr:Allahu Ekber:"+annualMonthKey(1995,0),emptySet()).orEmpty().contains("1"))
+        assertTrue(prefs.getStringSet("dhikr:Sübhanallah:"+annualMonthKey(1995,0),emptySet()).orEmpty().isEmpty())
     }
 
 }
