@@ -345,6 +345,7 @@ fun FeatureSectionScreen(
 
         when (title) {
             "Zikirlerim" -> {
+                item { DhikrYearGrid(context) }
                 item {
                     Text("Zikir sayaçların ayrı ayrı saklanır. Her dokunuş bir artırır; eksi ile geri alabilirsin.", color = featureMuted, fontSize = 12.sp)
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -808,6 +809,38 @@ fun FeatureSectionScreen(
                     }
                 )
             }
+        }
+    }
+}
+
+internal fun dhikrYearNumbers(page: Int): IntRange = (page.coerceIn(0,12)*30+1)..(page.coerceIn(0,12)*30+30)
+
+@Composable
+private fun DhikrYearGrid(context: Context) {
+    val prefs=remember { context.getSharedPreferences("ibadet_dhikr_years",Context.MODE_PRIVATE) }
+    var years by remember { mutableStateOf(((1995..2030).toList()+prefs.getStringSet("extra",emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }).distinct().sorted()) }
+    var year by remember { mutableIntStateOf(prefs.getInt("year",1995)) }
+    var page by remember(year) { mutableIntStateOf(prefs.getInt("page:"+year,0).coerceIn(0,12)) }
+    var selected by remember(year) { mutableStateOf(prefs.getStringSet("cells:"+year,emptySet()).orEmpty().toSet()) }
+    var extra by remember { mutableStateOf("") }
+    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        Text("YILLARA GÖRE ZİKİRLERİM",fontWeight=FontWeight.SemiBold)
+        ScrollableTabRow(selectedTabIndex=years.indexOf(year).coerceAtLeast(0),edgePadding=0.dp) {
+            years.forEach { y -> Tab(selected=year==y,onClick={year=y;prefs.edit().putInt("year",y).apply()},text={Text(y.toString())}) }
+        }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            OutlinedTextField(extra,{extra=it.filter(Char::isDigit).take(4)},label={Text("YIL EKLE")},singleLine=true,modifier=Modifier.weight(1f))
+            TextButton(onClick={extra.toIntOrNull()?.takeIf{it in 1..9999}?.let { y -> years=(years+y).distinct().sorted();prefs.edit().putStringSet("extra",years.filter{it !in 1995..2030}.map{it.toString()}.toSet()).putInt("year",y).apply();year=y;extra="" }}) { Text("EKLE") }
+        }
+        dhikrYearNumbers(page).toList().chunked(5).forEach { row ->
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                row.forEach { n -> val done=n.toString() in selected; Surface(color=if(done) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,shape=RoundedCornerShape(8.dp),modifier=Modifier.weight(1f).height(38.dp).testTag("dhikr-year-cell-"+n).clickable { selected=if(done) selected-n.toString() else selected+n.toString();prefs.edit().putStringSet("cells:"+year,selected).apply() }) { Box(contentAlignment=Alignment.Center) { Text(n.toString(),fontSize=13.sp) } } }
+            }
+        }
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+            TextButton(enabled=page>0,onClick={page--;prefs.edit().putInt("page:"+year,page).apply()}) { Text("ÖNCEKİ") }
+            Text("${page+1}/13")
+            TextButton(enabled=page<12,onClick={page++;prefs.edit().putInt("page:"+year,page).apply()}) { Text("SONRAKİ") }
         }
     }
 }
