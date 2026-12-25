@@ -147,3 +147,11 @@ class TesbihatPageRegressionTest {
         org.junit.Assert.assertEquals(361..370,tesbihatPageNumbers(12))
     }
 }
+
+class AnnualCalendarRegressionTest {
+    @org.junit.Test fun monthKeysAreIndependentAndComplete() {
+        org.junit.Assert.assertEquals(12,annualMonthNames.size)
+        org.junit.Assert.assertEquals(432,(1995..2030).flatMap { y -> (0..11).map { annualMonthKey(y,it) } }.toSet().size)
+        org.junit.Assert.assertFalse(HomeOrganization.groups.values.flatten().contains("Ramazanlarım"))
+    }
+}

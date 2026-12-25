@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 /** Stable original section keys keep all existing settings and records intact. */
 internal object HomeOrganization {
     val groups = linkedMapOf(
-        "NAMAZ VE ORUÇ" to listOf("Namazlarım", "Oruçlarım", "Ramazanlarım", "Farz Namazlarımın Tesbihatları"),
+        "NAMAZ VE ORUÇ" to listOf("Namazlarım", "Oruçlarım", "Farz Namazlarımın Tesbihatları"),
         "KUR’AN VE ZİKİR" to listOf("Zikirlerim", "Hatimlerim", "Kur’an-ı Kerim", "Allah", "Peygamberlerimiz"),
         "TAKVİM VE KAYITLAR" to listOf("Takvimim", "Notlarım", "Geçmişlerim"),
         "ARAÇLAR VE AYARLAR" to listOf("Canlı Yayın", "Özel Sayaçlar", "Ayarlarım", "Başlık Görünümleri", "Widget İşlem Geçmişi")

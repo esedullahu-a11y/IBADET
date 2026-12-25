@@ -868,3 +868,79 @@ internal fun TesbihatPages(context:Context,prayer:String,count:Int,onCountChange
         TextButton(onClick={jump.toIntOrNull()?.takeIf { it in 1..13 }?.let { go(it-1);jump="" }}) { Text("GİT") }
     }
 }
+
+internal val annualMonthNames=listOf("OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK")
+internal fun annualMonthKey(year:Int,month:Int)="month:"+year+":"+month
+@Composable
+internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->Unit,onBack:()->Unit) {
+    val fasting=section=="Oruçlarım"
+    val prefs=remember(section) { context.getSharedPreferences(if(fasting) "ibadet_fasting_years" else "ibadet_dhikr_years",Context.MODE_PRIVATE) }
+    var group by remember { mutableStateOf(if(fasting) "" else "YILLIK") }
+    var year by remember { mutableStateOf<Int?>(null) }
+    var month by remember { mutableStateOf<Int?>(null) }
+    var extra by remember { mutableStateOf("") }
+    var years by remember { mutableStateOf(((1995..2030).toList()+prefs.getStringSet("extra",emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }).distinct().sorted()) }
+    fun back() { when { month!=null -> month=null;year!=null -> year=null;fasting&&group!="" -> group="";else -> onBack() } }
+    androidx.activity.compose.BackHandler { back() }
+    if(group=="RAMAZAN") {
+        FeatureSectionScreen(context,"Ramazanlarım",onBack={group=""})
+        return
+    }
+    if(group=="ZİKİR") {
+        FeatureSectionScreen(context,"Zikirlerim",onBack={group="YILLIK"})
+        return
+    }
+    Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text("‹",Modifier.clickable { back() }.padding(end=8.dp),fontSize=32.sp,color=MaterialTheme.colorScheme.primary)
+            Text(upperTr(section),Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Bold)
+            TextButton(onClick=onSettings,modifier=Modifier.testTag("section-settings")) { Text("⚙") }
+        }
+        if(group=="") {
+            AnnualCatalogRow("RAMAZAN ORUÇLARIM") { group="RAMAZAN" }
+            AnnualCatalogRow("YILLIK ORUÇLARIM") { group="YILLIK" }
+        } else if(year==null) {
+            if(!fasting) AnnualCatalogRow("ZİKİR SAYAÇLARIM") { group="ZİKİR" }
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                OutlinedTextField(extra,{extra=it.filter(Char::isDigit).take(4)},label={Text("YIL EKLE")},singleLine=true,modifier=Modifier.weight(1f))
+                TextButton(onClick={extra.toIntOrNull()?.takeIf { it in 1..9999 }?.let { y -> years=(years+y).distinct().sorted();prefs.edit().putStringSet("extra",years.filter { it !in 1995..2030 }.map { it.toString() }.toSet()).apply();extra="" }}) { Text("EKLE") }
+            }
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.weight(1f).testTag("annual-year-list")) {
+                items(years) { y -> AnnualCatalogRow(y.toString()) { year=y } }
+            }
+        } else if(month==null) {
+            Text(year.toString(),fontWeight=FontWeight.Bold)
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.weight(1f).testTag("annual-month-list")) {
+                items(annualMonthNames.indices.toList()) { i -> AnnualCatalogRow(annualMonthNames[i]) { month=i } }
+            }
+        } else {
+            val y=year!!
+            val mo=month!!
+            val key=annualMonthKey(y,mo)
+            var marks by remember(key) { mutableStateOf(prefs.getStringSet(key,null)?.toSet() ?: if(!fasting) prefs.getStringSet("cells:"+y,emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.filter { it in (mo*31+1)..(mo*31+31) }.map { (it-mo*31).toString() }.toSet() else emptySet()) }
+            var current by remember(key) { mutableIntStateOf(0) }
+            Text(y.toString()+" • "+annualMonthNames[mo],fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+            WorshipSummary(context,section,"Genel",marks.size,current,pageTarget=31)
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(columns=androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("annual-day-grid"),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                items(31) { index ->
+                    val n=(index+1).toString()
+                    val done=n in marks
+                    Surface(shape=RoundedCornerShape(9.dp),color=if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,modifier=Modifier.height(44.dp).testTag("annual-day-"+n).clickable {
+                        marks=if(done) marks-n else marks+n
+                        current=(current+if(done) -1 else 1).coerceAtLeast(0)
+                        prefs.edit().putStringSet(key,marks).apply()
+                    }) { Box(contentAlignment=Alignment.Center) { Text(n,fontSize=15.sp,color=if(done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) } }
+                }
+            }
+        }
+    }
+}
+@Composable
+private fun AnnualCatalogRow(label:String,onClick:()->Unit) {
+    Surface(shape=RoundedCornerShape(9.dp),color=MaterialTheme.colorScheme.primary,modifier=Modifier.fillMaxWidth().testTag("annual-catalog-"+label).clickable(onClick=onClick)) {
+        Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text(label,Modifier.weight(1f),fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onPrimary)
+            Text("›",color=MaterialTheme.colorScheme.onPrimary)
+        }
+    }
+}
