@@ -54,8 +54,15 @@ internal object WorshipGoals {
         prefs(context).edit().putInt(key(section,item), value.coerceAtLeast(0)).apply()
     }
     fun names(context: Context, section: String): List<String> = when(section) {
-        "Namazlarım" -> widgetPrayerCategories
+        "Namazlarım" -> {
+            val saved = prefs(context).getString("worship_prayer_order",null).orEmpty().split("\n")
+            (saved.filter { it in widgetPrayerCategories } + widgetPrayerCategories).distinct()
+        }
         else -> PersonalizationStore.builtinCounterNames(context, section)
+    }
+    fun saveOrder(context:Context, section:String, names:List<String>) {
+        if(section=="Namazlarım") prefs(context).edit().putString("worship_prayer_order",names.distinct().joinToString("\n")).apply()
+        else if(section=="Zikirlerim") saveDhikrOrder(context,names)
     }
     fun noun(section: String) = when(section) {
         "Namazlarım" -> "NAMAZLARIM"
@@ -72,6 +79,11 @@ internal object WorshipGoals {
     }
 }
 
+internal fun worshipLabelLines(label:String):String = when {
+    label.startsWith("BAŞLADIĞIM CÜZÜN ") -> label.replace("CÜZÜN ","CÜZÜN\n")
+    else -> label.substringBeforeLast(" ")+"\n"+label.substringAfterLast(" ")
+}
+
 @Composable
 internal fun WorshipSummary(context: Context, section: String, item: String, completed: Int, current: Int, hatimInfo: Pair<Int,Int>? = null) {
     val target = WorshipGoals.target(context, section, item)
@@ -84,10 +96,10 @@ internal fun WorshipSummary(context: Context, section: String, item: String, com
         rows.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 row.forEach { (label, number) ->
-                    Surface(Modifier.weight(1f).height(58.dp), shape=androidx.compose.foundation.shape.RoundedCornerShape(9.dp), color=MaterialTheme.colorScheme.surface) {
-                        Column(Modifier.fillMaxSize().padding(3.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                            Text(label,color=MaterialTheme.colorScheme.onSurface,fontSize=10.sp,fontWeight=FontWeight.SemiBold,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center,modifier=Modifier.weight(1f).fillMaxWidth())
-                            Text(number.toString(),color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,fontSize=17.sp)
+                    Surface(Modifier.weight(1f).height(72.dp), shape=androidx.compose.foundation.shape.RoundedCornerShape(9.dp), color=MaterialTheme.colorScheme.surface) {
+                        Column(Modifier.fillMaxSize().padding(5.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+                            PrayerFitText(worshipLabelLines(label),MaterialTheme.colorScheme.onSurface,12f,FontWeight.SemiBold,Modifier.fillMaxWidth().weight(1f))
+                            PrayerFitText(number.toString(),MaterialTheme.colorScheme.primary,19f,FontWeight.Bold,Modifier.fillMaxWidth().height(24.dp))
                         }
                     }
                 }
@@ -102,12 +114,20 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
     var group by remember { mutableStateOf<String?>(null) }
     var names by remember { mutableStateOf(WorshipGoals.names(context,section)) }
     androidx.activity.compose.BackHandler(enabled=group!=null) { group=null }
+    if(group=="hedef") {
+        CompactGoalSettings(context,section,names) { group=null }
+        return
+    }
     LazyColumn(Modifier.fillMaxSize().testTag("worship-settings"),contentPadding=PaddingValues(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item { CustomSettingsHeader(upperTr(section)+" AYARLARI") { if(group!=null) group=null else onBack() } }
         if(group==null) item {
             val choices= listOf(SettingChoice("ad","AD DÜZENLEME"),SettingChoice("hedef","HEDEF VE SAYAÇ"),SettingChoice("ozel","ÖZEL SAYAÇLAR"))+
-                if(section=="Zikirlerim") listOf(SettingChoice("sira","ZİKİR SIRALAMASI"),SettingChoice("ekle","ZİKİR EKLE")) else emptyList()
-            SettingsTileGrid(choices) { if(it=="ozel") onCustom() else group=it }
+                when(section) {
+                    "Zikirlerim" -> listOf(SettingChoice("sira","SIRALAMA DÜZENLEME"),SettingChoice("ekle","ZİKİR EKLE"))
+                    "Namazlarım" -> listOf(SettingChoice("sira","SIRALAMA DÜZENLEME"))
+                    else -> emptyList()
+                }
+            SettingsMenuList(choices) { if(it=="ozel") onCustom() else group=it }
         } else if(group=="ekle") item {
             var name by remember { mutableStateOf("") }
             OutlinedTextField(name,{name=it.take(50)},label={Text("ZİKİR ADI")},singleLine=true)
@@ -120,9 +140,6 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
         } else items(names,key={it}) { item ->
             val id=PersonalizationStore.counterKey(section,item)
             var name by remember(item) { mutableStateOf(PersonalizationStore.counterLabel(context,section,item)) }
-            var target by remember(item) { mutableStateOf(WorshipGoals.target(context,section,item).toString()) }
-            val dp=context.getSharedPreferences("ibadet_feature_Zikirlerim",Context.MODE_PRIVATE)
-            var count by remember(item) { mutableStateOf(dp.getInt("dhikr_"+item,ALLAH_DHIKR_BASELINE).toString()) }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                     Text(upperTr(PersonalizationStore.counterLabel(context,section,item)),fontWeight=FontWeight.Bold)
@@ -131,28 +148,73 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
                             OutlinedTextField(name,{name=it.take(64)},label={Text("AD")},singleLine=true,modifier=Modifier.fillMaxWidth())
                             Button(onClick={PersonalizationStore.saveLabel(context,id,name)},enabled=name.isNotBlank()) { Text("KAYDET") }
                         }
-                        "hedef" -> {
-                            OutlinedTextField(target,{target=it.filter(Char::isDigit).take(9)},label={Text("HEDEF")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
-                            if(section=="Zikirlerim") OutlinedTextField(count,{count=it.filter(Char::isDigit).take(9)},label={Text("TAMAMLANAN ZİKİRLERİM")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
-                            Button(onClick={
-                                WorshipGoals.save(context,section,item,target.toIntOrNull()?:0)
-                                if(section=="Zikirlerim") {
-                                    val before=dp.getInt("dhikr_"+item,ALLAH_DHIKR_BASELINE)
-                                    val after=count.toIntOrNull()?:before
-                                    dp.edit().putInt("dhikr_"+item,after).apply()
-                                    CounterHistoryStore.recordChange(context,section,item,before,after,source="SETTINGS")
-                                    AllahDhikrWidgetProvider.refreshAll(context)
-                                }
-                            },enabled=target.isNotBlank()) { Text("KAYDET") }
-                        }
                         "sira" -> Row(verticalAlignment=Alignment.CenterVertically) {
                             val index=names.indexOf(item)
-                            OutlinedButton(onClick={names=HomeOrganization.move(names,index,-1);WorshipGoals.saveDhikrOrder(context,names)},enabled=index>0) { Text("↑") }
-                            OutlinedButton(onClick={names=HomeOrganization.move(names,index,1);WorshipGoals.saveDhikrOrder(context,names)},enabled=index<names.lastIndex) { Text("↓") }
+                            OutlinedButton(onClick={names=HomeOrganization.move(names,index,-1);WorshipGoals.saveOrder(context,section,names)},enabled=index>0) { Text("↑") }
+                            OutlinedButton(onClick={names=HomeOrganization.move(names,index,1);WorshipGoals.saveOrder(context,section,names)},enabled=index<names.lastIndex) { Text("↓") }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+internal fun goalCategory(item:String):String = when {
+    item=="Genel" -> "GENEL"
+    item.startsWith("Farz") -> "FARZ"
+    item.startsWith("Sünnet") -> "SÜNNET"
+    item=="Nafile • Vitir" -> "VACİP"
+    else -> "NAFİLE"
+}
+
+@Composable
+private fun CompactGoalSettings(context:Context,section:String,names:List<String>,onBack:()->Unit) {
+    val categories=if(section=="Namazlarım") listOf("GENEL","FARZ","SÜNNET","VACİP","NAFİLE") else listOf("TÜMÜ")
+    var category by remember { mutableStateOf(if(section=="Namazlarım") "FARZ" else "TÜMÜ") }
+    val visible=names.filter { category=="TÜMÜ" || goalCategory(it)==category }
+    val targets=remember { mutableStateMapOf<String,String>().apply { names.forEach { put(it,WorshipGoals.target(context,section,it).toString()) } } }
+    val dhikrPrefs=context.getSharedPreferences("ibadet_feature_Zikirlerim",Context.MODE_PRIVATE)
+    val counts=remember { mutableStateMapOf<String,String>().apply { if(section=="Zikirlerim") names.forEach { put(it,dhikrPrefs.getInt("dhikr_"+it,ALLAH_DHIKR_BASELINE).toString()) } } }
+    var saved by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().testTag("worship-goal-settings").padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        CustomSettingsHeader("HEDEF VE SAYAÇ",onBack)
+        if(categories.size>1) SettingsTileGrid(categories.map { SettingChoice(it,it,selected=it==category) }) { category=it }
+        Text("HEDEF BELİRLE",color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+            listOf(30,100,500,1000).forEach { preset ->
+                OutlinedButton(onClick={visible.forEach { targets[it]=preset.toString() };saved=false},modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)) { Text(preset.toString(),fontSize=12.sp) }
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            items(visible,key={it}) { item ->
+                Surface(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+                            Text(upperTr(PersonalizationStore.counterLabel(context,section,item).substringAfter(" • ")),modifier=Modifier.weight(1f),fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                            IconButton(onClick={targets[item]=((targets[item]?.toIntOrNull()?:0)-1).coerceAtLeast(0).toString();saved=false},modifier=Modifier.size(34.dp)) { Text("−",fontSize=20.sp,color=MaterialTheme.colorScheme.primary) }
+                            OutlinedTextField(targets[item].orEmpty(),{targets[item]=it.filter(Char::isDigit).take(9);saved=false},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.width(89.dp).testTag("worship-goal-"+item),textStyle=androidx.compose.ui.text.TextStyle(fontSize=13.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center))
+                            IconButton(onClick={targets[item]=((targets[item]?.toLongOrNull()?:0L)+1L).coerceAtMost(999999999L).toString();saved=false},modifier=Modifier.size(34.dp)) { Text("+",fontSize=20.sp,color=MaterialTheme.colorScheme.primary) }
+                        }
+                        if(section=="Zikirlerim") OutlinedTextField(counts[item].orEmpty(),{counts[item]=it.filter(Char::isDigit).take(9);saved=false},label={Text("TAMAMLANAN ZİKİRLERİM",fontSize=11.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+        Button(onClick={
+            names.forEach { item ->
+                targets[item]?.toIntOrNull()?.let { WorshipGoals.save(context,section,item,it) }
+                if(section=="Zikirlerim") {
+                    val before=dhikrPrefs.getInt("dhikr_"+item,ALLAH_DHIKR_BASELINE)
+                    val after=counts[item]?.toIntOrNull()?:before
+                    if(before!=after) {
+                        dhikrPrefs.edit().putInt("dhikr_"+item,after).apply()
+                        CounterHistoryStore.recordChange(context,section,item,before,after,source="SETTINGS")
+                    }
+                }
+            }
+            if(section=="Zikirlerim") AllahDhikrWidgetProvider.refreshAll(context)
+            saved=true
+        },modifier=Modifier.fillMaxWidth().testTag("worship-save-all"),enabled=targets.values.all { it.toIntOrNull()!=null } && counts.values.all { it.toIntOrNull()!=null }) { Text(if(saved) "KAYDEDİLDİ" else "TÜMÜNÜ KAYDET") }
     }
 }

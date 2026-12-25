@@ -63,6 +63,116 @@ internal fun SettingsTileGrid(choices: List<SettingChoice>, onClick: (String) ->
     }
 }
 
+internal object SettingsMenuStyle {
+    const val CARD = "cards"
+    const val GROUPED = "grouped"
+    const val TILES = "tiles"
+    val choices = listOf(SettingChoice(CARD,"TASARIM 1"),SettingChoice(GROUPED,"TASARIM 2"),SettingChoice(TILES,"TASARIM 3"))
+    fun normalize(value: String?): String = value?.takeIf { it in listOf(CARD,GROUPED,TILES) } ?: GROUPED
+    fun load(context: Context): String = normalize(context.getSharedPreferences("ibadet_preferences",Context.MODE_PRIVATE).getString("settings_menu_style",null))
+    fun save(context:Context,value:String) { context.getSharedPreferences("ibadet_preferences",Context.MODE_PRIVATE).edit().putString("settings_menu_style",normalize(value)).apply() }
+}
+private fun settingsSymbol(id: String): String = when {
+    id == "ad" || id.contains("AD DÜZENLEME") || id.contains("Adları") -> "✎"
+    id == "hedef" || id.contains("SAYAÇ") || id.contains("Sayaç") -> "◎"
+    id == "sira" || id.contains("SIRALA") -> "↕"
+    id == "ozel" || id == "ekle" || id.contains("EKLE") -> "+"
+    id.contains("RENK") || id.contains("TEMA") -> "◉"
+    id.contains("BİLDİRİM") || id.contains("SES") -> "♬"
+    id.contains("YEDEK") -> "⇩"
+    id.contains("KART") || id.contains("GÖRÜNÜM") || id.contains("TASARIM") -> "▦"
+    else -> "⚙"
+}
+
+internal fun settingsGroup(id:String):String = when(id) {
+    "ARAYÜZ RENK AYARI","AYAR MENÜSÜ TASARIMI","VAKİT KARTLARI ARAYÜZ AYARI","GENEL GÖRÜNÜM" -> "GÖRÜNÜM"
+    "AD DÜZENLEME","SAYAÇ DÜZENLEME","SIRALAMA DÜZENLEME" -> "KİŞİSELLEŞTİRME"
+    "BİLDİRİMLER","YEDEKLEME" -> "UYGULAMA"
+    "ad","hedef","sira" -> "DÜZENLEME"
+    "ozel","ekle" -> "KİŞİSEL SAYAÇLAR"
+    else -> ""
+}
+
+@Composable
+private fun MenuChoiceRow(choice:SettingChoice,individual:Boolean,onClick:(String)->Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min=50.dp).testTag("settings-choice-"+choice.id).clickable { onClick(choice.id) }.padding(horizontal=10.dp,vertical=7.dp),
+        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(36.dp).then(if(individual) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha=.11f),RoundedCornerShape(10.dp)) else Modifier),contentAlignment=Alignment.Center) {
+            Text(settingsSymbol(choice.id),fontSize=19.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.primary)
+        }
+        Text(upperTr(choice.title),modifier=Modifier.weight(1f),fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onSurface)
+        Text("›",fontSize=24.sp,color=MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** The three designs affect navigation menus only, not five-column palette/value pickers. */
+@Composable
+internal fun SettingsMenuList(choices: List<SettingChoice>, onClick: (String) -> Unit) {
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val style=SettingsMenuStyle.load(context)
+    Column(Modifier.fillMaxWidth().testTag("settings-menu-"+style),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        if(style==SettingsMenuStyle.CARD) {
+            choices.forEach { choice ->
+                Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surface,
+                    border=androidx.compose.foundation.BorderStroke(1.dp,MaterialTheme.colorScheme.primary.copy(alpha=.12f))) {
+                    MenuChoiceRow(choice,true,onClick)
+                }
+            }
+        } else {
+            choices.groupBy { settingsGroup(it.id) }.forEach { (group,entries) ->
+                if(group.isNotEmpty()) Text(group,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.padding(horizontal=4.dp))
+                if(style==SettingsMenuStyle.GROUPED) {
+                    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surface) {
+                        Column(Modifier.fillMaxWidth()) {
+                            entries.forEachIndexed { i,choice ->
+                                MenuChoiceRow(choice,false,onClick)
+                                if(i<entries.lastIndex) HorizontalDivider(Modifier.padding(horizontal=12.dp),color=MaterialTheme.colorScheme.primary.copy(alpha=.1f))
+                            }
+                        }
+                    }
+                } else entries.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                        row.forEach { choice ->
+                            Surface(Modifier.weight(1f).heightIn(min=88.dp).testTag("settings-choice-"+choice.id).clickable{onClick(choice.id)},shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surface) {
+                                Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                    Text(settingsSymbol(choice.id),fontSize=23.sp,color=MaterialTheme.colorScheme.primary)
+                                    Text(upperTr(choice.title),fontSize=12.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        }
+                        if(row.size==1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsMenuStylePicker(context:Context) {
+    var style by remember { mutableStateOf(SettingsMenuStyle.load(context)) }
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        SettingsMenuStyle.choices.forEach { choice ->
+            Card(Modifier.weight(1f).testTag("settings-choice-"+choice.id).clickable { style=choice.id;SettingsMenuStyle.save(context,choice.id) },
+                shape=RoundedCornerShape(12.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),
+                border=androidx.compose.foundation.BorderStroke(if(style==choice.id) 2.dp else 1.dp,MaterialTheme.colorScheme.primary.copy(alpha=if(style==choice.id) 1f else .25f))) {
+                Column(Modifier.padding(5.dp),verticalArrangement=Arrangement.spacedBy(3.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().height(80.dp).background(MaterialTheme.colorScheme.background,RoundedCornerShape(7.dp)).padding(4.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        when(choice.id) {
+                            SettingsMenuStyle.CARD -> repeat(4) { Box(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surface,RoundedCornerShape(4.dp)).padding(3.dp)) { Box(Modifier.width(18.dp).height(3.dp).background(MaterialTheme.colorScheme.primary)) } }
+                            SettingsMenuStyle.GROUPED -> repeat(2) { Column(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surface,RoundedCornerShape(4.dp)).padding(4.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) { Box(Modifier.width(18.dp).height(3.dp).background(MaterialTheme.colorScheme.primary));HorizontalDivider();Box(Modifier.width(24.dp).height(3.dp).background(MaterialTheme.colorScheme.primary)) } }
+                            else -> repeat(3) { Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(3.dp)) { repeat(2) { Box(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surface,RoundedCornerShape(4.dp)).padding(3.dp)){Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary))} } } }
+                        }
+                    }
+                    Text(choice.title,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    if(choice.id==SettingsMenuStyle.GROUPED) Text("VARSAYILAN",fontSize=9.sp,color=MaterialTheme.colorScheme.primary)
+                    if(style==choice.id) Text("SEÇİLİ",fontSize=9.sp,color=MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun CustomSettingsHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -83,15 +193,15 @@ internal fun LabelSettingsScreen(context: Context, counters: Boolean, groupsOnly
         item { CustomSettingsHeader(PersonalizationStore.label(context,if(groupsOnly) "Grup Adları" else if(counters) "Sayaç Adları" else "Bölüm Adları",if(groupsOnly) "GRUP ADLARI" else if(counters) "SAYAÇ ADLARI" else "BÖLÜM ADLARI"), ::back) }
         if (section == null && selectedItem == null) {
             val names = if (groupsOnly) HomeOrganization.groups.keys.toList() + settingsGroups.map { it.first } else if (counters) PersonalizationStore.sections.filter { PersonalizationStore.builtinCounterNames(context,it).isNotEmpty() } else PersonalizationStore.sections + settingsGroups.map { it.first } + settingsChildren.values.flatten() + listOf("VAKİT KARTLARIN TASARIMI", "VAKİT KARTLARIN RENKLERİ", "Vakit Adları", "Bölüm Adları", "Sayaç Adları", "Özel Sayaçlar")
-            items(names.distinct().chunked(5)) { row ->
-                SettingsTileGrid(row.map { SettingChoice(it, PersonalizationStore.label(context,it)) }) {
+            item {
+                SettingsMenuList(names.distinct().map { SettingChoice(it, PersonalizationStore.label(context,it)) }) {
                     if (counters) section = it else selectedItem = it
                 }
             }
         } else if (counters && selectedItem == null && section != null) {
             val active = section!!
-            items(PersonalizationStore.builtinCounterNames(context,active).chunked(5)) { row ->
-                SettingsTileGrid(row.map { SettingChoice(it, PersonalizationStore.counterLabel(context,active,it)) }) { selectedItem = it }
+            item {
+                SettingsMenuList(WorshipGoals.names(context,active).map { SettingChoice(it, PersonalizationStore.counterLabel(context,active,it)) }) { selectedItem = it }
             }
         } else {
             val activeItem = selectedItem!!
@@ -127,8 +237,8 @@ internal fun PersonalCounterScreen(context: Context, initialScope: String?, onBa
         item { CustomSettingsHeader(PersonalizationStore.label(context,"Özel Sayaçlar","ÖZEL SAYAÇLAR"), ::back) }
         val currentScope = scope
         if (currentScope == null) {
-            items(PersonalizationStore.counterScopes.chunked(5)) { row ->
-                SettingsTileGrid(row.map { SettingChoice(it, PersonalizationStore.scopeLabel(context,it)) }) { scope = it }
+            item {
+                SettingsMenuList(PersonalizationStore.counterScopes.map { SettingChoice(it, PersonalizationStore.scopeLabel(context,it)) }) { scope = it }
             }
         } else if (selected == null) {
             item {

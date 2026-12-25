@@ -13,6 +13,8 @@ class SettingsNavigationTest {
     @Test fun hardwareBackReturnsThroughSettingsAndKeepsSelectedColor() {
         val context = compose.activity
         val oldColor = PrayerCardColors.load(context)
+        val oldStyle = SettingsMenuStyle.load(context)
+        SettingsMenuStyle.save(context,SettingsMenuStyle.GROUPED)
         fun choice(id: String) = compose.onNodeWithTag("settings-choice-$id")
         try {
             if (compose.onAllNodesWithTag("home-sections-list").fetchSemanticsNodes().isEmpty()) pressBack()
@@ -20,9 +22,23 @@ class SettingsNavigationTest {
             home.assertIsDisplayed()
             home.performScrollToNode(hasTestTag("section-Ayarlarım"))
             compose.onNodeWithTag("section-Ayarlarım").performClick()
-            val firstRow = settingsGroups.take(5).map { choice(it.first).assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
-            firstRow.forEach { assertEquals(firstRow.first().top,it.top,1f);assertEquals(firstRow.first().width,it.width,2f) }
-            firstRow.zipWithNext().forEach { (a,b) -> assertTrue(a.right <= b.left) }
+            compose.onNodeWithTag("settings-menu-grouped").assertExists()
+            val firstRows = settingsGroups.take(3).map { choice(it.first).assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+            firstRows.forEach { assertEquals(firstRows.first().width,it.width,2f) }
+            firstRows.zipWithNext().forEach { (a,b) -> assertTrue(a.bottom<=b.top) }
+            choice("AYAR MENÜSÜ TASARIMI").performClick()
+            choice("cards").performClick()
+            pressBack()
+            compose.onNodeWithTag("settings-menu-cards").assertExists()
+            choice("AYAR MENÜSÜ TASARIMI").performClick()
+            choice("tiles").performClick()
+            pressBack()
+            compose.onNodeWithTag("settings-menu-tiles").assertExists()
+            choice("AYAR MENÜSÜ TASARIMI").performClick()
+            choice("grouped").performClick()
+            pressBack()
+            compose.onNodeWithTag("settings-menu-grouped").assertExists()
+            assertEquals(SettingsMenuStyle.GROUPED,SettingsMenuStyle.load(context))
             choice("VAKİT KARTLARI ARAYÜZ AYARI").performClick()
             choice("Kart Tasarımı").assertIsDisplayed().performClick()
             compose.onNodeWithTag("card-settings-menu").assertIsDisplayed()
@@ -64,6 +80,6 @@ class SettingsNavigationTest {
             compose.onNodeWithTag("section-Ayarlarım").assertIsDisplayed()
             pressBack()
             home.assertIsDisplayed()
-        } finally { PrayerCardColors.save(context,oldColor) }
+        } finally { PrayerCardColors.save(context,oldColor); SettingsMenuStyle.save(context,oldStyle) }
     }
 }

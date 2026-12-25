@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WorshipProgressTest {
+    @Test fun groupedDesignIsDefaultAndAllDesignsAreSupported() {
+        assertEquals(SettingsMenuStyle.GROUPED,SettingsMenuStyle.normalize(null))
+        assertEquals(SettingsMenuStyle.GROUPED,SettingsMenuStyle.normalize("unknown"))
+        SettingsMenuStyle.choices.forEach { assertEquals(it.id,SettingsMenuStyle.normalize(it.id)) }
+        assertEquals("GÖRÜNÜM",settingsGroup("AYAR MENÜSÜ TASARIMI"))
+    }
+    @Test fun longSummaryLabelsAndPrayerGroupsArePreserved() {
+        assertEquals("TOPLAM HEDEFLENEN\nNAMAZLARIM",worshipLabelLines("TOPLAM HEDEFLENEN NAMAZLARIM"))
+        assertEquals("ŞU ANKİ TAMAMLANAN\nZİKİRLERİM",worshipLabelLines("ŞU ANKİ TAMAMLANAN ZİKİRLERİM"))
+        assertEquals("FARZ",goalCategory("Farz • Sabah"))
+        assertEquals("VACİP",goalCategory("Nafile • Vitir"))
+    }
     @Test fun turkeyCuzCountsAndOutOfOrderCompletion() {
         val all=(1..30).flatMap { HatimProgress.pages(true,it).toList() }
         assertEquals((1..600).toList(),all)

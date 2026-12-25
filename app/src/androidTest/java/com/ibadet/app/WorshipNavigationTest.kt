@@ -19,7 +19,11 @@ class WorshipNavigationTest {
         rule.onNodeWithTag("tracking-number-31").assertDoesNotExist()
         rule.onNodeWithTag("section-settings").performClick()
         rule.onNodeWithTag("worship-settings").assertExists()
-        rule.onNodeWithTag("settings-choice-hedef").assertExists()
+        rule.onNodeWithTag("settings-choice-hedef").assertExists().performClick()
+        rule.onNodeWithTag("worship-goal-settings").assertExists()
+        rule.onNodeWithTag("settings-choice-FARZ").assertExists()
+        rule.onNodeWithTag("worship-goal-Farz • Sabah").assertExists()
+        rule.onNodeWithTag("worship-save-all").assertIsDisplayed()
     }
     @Test fun currentCounterIsIndependentAndCanReset() {
         CurrentWorshipCounts.clear()
