@@ -384,18 +384,6 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
 
     Column(Modifier.fillMaxSize()) {
         val visibleSection = selectedSection
-        if (!(pendingScreen && pendingWidgetActions.isNotEmpty()) && visibleSection != null && visibleSection in PersonalizationStore.sections &&
-            visibleSection !in listOf("Ayarlarım", "Kart Tasarımı", "Başlık Görünümleri", "Widget İşlem Geçmişi", "Namazlarım", "Oruçlarım")) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.End) {
-                if (visibleSection in worshipSettingsRoutes.values) TextButton(onClick = { openSection(upperTr(visibleSection)+" AYARLARI") },modifier=Modifier.testTag("section-settings"), contentPadding=PaddingValues(horizontal=6.dp,vertical=0.dp)) { Text("⚙ AYARLAR",fontSize=11.sp) }
-                TextButton(onClick = { counterScope = visibleSection; openSection("Özel Sayaçlar") }, contentPadding = PaddingValues(horizontal=6.dp,vertical=0.dp)) {
-                    Text("ÖZEL SAYAÇLAR", fontSize = 11.sp)
-                }
-            }
-        }
-        if(visibleSection != null && visibleSection in PersonalizationStore.sections && !(pendingScreen && pendingWidgetActions.isNotEmpty())) {
-            SectionPersonalCounters(context,visibleSection)
-        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
     if (pendingScreen && pendingWidgetActions.isNotEmpty()) {
         WidgetApprovalScreen(
@@ -447,7 +435,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         selectedSection == "Kur’an-ı Kerim" -> QuranReaderScreen(context) { goBack() }
         selectedSection == "Peygamberlerimiz" -> ProphetsScreen { goBack() }
         selectedSection == "Allah" -> AllahNamesScreen(context, initialItem) { goBack() }
-        selectedSection == "Canlı Yayın" -> LiveBroadcastScreen { goBack() }
+        
         selectedSection == "Zikirlerim" -> AnnualWorshipScreen(context,"Zikirlerim",{ openSection("ZİKİRLERİM AYARLARI") },{ goBack() })
         selectedSection == "Oruçlarım" -> AnnualWorshipScreen(context,"Oruçlarım",{ openSection("ORUÇLARIM AYARLARI") },{ goBack() })
         selectedSection == "Geçmişlerim" -> FeatureSectionScreen(
@@ -458,7 +446,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 completed = preferences.getStringSet("completed", emptySet())?.toSet() ?: emptySet()
             }
         )
-        selectedSection in worshipSettingsRoutes.keys -> WorshipSectionSettings(context,worshipSettingsRoutes.getValue(selectedSection!!),{ counterScope=worshipSettingsRoutes.getValue(selectedSection!!);openSection("Özel Sayaçlar") },{goBack()})
+        selectedSection in worshipSettingsRoutes.keys -> WorshipSectionSettings(context,worshipSettingsRoutes.getValue(selectedSection!!),{ counterScope=worshipSettingsRoutes.getValue(selectedSection!!);openSection("AD VE HEDEF SAYI DÜZENLEME") },{goBack()})
         selectedSection == "Başlık Görünümleri" -> HeadingAppearanceScreen(context) { goBack() }
         selectedSection == "Kart Tasarımı" -> PrayerCardSettingsMenu(context, { openSection(it) }) { goBack() }
         selectedSection == "VAKİT KARTLARIN TASARIMI" -> PrayerCardSettingsScreen(context, false) { goBack() }
@@ -468,7 +456,7 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         selectedSection == "BÖLÜM SIRALAMASI" -> HomeOrderSettings(context, false) { goBack() }
         selectedSection == "Bölüm Adları" -> LabelSettingsScreen(context, false) { goBack() }
         selectedSection == "Sayaç Adları" -> LabelSettingsScreen(context, true) { goBack() }
-        selectedSection == "Özel Sayaçlar" -> PersonalCounterScreen(context, counterScope) { goBack() }
+        selectedSection == "Özel Sayaçlar" || selectedSection == "AD VE HEDEF SAYI DÜZENLEME" -> PersonalCounterScreen(context, counterScope) { goBack() }
         selectedSection == "Vakit Adları" -> PrayerNameSettingsScreen(context) { goBack() }
         selectedSection == "Ayarlarım" -> SettingsScreen(
             context = context,
@@ -1171,7 +1159,7 @@ private fun SettingsGroupRow(title: String, subtitle: String, onClick: () -> Uni
 internal val settingsChildren = linkedMapOf(
     "VAKİT KARTLARI ARAYÜZ AYARI" to listOf("Kart Tasarımı","İKİNDİ HESAPLAMA YÖNTEMİ","VAKİT SIRALAMASI"),
     "AD DÜZENLEME" to listOf("Grup Adları","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri"),
-    "SAYAÇ DÜZENLEME" to listOf("Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","NAMAZLARIM AYARLARI","ORUÇLARIM AYARLARI","ZİKİRLERİM AYARLARI","HATİMLERİM AYARLARI","ALLAH AYARLARI","FARZ NAMAZLARIMIN TESBİHATLARI AYARLARI","RAMAZANLARIM AYARLARI","TAKİP KUTUSU SÜTUN SAYISI","TAKİP KUTUSU BOYUTU"),
+    "SAYAÇ DÜZENLEME" to listOf("AD VE HEDEF SAYI DÜZENLEME","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","NAMAZLARIM AYARLARI","ORUÇLARIM AYARLARI","ZİKİRLERİM AYARLARI","HATİMLERİM AYARLARI","ALLAH AYARLARI","FARZ NAMAZLARIMIN TESBİHATLARI AYARLARI","RAMAZANLARIM AYARLARI","TAKİP KUTUSU SÜTUN SAYISI","TAKİP KUTUSU BOYUTU"),
     "GENEL GÖRÜNÜM" to listOf("YAZI BOYUTU","GÖRSEL YAKINLAŞTIRMA","UYGULAMA TEMASI"),
     "BİLDİRİMLER" to listOf("NAMAZ VAKTİ BİLDİRİMLERİ","BİLDİRİM SESİ","HATIRLATMA SÜRESİ","KESİN ALARM İZNİ"),
     "YEDEKLEME" to listOf("YEDEKLEME"),
@@ -1180,7 +1168,7 @@ internal val settingsChildren = linkedMapOf(
     "AYAR MENÜSÜ TASARIMI" to listOf("AYAR MENÜSÜ TASARIMI")
 )
 private val worshipSettingsRoutes = listOf("Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları","Ramazanlarım").associateBy { upperTr(it)+" AYARLARI" }
-private val routedSettings = worshipSettingsRoutes.keys + setOf("Grup Adları","GRUP SIRALAMASI","BÖLÜM SIRALAMASI","Kart Tasarımı","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri","Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları")
+private val routedSettings = worshipSettingsRoutes.keys + setOf("AD VE HEDEF SAYI DÜZENLEME","Grup Adları","GRUP SIRALAMASI","BÖLÜM SIRALAMASI","Kart Tasarımı","Vakit Adları","Bölüm Adları","Sayaç Adları","Başlık Görünümleri","Özel Sayaçlar","Namazlarım","Oruçlarım","Zikirlerim","Hatimlerim","Allah","Farz Namazlarımın Tesbihatları")
 
 @Composable
 private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (String) -> Unit, textScale: Float, imageScale: Float, onTextScaleChange: (Float) -> Unit, onImageScaleChange: (Float) -> Unit, category: String?, detail: String?, onCategoryChange: (String?) -> Unit, onDetailChange: (String?) -> Unit, onOpenSection: (String) -> Unit, onBack: () -> Unit) {
@@ -1576,6 +1564,7 @@ private fun TrackingScreen(
             val names=WorshipGoals.names(context,title)
             val groups=prayerCatalogGroups(names)
             LazyColumn(Modifier.weight(1f).testTag("prayer-category-list"),state=catalogState,verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                item { SectionPersonalCounters(context,title) }
                 groups.forEach { (group,entries) ->
                     item {
                         Surface(shape=RoundedCornerShape(9.dp),modifier=Modifier.fillMaxWidth()) {

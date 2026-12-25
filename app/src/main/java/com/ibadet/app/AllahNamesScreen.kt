@@ -269,10 +269,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) - 1) }) { Text("− 1") }
                         Button(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) + 1) }) { Text("+ 1") }
-                        OutlinedButton(onClick = { startVoice(selected) }, enabled = !voiceListening) { Text(if (hasMicPermission) "Sesli say" else "Mikrofon izni") }
-                        OutlinedButton(onClick = { recognizer?.cancel(); recognizer?.destroy(); recognizer = null; voiceListening = false; voiceStatus = "Sesli sayım durduruldu." }, enabled = voiceListening) { Text("Durdur") }
                     }
-                    Text(voiceStatus, color = Color(0xFF71847E), fontSize = 11.sp)
                 }
             }
         }

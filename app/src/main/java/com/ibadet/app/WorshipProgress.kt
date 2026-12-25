@@ -94,7 +94,7 @@ internal fun WorshipSummary(context: Context, section: String, item: String, com
         (if (hatimInfo == null) listOf("ŞU ANKİ TAMAMLANAN " + noun to current)
         else listOf("BAŞLADIĞIM CÜZÜN SAYISI" to hatimInfo.first, "BAŞLADIĞIM CÜZÜN SAYFASI" to hatimInfo.second))
     Column(Modifier.fillMaxWidth().testTag("worship-summary"), verticalArrangement=Arrangement.spacedBy(4.dp)) {
-        CounterMediaPreview(context,PersonalizationStore.counterKey(section,item))
+
         rows.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 row.forEach { (label, number) ->
@@ -125,9 +125,9 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
     LazyColumn(Modifier.fillMaxSize().testTag("worship-settings"),contentPadding=PaddingValues(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         item { CustomSettingsHeader(upperTr(section)+" AYARLARI") { if(group!=null) group=null else onBack() } }
         if(group==null) item {
-            val choices= listOf(SettingChoice("ad","AD DÜZENLEME"),SettingChoice("hedef","HEDEF VE SAYAÇ"),SettingChoice("ozel","ÖZEL SAYAÇLAR"),SettingChoice("media","RESİM, SES VE AÇIKLAMA"))+
+            val choices= listOf(SettingChoice("ad","AD DÜZENLEME"),SettingChoice("hedef","HEDEF VE SAYAÇ"),SettingChoice("ozel","AD VE HEDEF SAYI DÜZENLEME"))+
                 when(section) {
-                    "Zikirlerim" -> listOf(SettingChoice("sira","SIRALAMA DÜZENLEME"),SettingChoice("ekle","ZİKİR EKLE"))
+                    "Zikirlerim" -> listOf(SettingChoice("sira","SIRALAMA DÜZENLEME"))
                     "Namazlarım" -> listOf(SettingChoice("sira","SIRALAMA DÜZENLEME"))
                     else -> emptyList()
                 }

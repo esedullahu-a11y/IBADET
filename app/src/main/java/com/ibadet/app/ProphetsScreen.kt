@@ -201,6 +201,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
         }
     }
     var query by remember { mutableStateOf("") }
+    var activeCategory by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<ProphetProfile?>(null) }
     var pendingDelete by remember { mutableStateOf<ProphetProfile?>(null) }
@@ -252,10 +253,10 @@ fun ProphetsScreen(onBack: () -> Unit) {
                 categories.forEach { category ->
                     val matches = profiles.filter { it.category == category &&
                         (query.isBlank() || it.name.contains(query, true) || it.summary.contains(query, true)) }
-                    if (matches.isNotEmpty()) {
+                    if (matches.isNotEmpty() || query.isBlank()) {
                         item(key = "heading-" + category) {
                             Spacer(Modifier.height(8.dp))
-                            Text(category, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Button(onClick={activeCategory=if(activeCategory==category) null else category},modifier=Modifier.fillMaxWidth()) { Text(category) }
                             val note = when (category) {
                                 "PEYGAMBERLİĞİ İHTİLAFLI ŞAHSİYETLER" -> "Peygamberlik statüsü hakkında farklı görüşler vardır."
                                 "DİĞER TARİHÎ VE RİVAYET KAYITLARI" -> "Bu isimlerin peygamberliği kesinleşmiş kabul edilmemelidir."
@@ -263,7 +264,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
                             }
                             Text(note, color = Color(0xFF71847E), fontSize = 11.sp)
                         }
-                        items(matches, key = { category + "-" + it.name }) { profile ->
+                        items(if(query.isNotBlank() || activeCategory==category) matches else emptyList(), key = { category + "-" + it.name }) { profile ->
                             ProphetProfileCard(profile, expanded == profile.name,
                                 { expanded = if (expanded == profile.name) null else profile.name },
                                 { editing = profile }, { pendingDelete = profile })

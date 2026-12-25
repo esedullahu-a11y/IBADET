@@ -234,7 +234,7 @@ internal fun PersonalCounterScreen(context: Context, initialScope: String?, onBa
     }
     BackHandler(enabled = selectedId != null || (scope != null && initialScope == null)) { back() }
     LazyColumn(Modifier.fillMaxSize().testTag("personal-counter-screen"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        item { CustomSettingsHeader(PersonalizationStore.label(context,"Özel Sayaçlar","ÖZEL SAYAÇLAR"), ::back) }
+        item { CustomSettingsHeader("AD VE HEDEF SAYI DÜZENLEME", ::back) }
         val currentScope = scope
         if (currentScope == null) {
             item {
@@ -298,10 +298,10 @@ internal fun SectionPersonalCounters(context:Context, section:String) {
     var selected by remember(section) { mutableStateOf<String?>(null) }
     if(rows.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp).testTag("section-personal-counters")) {
-        Text("ÖZEL SAYAÇLAR",fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            items(rows) { row ->
-                OutlinedButton(onClick={selected=row.id},modifier=Modifier.testTag("section-counter-"+row.id)) { Text(row.name+" • "+row.value) }
+        
+        Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            rows.forEach { row ->
+                Button(onClick={selected=row.id},modifier=Modifier.fillMaxWidth().testTag("section-counter-"+row.id)) { Text(row.name+" • "+row.value) }
             }
         }
     }

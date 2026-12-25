@@ -348,29 +348,6 @@ fun FeatureSectionScreen(
                 item { DhikrYearGrid(context) }
                 item {
                     Text("Zikir sayaçların ayrı ayrı saklanır. Her dokunuş bir artırır; eksi ile geri alabilirsin.", color = featureMuted, fontSize = 12.sp)
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                            Text("ÇEVRİMDIŞI SESLİ SAYIM", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Text(voiceStatus, color = featureMuted, fontSize = 11.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = { startVoice() },
-                                    enabled = !voiceListening,
-                                    modifier = Modifier.weight(1f)
-                                ) { Text(if (hasMicPermission) "Sesli say" else "Mikrofon izni") }
-                                OutlinedButton(
-                                    onClick = {
-                                        voiceRecognizer?.cancel()
-                                        voiceRecognizer?.destroy()
-                                        voiceRecognizer = null
-                                        voiceListening = false
-                                        voiceStatus = "Sesli sayım durduruldu."
-                                    },
-                                    enabled = voiceListening
-                                ) { Text("Durdur") }
-                            }
-                        }
-                    }
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = newDhikrName,
@@ -416,10 +393,8 @@ fun FeatureSectionScreen(
                                     prefs.edit().putInt("dhikr_" + dhikr, next).apply()
                                     CounterHistoryStore.recordChange(context, title, dhikr, count, next)
                                 }) { Text("+") }
-                                OutlinedButton(onClick={ if(voiceListening && voiceItem==dhikr) stopVoice() else startVoice(dhikr) },enabled=!voiceListening || voiceItem==dhikr,modifier=Modifier.weight(1f).testTag("zikir-mic-$dhikr")) { Text(if(voiceListening && voiceItem==dhikr) "DURDUR" else "🎙 MİKROFON",fontSize=10.sp) }
                                 TextButton(onClick = { confirmDhikrReset = dhikr }) { Text("Sıfırla",fontSize=10.sp) }
                             }
-                            if(voiceItem==dhikr) Text(voiceStatus,color=featureMuted,fontSize=10.sp)
                         }
                     }
                 }
@@ -875,12 +850,14 @@ internal fun annualMonthKey(year:Int,month:Int)="month:"+year+":"+month
 internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->Unit,onBack:()->Unit) {
     val fasting=section=="Oruçlarım"
     val prefs=remember(section) { context.getSharedPreferences(if(fasting) "ibadet_fasting_years" else "ibadet_dhikr_years",Context.MODE_PRIVATE) }
-    var group by remember { mutableStateOf(if(fasting) "" else "YILLIK") }
+    var group by remember { mutableStateOf("") }
+    var dhikr by remember { mutableStateOf<String?>(null) }
+    val custom = PersonalizationStore.counters(context).filter { it.section==section }
     var year by remember { mutableStateOf<Int?>(null) }
     var month by remember { mutableStateOf<Int?>(null) }
     var extra by remember { mutableStateOf("") }
     var years by remember { mutableStateOf(((1995..2030).toList()+prefs.getStringSet("extra",emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }).distinct().sorted()) }
-    fun back() { when { month!=null -> month=null;year!=null -> year=null;fasting&&group!="" -> group="";else -> onBack() } }
+    fun back() { when { month!=null -> month=null;year!=null -> year=null;group!="" -> { group="";dhikr=null };else -> onBack() } }
     androidx.activity.compose.BackHandler { back() }
     if(group=="RAMAZAN") {
         FeatureSectionScreen(context,"Ramazanlarım",onBack={group=""})
@@ -896,11 +873,17 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
             Text(upperTr(section),Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Bold)
             TextButton(onClick=onSettings,modifier=Modifier.testTag("section-settings")) { Text("⚙") }
         }
-        if(group=="") {
+        if(group=="" && !fasting) {
+            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                items(PersonalizationStore.builtinCounterNames(context,section)) { name -> AnnualCatalogRow(upperTr(PersonalizationStore.counterLabel(context,section,name))) { dhikr=name;group="YILLIK" } }
+                items(custom) { row -> AnnualCatalogRow(upperTr(row.name)) { dhikr="custom:"+row.id;group="YILLIK" } }
+            }
+        } else if(group=="") {
+            SectionPersonalCounters(context,section)
             AnnualCatalogRow("RAMAZAN ORUÇLARIM") { group="RAMAZAN" }
             AnnualCatalogRow("YILLIK ORUÇLARIM") { group="YILLIK" }
         } else if(year==null) {
-            if(!fasting) AnnualCatalogRow("ZİKİR SAYAÇLARIM") { group="ZİKİR" }
+            if(!fasting) Text(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty(),fontWeight=FontWeight.Bold)
             Row(verticalAlignment=Alignment.CenterVertically) {
                 OutlinedTextField(extra,{extra=it.filter(Char::isDigit).take(4)},label={Text("YIL EKLE")},singleLine=true,modifier=Modifier.weight(1f))
                 TextButton(onClick={extra.toIntOrNull()?.takeIf { it in 1..9999 }?.let { y -> years=(years+y).distinct().sorted();prefs.edit().putStringSet("extra",years.filter { it !in 1995..2030 }.map { it.toString() }.toSet()).apply();extra="" }}) { Text("EKLE") }
@@ -916,11 +899,11 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
         } else {
             val y=year!!
             val mo=month!!
-            val key=annualMonthKey(y,mo)
+            val key=if(fasting) annualMonthKey(y,mo) else "dhikr:"+dhikr+":"+annualMonthKey(y,mo)
             var marks by remember(key) { mutableStateOf(prefs.getStringSet(key,null)?.toSet() ?: if(!fasting) prefs.getStringSet("cells:"+y,emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.filter { it in (mo*31+1)..(mo*31+31) }.map { (it-mo*31).toString() }.toSet() else emptySet()) }
             var current by remember(key) { mutableIntStateOf(0) }
-            Text(y.toString()+" • "+annualMonthNames[mo],fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-            WorshipSummary(context,section,"Genel",marks.size,current,pageTarget=31)
+            Text((if(fasting) "" else upperTr(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty())+" • ")+y.toString()+" • "+annualMonthNames[mo],fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+            WorshipSummary(context,section,dhikr ?: "Genel",marks.size,current,pageTarget=31)
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(columns=androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("annual-day-grid"),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                 items(31) { index ->
                     val n=(index+1).toString()
