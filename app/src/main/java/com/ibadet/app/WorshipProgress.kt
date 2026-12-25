@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -93,6 +94,7 @@ internal fun WorshipSummary(context: Context, section: String, item: String, com
         (if (hatimInfo == null) listOf("ŞU ANKİ TAMAMLANAN " + noun to current)
         else listOf("BAŞLADIĞIM CÜZÜN SAYISI" to hatimInfo.first, "BAŞLADIĞIM CÜZÜN SAYFASI" to hatimInfo.second))
     Column(Modifier.fillMaxWidth().testTag("worship-summary"), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        CounterMediaPreview(context,PersonalizationStore.counterKey(section,item))
         rows.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 row.forEach { (label, number) ->
@@ -254,4 +256,47 @@ private fun CounterMediaEditor(context:Context,id:String) {
     TextButton(onClick={description="";prefs.edit().remove(id+":description").apply()}) { Text("AÇIKLAMAYI SİL") }
     Row { TextButton(onClick={imagePicker.launch(arrayOf("image/*"))}) { Text(if(picture.isBlank()) "RESİM EKLE" else "RESMİ DEĞİŞTİR") }; TextButton(onClick={picture="";prefs.edit().remove(id+":image").apply()},enabled=picture.isNotBlank()) { Text("SİL") } }
     Row { TextButton(onClick={audioPicker.launch(arrayOf("audio/*"))}) { Text(if(audio.isBlank()) "SES EKLE" else "SESİ DEĞİŞTİR") }; TextButton(onClick={audio="";prefs.edit().remove(id+":audio").apply()},enabled=audio.isNotBlank()) { Text("SİL") } }
+}
+
+@Composable
+internal fun CounterMediaPreview(context:Context,id:String) {
+    val prefs=context.getSharedPreferences("ibadet_counter_media",Context.MODE_PRIVATE)
+    val description=prefs.getString(id+":description","").orEmpty()
+    val image=prefs.getString(id+":image","").orEmpty()
+    val audio=prefs.getString(id+":audio","").orEmpty()
+    var player by remember(id,audio) { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var error by remember(id) { mutableStateOf(false) }
+    DisposableEffect(id,audio) { onDispose { player?.release(); player=null } }
+    if(description.isNotBlank()) Text(description,modifier=Modifier.testTag("counter-media-description"),fontSize=13.sp)
+    if(image.isNotBlank()) {
+        val bitmap by produceState<android.graphics.Bitmap?>(null,image) {
+            value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val uri=android.net.Uri.parse(image)
+                    val options=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                    context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it,null,options) }
+                    var sample=1
+                    while(maxOf(options.outWidth,options.outHeight)/sample>1024) sample*=2
+                    options.inJustDecodeBounds=false;options.inSampleSize=sample
+                    context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it,null,options) }
+                }.getOrNull()
+            }
+        }
+        bitmap?.let { androidx.compose.foundation.Image(bitmap=it.asImageBitmap(),contentDescription="Sayaç resmi",modifier=Modifier.fillMaxWidth().heightIn(max=120.dp)) }
+    }
+    if(audio.isNotBlank()) {
+        TextButton(onClick={
+            if(player!=null) { player?.release();player=null }
+            else {
+                val next=android.media.MediaPlayer()
+                try {
+                    next.setDataSource(context,android.net.Uri.parse(audio))
+                    next.setOnPreparedListener { it.start() }
+                    next.setOnCompletionListener { it.release();player=null }
+                    player=next;next.prepareAsync();error=false
+                } catch(e:Exception) { next.release();player=null;error=true }
+            }
+        }) { Text(if(player==null) "SESİ DİNLE" else "SESİ DURDUR") }
+        if(error) Text("Ses dosyası açılamadı.")
+    }
 }
