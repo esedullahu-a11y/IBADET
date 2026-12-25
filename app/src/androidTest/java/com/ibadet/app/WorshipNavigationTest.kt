@@ -44,6 +44,16 @@ class WorshipNavigationTest {
         rule.onNodeWithText("FARZ • SABAH").performClick()
         rule.onNodeWithTag("worship-goal-Farz • Sabah").assertExists()
         rule.onNodeWithTag("worship-save-all").assertIsDisplayed()
+        val context=rule.activity
+        val other=WorshipGoals.target(context,"Namazlarım","Farz • Öğle")
+        val original=WorshipGoals.target(context,"Namazlarım","Farz • Sabah")
+        try {
+            rule.onNodeWithTag("goal-preset-700").performClick()
+            rule.onNodeWithTag("worship-save-all").performClick()
+            rule.onNodeWithText("KAYDEDİLDİ").assertIsDisplayed()
+            assertEquals(700,WorshipGoals.target(context,"Namazlarım","Farz • Sabah"))
+            assertEquals(other,WorshipGoals.target(context,"Namazlarım","Farz • Öğle"))
+        } finally { WorshipGoals.save(context,"Namazlarım","Farz • Sabah",original) }
         sendHardwareBack()
         rule.onNodeWithTag("worship-settings").assertIsDisplayed()
         sendHardwareBack()
