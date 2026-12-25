@@ -1254,6 +1254,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
             }
         }
     }
+    BackHandler(enabled = category != null || detail != null) { if(detail != null) onDetailChange(null) else onCategoryChange(null) }
     val listState = rememberLazyListState()
     LaunchedEffect(category,detail) { listState.scrollToItem(0) }
     LazyColumn(
@@ -1266,7 +1267,7 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         if (category == "AYAR MENÜSÜ TASARIMI") {
             item { SettingsMenuStylePicker(context) }
         } else if (category == "ARAYÜZ RENK AYARI") {
-            item { SettingsTileGrid(appThemes.filter { it.id.startsWith("bg_") }.map { SettingChoice(it.id,it.title,listOf(it.background,it.surface,it.primary),selected=themeId==it.id) },onThemeChange) }
+            item { SettingsTileGrid(appThemes.filter { it.id.startsWith("bg_") || it.id.startsWith("combo_") }.map { SettingChoice(it.id,it.title,listOf(it.background,it.surface,it.primary),selected=themeId==it.id) },onThemeChange) }
         } else if (category == null) {
             item { SettingsMenuList(settingsGroups.map { SettingChoice(it.first,PersonalizationStore.label(context,it.first)) }) { onCategoryChange(it) } }
         } else if (detail == null) {

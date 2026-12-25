@@ -185,6 +185,7 @@ internal fun goalCategory(item:String):String = when {
 
 @Composable
 private fun CompactGoalSettings(context:Context,section:String,names:List<String>,onBack:()->Unit) {
+    androidx.activity.compose.BackHandler { onBack() }
     val categories=if(section=="Namazlarım") listOf("GENEL","FARZ","SÜNNET","VACİP","NAFİLE") else listOf("TÜMÜ")
     var category by remember { mutableStateOf(if(section=="Namazlarım") "FARZ" else "TÜMÜ") }
     var selectedItem by remember(category) { mutableStateOf<String?>(null) }
