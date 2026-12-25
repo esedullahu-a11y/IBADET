@@ -225,7 +225,7 @@ fun ProphetsScreen(onBack: () -> Unit) {
             }
             if (!showDeleted) TextButton(onClick = { showAddDialog = true }) { Text("+ Ekle") }
         }
-        OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("prophet-search-input"),
             label = { Text("Peygamber veya şahsiyet ara") }, singleLine = true)
         LazyColumn(Modifier.weight(1f).testTag("prophet-profiles-list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showDeleted) {

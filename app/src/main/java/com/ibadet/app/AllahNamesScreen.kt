@@ -264,7 +264,7 @@ fun AllahNamesScreen(context: Context, initialItem: String? = null, onBack: () -
                     Text(PersonalizationStore.counterLabel(context,"Allah",selected.name), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Text(selected.meaning, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
                     Text("Kaynak: ${selected.source}", color = Color(0xFF71847E), fontSize = 10.sp)
-                    WorshipSummary(context,"Allah",selected.name,selectedCount,CurrentWorshipCounts.get("Zikirlerim",selected.name))
+                    WorshipSummary(context,"Allah",selected.name,selectedCount,currentWorshipCount("Zikirlerim",selected.name))
                     Text("${formatAllahCount(selectedCount)} tekrar", color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { saveCount(selected, (counts[selected.name] ?: ALLAH_DHIKR_BASELINE) - 1) }) { Text("− 1") }

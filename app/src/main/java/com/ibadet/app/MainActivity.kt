@@ -1514,7 +1514,7 @@ private fun TrackingScreen(
     Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
         CustomSettingsHeader(upperTr(PersonalizationStore.label(context,title)),onBack)
         if(title=="Namazlarım") Text(upperTr(PersonalizationStore.counterLabel(context,title,selectedNamazCategory)),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-        WorshipSummary(context,title,selectedNamazCategory,count,CurrentWorshipCounts.get(key,"Genel"))
+        WorshipSummary(context,title,selectedNamazCategory,count,currentWorshipCount(key,"Genel"))
         LinearProgressIndicator(progress=checked/30f,modifier=Modifier.fillMaxWidth().height(5.dp))
         LazyVerticalGrid(columns=GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("tracking-thirty-grid"),
             horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {

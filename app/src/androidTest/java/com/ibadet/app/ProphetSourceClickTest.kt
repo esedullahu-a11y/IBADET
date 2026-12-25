@@ -92,15 +92,19 @@ class ProphetSourceClickTest {
         val expandedProfiles = mutableSetOf<String>()
         cases.forEach { source ->
             if (expandedProfiles.add(source.profile)) {
+                compose.onNodeWithTag("prophet-search-input").performTextReplacement(source.profile)
+                compose.waitForIdle()
                 compose.onNodeWithTag("prophet-profiles-list")
                     .performScrollToNode(hasTestTag("prophet-profile-${source.profile}"))
+                compose.waitForIdle()
                 compose.onNodeWithTag("prophet-profile-${source.profile}").performClick()
-                }
+                compose.waitForIdle()
+            }
 
             val intentCountBeforeClick = Intents.getIntents().size
-            compose.onNodeWithText("↗ " + source.label)
-                .performScrollTo()
-                .performClick()
+            compose.onNodeWithText("↗ " + source.label).performScrollTo()
+            compose.waitForIdle()
+            compose.onNodeWithText("↗ " + source.label).performClick()
             compose.waitForIdle()
 
             val launchedIntents = Intents.getIntents()

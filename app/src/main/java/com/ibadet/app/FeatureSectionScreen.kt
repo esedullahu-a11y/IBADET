@@ -401,7 +401,7 @@ fun FeatureSectionScreen(
                         Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                             Text(upperTr(PersonalizationStore.counterLabel(context,title,dhikr)), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                             Text(NumberFormat.getIntegerInstance(Locale("tr", "TR")).format(count) + " tekrar", color = featureMuted, fontSize = 12.sp, modifier = Modifier.testTag("zikir-count-$dhikr"))
-                            WorshipSummary(context,title,dhikr,count,CurrentWorshipCounts.get(title,dhikr))
+                            WorshipSummary(context,title,dhikr,count,currentWorshipCount(title,dhikr))
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                                 OutlinedButton(onClick = {
                                     val next = (count - 1).coerceAtLeast(0)
@@ -577,7 +577,7 @@ fun FeatureSectionScreen(
                 val doneCount = selectedDays.size
                 item {
                     Text("Hicrî $ramadanYear • Ramazan günlerini işaretle. Kayıtların bu telefonda korunur.", color = featureMuted, fontSize = 12.sp)
-                    WorshipSummary(context,title,"Genel",doneCount,CurrentWorshipCounts.get(title,"Genel"))
+                    WorshipSummary(context,title,"Genel",doneCount,currentWorshipCount(title,"Genel"))
                     Text("$doneCount / 30 gün", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = doneCount / 30f, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(
@@ -628,7 +628,7 @@ fun FeatureSectionScreen(
                     val count = counters[prayer] ?: 0
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                            WorshipSummary(context,title,prayer,count,CurrentWorshipCounts.get(title,prayer))
+                            WorshipSummary(context,title,prayer,count,currentWorshipCount(title,prayer))
                         Row(
                             Modifier.fillMaxWidth().padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically,

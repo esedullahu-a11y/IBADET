@@ -15,18 +15,27 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
 
 internal fun upperTr(value: String) = value.uppercase(Locale("tr", "TR"))
 
 /** Only this in-memory count resets on a fresh app opening. Persistent counts remain untouched. */
 internal object CurrentWorshipCounts {
-    private val values = mutableStateMapOf<Pair<String,String>, Int>()
-    @Synchronized fun get(section: String, item: String): Int = values[section to item] ?: 0
+    private val values = MutableStateFlow<Map<Pair<String,String>,Int>>(emptyMap())
+    val changes: kotlinx.coroutines.flow.StateFlow<Map<Pair<String,String>,Int>> get() = values
+    @Synchronized fun get(section: String, item: String): Int = values.value[section to item] ?: 0
     @Synchronized fun record(section: String, item: String, delta: Int, reset: Boolean = false) {
         val key = section to item
-        values[key] = if (reset) 0 else (get(section,item).toLong() + delta).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+        val next = if (reset) 0 else (get(section,item).toLong() + delta).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+        values.value = values.value + (key to next)
     }
-    @Synchronized fun clear() = values.clear()
+    @Synchronized fun clear() { values.value = emptyMap() }
+}
+
+@Composable
+internal fun currentWorshipCount(section: String, item: String): Int {
+    val values by CurrentWorshipCounts.changes.collectAsState()
+    return values[section to item] ?: 0
 }
 
 internal object WorshipGoals {
