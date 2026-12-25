@@ -172,6 +172,8 @@ internal fun goalCategory(item:String):String = when {
 private fun CompactGoalSettings(context:Context,section:String,names:List<String>,onBack:()->Unit) {
     val categories=if(section=="Namazlarım") listOf("GENEL","FARZ","SÜNNET","VACİP","NAFİLE") else listOf("TÜMÜ")
     var category by remember { mutableStateOf(if(section=="Namazlarım") "FARZ" else "TÜMÜ") }
+    var selectedItem by remember(category) { mutableStateOf<String?>(null) }
+    val dirty = remember { mutableStateMapOf<String,Boolean>() }
     val visible=names.filter { category=="TÜMÜ" || goalCategory(it)==category }
     val targets=remember { mutableStateMapOf<String,String>().apply { names.forEach { put(it,WorshipGoals.target(context,section,it).toString()) } } }
     val dhikrPrefs=context.getSharedPreferences("ibadet_feature_Zikirlerim",Context.MODE_PRIVATE)
@@ -182,27 +184,30 @@ private fun CompactGoalSettings(context:Context,section:String,names:List<String
         if(categories.size>1) SettingsTileGrid(categories.map { SettingChoice(it,it,selected=it==category) }) { category=it }
         Text("HEDEF BELİRLE",color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-            listOf(30,100,500,1000).forEach { preset ->
-                OutlinedButton(onClick={visible.forEach { targets[it]=preset.toString() };saved=false},modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)) { Text(preset.toString(),fontSize=12.sp) }
+            listOf(100,300,500,700,1000).forEach { preset ->
+                OutlinedButton(onClick={selectedItem?.let { targets[it]=preset.toString();dirty[it]=true };saved=false},enabled=selectedItem!=null,modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)) { Text(preset.toString(),fontSize=12.sp) }
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             items(visible,key={it}) { item ->
+                OutlinedButton(onClick={selectedItem=if(selectedItem==item) null else item},modifier=Modifier.fillMaxWidth()) { Text(upperTr(PersonalizationStore.counterLabel(context,section,item)),fontSize=12.sp) }
+                if(selectedItem==item) {
                 Surface(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
                             Text(upperTr(PersonalizationStore.counterLabel(context,section,item).substringAfter(" • ")),modifier=Modifier.weight(1f),fontSize=13.sp,fontWeight=FontWeight.SemiBold)
-                            IconButton(onClick={targets[item]=((targets[item]?.toIntOrNull()?:0)-1).coerceAtLeast(0).toString();saved=false},modifier=Modifier.size(34.dp)) { Text("−",fontSize=20.sp,color=MaterialTheme.colorScheme.primary) }
-                            OutlinedTextField(targets[item].orEmpty(),{targets[item]=it.filter(Char::isDigit).take(9);saved=false},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.width(89.dp).testTag("worship-goal-"+item),textStyle=androidx.compose.ui.text.TextStyle(fontSize=13.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center))
-                            IconButton(onClick={targets[item]=((targets[item]?.toLongOrNull()?:0L)+1L).coerceAtMost(999999999L).toString();saved=false},modifier=Modifier.size(34.dp)) { Text("+",fontSize=20.sp,color=MaterialTheme.colorScheme.primary) }
+                            IconButton(onClick={targets[item]=((targets[item]?.toIntOrNull()?:0)-1).coerceAtLeast(0).toString();dirty[item]=true;saved=false},modifier=Modifier.size(34.dp)) { Text("−",fontSize=20.sp,color=MaterialTheme.colorScheme.primary) }
+                            OutlinedTextField(targets[item].orEmpty(),{targets[item]=it.filter(Char::isDigit).take(9);dirty[item]=true;saved=false},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.width(89.dp).testTag("worship-goal-"+item),textStyle=androidx.compose.ui.text.TextStyle(fontSize=13.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center))
+                            IconButton(onClick={targets[item]=((targets[item]?.toLongOrNull()?:0L)+1L).coerceAtMost(999999999L).toString();dirty[item]=true;saved=false},modifier=Modifier.size(34.dp)) { Text("+",fontSize=20.sp,color=MaterialTheme.colorScheme.primary) }
                         }
-                        if(section=="Zikirlerim") OutlinedTextField(counts[item].orEmpty(),{counts[item]=it.filter(Char::isDigit).take(9);saved=false},label={Text("TAMAMLANAN ZİKİRLERİM",fontSize=11.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
+                        if(section=="Zikirlerim") OutlinedTextField(counts[item].orEmpty(),{counts[item]=it.filter(Char::isDigit).take(9);dirty[item]=true;saved=false},label={Text("TAMAMLANAN ZİKİRLERİM",fontSize=11.sp)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
                     }
                 }
             }
         }
+        }
         Button(onClick={
-            names.forEach { item ->
+            names.filter { dirty[it]==true }.forEach { item ->
                 targets[item]?.toIntOrNull()?.let { WorshipGoals.save(context,section,item,it) }
                 if(section=="Zikirlerim") {
                     val before=dhikrPrefs.getInt("dhikr_"+item,ALLAH_DHIKR_BASELINE)
@@ -214,7 +219,8 @@ private fun CompactGoalSettings(context:Context,section:String,names:List<String
                 }
             }
             if(section=="Zikirlerim") AllahDhikrWidgetProvider.refreshAll(context)
+            dirty.clear()
             saved=true
-        },modifier=Modifier.fillMaxWidth().testTag("worship-save-all"),enabled=targets.values.all { it.toIntOrNull()!=null } && counts.values.all { it.toIntOrNull()!=null }) { Text(if(saved) "KAYDEDİLDİ" else "TÜMÜNÜ KAYDET") }
+        },modifier=Modifier.fillMaxWidth().testTag("worship-save-all"),enabled=targets.values.all { it.toIntOrNull()!=null } && counts.values.all { it.toIntOrNull()!=null }) { Text(if(saved) "KAYDEDİLDİ" else "KAYDET") }
     }
 }
