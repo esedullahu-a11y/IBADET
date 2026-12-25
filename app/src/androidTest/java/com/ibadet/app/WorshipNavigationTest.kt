@@ -26,8 +26,8 @@ class WorshipNavigationTest {
         rule.onNodeWithTag("tracking-category-Genel").assertExists()
         rule.onNodeWithTag("tracking-number-1").assertExists()
         grid.performScrollToIndex(34)
-        try { rule.onNodeWithTag("tracking-number-35").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 29: rule.onNodeWithTag(\"tracking-number-35\").assertIsDisplayed()",e) }
-        rule.onNodeWithTag("tracking-number-36").assertDoesNotExist()
+        try { rule.onNodeWithTag("tracking-number-30").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 29: rule.onNodeWithTag(\"tracking-number-30\").assertIsDisplayed()",e) }
+        rule.onNodeWithTag("tracking-number-31").assertDoesNotExist()
         rule.onNodeWithTag("tracking-back").performClick()
         try { catalog.assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 32: catalog.assertIsDisplayed()",e) }
         rule.onNodeWithTag("prayer-group-FARZ NAMAZLAR").performClick()

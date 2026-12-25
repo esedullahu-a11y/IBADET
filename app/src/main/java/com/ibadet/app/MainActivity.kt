@@ -475,11 +475,11 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
             categoryOpen = selectedSection == "Namazlarım" && prayerCatalogOpen,
             catalogState = prayerCatalogState,
             prayerGridState = prayerGridState,
-            onCategoryChange = { prayerCategory = it; prayerCatalogOpen = false; page = 0; prayerGridState.requestScrollToItem(0) },
+            onCategoryChange = { prayerCategory = it; prayerCatalogOpen = false; page = context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE).getInt("page:"+it,0); prayerGridState.requestScrollToItem(0) },
             onOpenCatalog = { prayerCatalogOpen = true; page = 0 },
             isDone = { section, number -> isDone(section, number) },
             onToggle = { section, number -> toggle(section, number) },
-            onPageChange = { if (selectedSection == "Namazlarım" && page != it) prayerGridState.requestScrollToItem(0); page = it },
+            onPageChange = { if (selectedSection == "Namazlarım") { if(page != it) prayerGridState.requestScrollToItem(0); context.getSharedPreferences("ibadet_tracking", Context.MODE_PRIVATE).edit().putInt("page:"+prayerCategory,it).apply() }; page = it },
             onSettings = { openSection(upperTr(selectedSection!!)+" AYARLARI") },
             onBack = { goBack() }
         )
@@ -1524,7 +1524,7 @@ private fun TrackingScreen(
 ) {
     val prayer = title=="Namazlarım"
     val otherGridState = rememberLazyGridState()
-    val pageSize = if(prayer) 35 else 30
+    val pageSize = 30
     val key = if(title=="Namazlarım" && selectedNamazCategory!="Genel") title+" • "+selectedNamazCategory else title
     val prefs=context.getSharedPreferences("ibadet_tracking",Context.MODE_PRIVATE)
     val numbers=(1..pageSize).map{page*pageSize+it}
@@ -1536,8 +1536,8 @@ private fun TrackingScreen(
     fun navigateBack() {
         when {
             categoryOpen -> onBack()
-            page > 0 -> onPageChange(page-1)
             prayer -> onOpenCatalog()
+            page > 0 -> onPageChange(page-1)
             else -> onBack()
         }
     }
@@ -1566,7 +1566,7 @@ private fun TrackingScreen(
                                     val total=prefs.getStringSet("completed",emptySet()).orEmpty().count { it.startsWith(entryKey+":") }
                                     Row(Modifier.fillMaxWidth().testTag("prayer-category-"+entry).clickable { onCategoryChange(entry) }.padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
                                         Text(upperTr(PersonalizationStore.counterLabel(context,title,entry).substringAfter(" • ")),Modifier.weight(1f),fontSize=13.sp)
-                                        Text(total.toString()+" / "+WorshipGoals.target(context,title,entry),fontSize=13.sp,color=MaterialTheme.colorScheme.primary)
+                                        Column { Text(total.toString()+" / "+WorshipGoals.target(context,title,entry),fontSize=13.sp,color=MaterialTheme.colorScheme.primary); val last=prefs.getInt("page:"+entry,0); Text("SAYFA "+(last+1)+" • "+(last*30+1)+"–"+((last+1)*30),fontSize=10.sp) }
                                     }
                                 }
                             }
@@ -1582,7 +1582,7 @@ private fun TrackingScreen(
             horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
             items(numbers) { number ->
                 val done=isDone(key,number)
-                val shown=(number-1)%pageSize+1
+                val shown=number
                 Box(Modifier.height(if(prayer) 44.dp else 55.dp).background(if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,RoundedCornerShape(9.dp))
                     .border(1.dp,MaterialTheme.colorScheme.primary.copy(alpha=.2f),RoundedCornerShape(9.dp))
                     .testTag("tracking-number-"+shown).clickable{onToggle(key,number)},contentAlignment=Alignment.Center) {
@@ -1594,7 +1594,7 @@ private fun TrackingScreen(
         if(page>0 || target>pageSize || (savedNumbers.maxOrNull()?:0)>pageSize || checked==pageSize) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 OutlinedButton(onClick={onPageChange(page-1)},enabled=page>0,modifier=Modifier.weight(1f)) { Text("ÖNCEKİ",fontSize=10.sp) }
-                Text("GRUP "+(page+1),fontSize=11.sp)
+                Text("SAYFA "+(page+1)+" • "+(page*pageSize+1)+"–"+((page+1)*pageSize),fontSize=10.sp)
                 Button(onClick={onPageChange(page+1)},modifier=Modifier.weight(1f)) { Text("SONRAKİ",fontSize=10.sp) }
             }
         }
