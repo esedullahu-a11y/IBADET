@@ -73,3 +73,32 @@ class AppearanceRegressionTest {
         }
     }
 }
+
+@RunWith(AndroidJUnit4::class)
+class MediaAndYearBackupRegressionTest {
+    @Test fun mediaMetadataAndAddedYearSurviveBackupRestore() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val media=context.getSharedPreferences("ibadet_counter_media",0)
+        val years=context.getSharedPreferences("ibadet_dhikr_years",0)
+        val original=LocalBackupManager.createBackup(context)
+        val id="regression-test"
+        try {
+            assertTrue(media.edit().putString(id+":description","Deneme").putString(id+":image","content://test/image").putString(id+":audio","content://test/audio").commit())
+            assertTrue(years.edit().putStringSet("extra",setOf("2031")).putInt("page:2031",12).putStringSet("cells:2031",setOf("390")).commit())
+            val backup=LocalBackupManager.createBackup(context)
+            media.edit().clear().commit()
+            years.edit().clear().commit()
+            LocalBackupManager.restoreBackup(context,backup)
+            assertEquals("Deneme",media.getString(id+":description",null))
+            assertEquals("content://test/image",media.getString(id+":image",null))
+            assertEquals("content://test/audio",media.getString(id+":audio",null))
+            assertEquals(setOf("2031"),years.getStringSet("extra",null))
+            assertEquals(12,years.getInt("page:2031",0))
+            assertEquals(setOf("390"),years.getStringSet("cells:2031",null))
+            media.edit().remove(id+":description").remove(id+":image").remove(id+":audio").commit()
+            assertFalse(media.contains(id+":description"))
+            assertFalse(media.contains(id+":image"))
+            assertFalse(media.contains(id+":audio"))
+        } finally { LocalBackupManager.restoreBackup(context,original) }
+    }
+}

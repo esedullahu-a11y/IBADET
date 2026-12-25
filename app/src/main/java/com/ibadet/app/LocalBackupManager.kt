@@ -19,6 +19,8 @@ object LocalBackupManager {
         "ibadet_history",
         "ibadet_counter_history",
         "ibadet_tracking",
+        "ibadet_counter_media",
+        "ibadet_dhikr_years",
         "ibadet_quran",
         "ibadet_quran_meal",
         "ibadet_feature_Notlarım",
