@@ -1316,7 +1316,9 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         item {
             Text("YAZI BOYUTU", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Küçükten büyüğe: ${(textScale * 100).toInt()}% • Tüm sekmelere uygulanır.", color = Muted, fontSize = 12.sp)
-            Slider(value = textScale, onValueChange = onTextScaleChange, valueRange = 0.8f..1.5f, steps = 13)
+            Slider(value = (textScale-0.8f)/0.7f, onValueChange = { onTextScaleChange(0.8f+it*0.7f) }, valueRange = 0f..1f)
+            Row(verticalAlignment=Alignment.CenterVertically) { TextButton(onClick={onTextScaleChange(textScale-0.035f)}) { Text("−") }; Text("${((textScale-0.8f)/0.7f*100).toInt()}%",modifier=Modifier.weight(1f)); TextButton(onClick={onTextScaleChange(textScale+0.035f)}) { Text("+") } }
+            Text("ÖRNEK YAZI • 123",fontSize=16.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("A− Küçük", color = Muted, fontSize = 11.sp)
                 Text("A+ Büyük", color = Muted, fontSize = 11.sp)
@@ -1327,7 +1329,9 @@ private fun SettingsScreen(context: Context, themeId: String, onThemeChange: (St
         item {
             Text("GÖRÜNÜM / GÖRSEL YAKINLAŞTIRMA", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Text("Ekran öğeleri ve görseller: ${(imageScale * 100).toInt()}% • Tüm sekmelere uygulanır.", color = Muted, fontSize = 12.sp)
-            Slider(value = imageScale, onValueChange = onImageScaleChange, valueRange = 0.85f..1.3f, steps = 8)
+            Slider(value = (imageScale-0.85f)/0.45f, onValueChange = { onImageScaleChange(0.85f+it*0.45f) }, valueRange = 0f..1f)
+            Row(verticalAlignment=Alignment.CenterVertically) { TextButton(onClick={onImageScaleChange(imageScale-0.0225f)}) { Text("−") }; Text("${((imageScale-0.85f)/0.45f*100).toInt()}%",modifier=Modifier.weight(1f)); TextButton(onClick={onImageScaleChange(imageScale+0.0225f)}) { Text("+") } }
+            Surface(shape=RoundedCornerShape(8.dp),color=MaterialTheme.colorScheme.primaryContainer) { Text("ÖRNEK KART",Modifier.padding(12.dp)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Uzaklaştır", color = Muted, fontSize = 11.sp)
                 Text("Yakınlaştır", color = Muted, fontSize = 11.sp)
@@ -1598,7 +1602,12 @@ private fun TrackingScreen(
                 Button(onClick={onPageChange(page+1)},modifier=Modifier.weight(1f)) { Text("SONRAKİ",fontSize=10.sp) }
             }
         }
-        if(title=="Namazlarım") {
+        if(prayer) {
+            var jump by remember { mutableStateOf("") }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                OutlinedTextField(jump,{jump=it.filter(Char::isDigit).take(7)},label={Text("SAYFA NUMARASI")},singleLine=true,modifier=Modifier.weight(1f))
+                TextButton(onClick={jump.toIntOrNull()?.takeIf{it in 1..1000000}?.let{onPageChange(it-1);jump=""}}) { Text("GİT") }
+            }
             Button(onClick=onOpenCatalog,modifier=Modifier.fillMaxWidth().testTag("prayer-category-button"),shape=RoundedCornerShape(12.dp)) { Text("NAMAZ KATEGORİLERİ") }
         }
     }
