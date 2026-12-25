@@ -111,17 +111,18 @@ class CounterMediaPlaybackTest {
         val prefs=context.getSharedPreferences("ibadet_counter_media",0)
         val id="media-playback-test"
         val image=java.io.File(context.cacheDir,"media-test.png")
-        val audio=java.io.File(context.cacheDir,"media-test.wav")
+        val audio=java.io.File(context.cacheDir,"media-test.mp3")
         val bitmap=android.graphics.Bitmap.createBitmap(16,16,android.graphics.Bitmap.Config.ARGB_8888)
         image.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
         bitmap.recycle()
-        val samples=8000*5
-        val wave=java.nio.ByteBuffer.allocate(44+samples*2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        wave.put("RIFF".toByteArray()).putInt(36+samples*2).put("WAVEfmt ".toByteArray()).putInt(16)
-        wave.putShort(1.toShort()).putShort(1.toShort()).putInt(8000).putInt(16000).putShort(2.toShort()).putShort(16.toShort())
-        wave.put("data".toByteArray()).putInt(samples*2)
-        repeat(samples) { wave.putShort(0.toShort()) }
-        audio.writeBytes(wave.array())
+        val frame=android.util.Base64.decode("/+MYxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV",android.util.Base64.DEFAULT)
+        audio.outputStream().use { out -> repeat(72) { out.write(frame) } }
+        val extractor=android.media.MediaExtractor()
+        try {
+            extractor.setDataSource(audio.absolutePath)
+            assertTrue(extractor.trackCount>0)
+            assertEquals("audio/mpeg",extractor.getTrackFormat(0).getString(android.media.MediaFormat.KEY_MIME))
+        } finally { extractor.release() }
         try {
             prefs.edit().putString(id+":description","Medya denemesi").putString(id+":image",android.net.Uri.fromFile(image).toString()).putString(id+":audio",android.net.Uri.fromFile(audio).toString()).commit()
             rule.setContent { androidx.compose.material3.MaterialTheme { androidx.compose.foundation.layout.Column { CounterMediaPreview(context,id) } } }
