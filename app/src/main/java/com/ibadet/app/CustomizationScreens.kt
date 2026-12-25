@@ -291,3 +291,30 @@ internal fun PersonalCounterScreen(context: Context, initialScope: String?, onBa
             dismissButton={TextButton(onClick={confirmDelete=false}){Text("Vazgeç")}})
     }
 }
+
+@Composable
+internal fun SectionPersonalCounters(context:Context, section:String) {
+    var rows by remember(section) { mutableStateOf(PersonalizationStore.counters(context).filter { it.section==section }) }
+    var selected by remember(section) { mutableStateOf<String?>(null) }
+    if(rows.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp).testTag("section-personal-counters")) {
+        Text("ÖZEL SAYAÇLAR",fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            items(rows) { row ->
+                OutlinedButton(onClick={selected=row.id},modifier=Modifier.testTag("section-counter-"+row.id)) { Text(row.name+" • "+row.value) }
+            }
+        }
+    }
+    val row=rows.firstOrNull { it.id==selected }
+    if(row!=null) AlertDialog(onDismissRequest={selected=null},title={Text(row.name)},text={
+        Column {
+            Text("HEDEFLENEN SAYI: "+row.target)
+            Text("TAMAMLANAN SAYI: "+row.value)
+            Text("TAMAMLANMAYAN SAYI: "+(row.target-row.value).coerceAtLeast(0))
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick={PersonalizationStore.adjust(context,row.id,-1);rows=PersonalizationStore.counters(context).filter { it.section==section }}) { Text("AZALT") }
+                Button(onClick={PersonalizationStore.adjust(context,row.id,1);rows=PersonalizationStore.counters(context).filter { it.section==section }}) { Text("ARTIR") }
+            }
+        }
+    },confirmButton={TextButton(onClick={selected=null}) { Text("KAPAT") }})
+}

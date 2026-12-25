@@ -139,3 +139,11 @@ class CounterMediaPlaybackTest {
         }
     }
 }
+
+class TesbihatPageRegressionTest {
+    @org.junit.Test fun all370NumbersAreConsecutive() {
+        org.junit.Assert.assertEquals((1..370).toList(),(0..12).flatMap { tesbihatPageNumbers(it).toList() })
+        org.junit.Assert.assertEquals(31..60,tesbihatPageNumbers(1))
+        org.junit.Assert.assertEquals(361..370,tesbihatPageNumbers(12))
+    }
+}

@@ -393,6 +393,9 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
                 }
             }
         }
+        if(visibleSection != null && visibleSection in PersonalizationStore.sections && !(pendingScreen && pendingWidgetActions.isNotEmpty())) {
+            SectionPersonalCounters(context,visibleSection)
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
     if (pendingScreen && pendingWidgetActions.isNotEmpty()) {
         WidgetApprovalScreen(

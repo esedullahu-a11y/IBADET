@@ -632,30 +632,11 @@ fun FeatureSectionScreen(
                         Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                             Row(Modifier.fillMaxWidth().clickable { expanded=!expanded }.padding(8.dp),verticalAlignment=Alignment.CenterVertically) { Text(upperTr(PersonalizationStore.counterLabel(context,title,prayer)),Modifier.weight(1f),fontWeight=FontWeight.SemiBold); Text(if(expanded) "−" else "›") }
                             if(expanded) {
-                            WorshipSummary(context,title,prayer,count,currentWorshipCount(title,prayer))
-                        Row(
-                            Modifier.fillMaxWidth().padding(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(PersonalizationStore.counterLabel(context,title,prayer), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text("$count zikir", color = featureMuted, fontSize = 12.sp)
+                            TesbihatPages(context,prayer,count) { next ->
+                                counters = counters + (prayer to next)
+                                prefs.edit().putInt("counter_" + prayer,next).apply()
+                                CounterHistoryStore.recordChange(context,title,prayer,count,next)
                             }
-                            OutlinedButton(onClick = {
-                                val next = (count - 1).coerceAtLeast(0)
-                                counters = counters + (prayer to next)
-                                prefs.edit().putInt("counter_" + prayer, next).apply()
-                                CounterHistoryStore.recordChange(context, title, prayer, count, next)
-                            }) { Text("−") }
-                            Button(onClick = {
-                                val next = count + 1
-                                counters = counters + (prayer to next)
-                                prefs.edit().putInt("counter_" + prayer, next).apply()
-                                CounterHistoryStore.recordChange(context, title, prayer, count, next)
-                            }) { Text("+") }
-                            TextButton(onClick = { confirmPrayerReset = prayer }) { Text("Sıfırla") }
-                        }
                         }
                         }
                     }
@@ -846,5 +827,44 @@ private fun DhikrYearGrid(context: Context) {
             Text("${page+1}/13")
             TextButton(enabled=page<12,onClick={page++;prefs.edit().putInt("page:"+year,page).apply()}) { Text("SONRAKİ") }
         }
+    }
+}
+
+internal fun tesbihatPageNumbers(page:Int):IntRange {
+    val start=page.coerceIn(0,12)*30+1
+    return start..minOf(start+29,370)
+}
+@Composable
+internal fun TesbihatPages(context:Context,prayer:String,count:Int,onCountChange:(Int)->Unit) {
+    val prefs=remember { context.getSharedPreferences("ibadet_feature_Farz Namazlarımın Tesbihatları",Context.MODE_PRIVATE) }
+    var page by remember(prayer) { mutableIntStateOf(prefs.getInt("tesbihat_page_"+prayer,0).coerceIn(0,12)) }
+    var marks by remember(prayer) { mutableStateOf(prefs.getStringSet("tesbihat_marks_"+prayer,null)?.mapNotNull { it.toIntOrNull() }?.toSet() ?: (1..count.coerceIn(0,370)).toSet()) }
+    var jump by remember(prayer) { mutableStateOf("") }
+    val numbers=tesbihatPageNumbers(page)
+    fun go(next:Int) { page=next.coerceIn(0,12);prefs.edit().putInt("tesbihat_page_"+prayer,page).apply() }
+    WorshipSummary(context,"Farz Namazlarımın Tesbihatları",prayer,numbers.count { it in marks },currentWorshipCount("Farz Namazlarımın Tesbihatları",prayer),pageTarget=numbers.count())
+    numbers.toList().chunked(5).forEach { row ->
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+            row.forEach { n ->
+                Surface(modifier=Modifier.weight(1f).height(36.dp).testTag("tesbihat-number-"+n).clickable {
+                    val adding=n !in marks
+                    marks=if(adding) marks+n else marks-n
+                    prefs.edit().putStringSet("tesbihat_marks_"+prayer,marks.map { it.toString() }.toSet()).apply()
+                    onCountChange((count+if(adding) 1 else -1).coerceAtLeast(0))
+                },shape=RoundedCornerShape(6.dp),color=if(n in marks) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant) {
+                    Box(contentAlignment=Alignment.Center) { Text(n.toString(),fontSize=13.sp,color=if(n in marks) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+            repeat(5-row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        TextButton(onClick={go(page-1)},enabled=page>0) { Text("ÖNCEKİ",fontSize=10.sp) }
+        Text("SAYFA "+(page+1)+" • "+numbers.first+"–"+numbers.last,Modifier.weight(1f),fontSize=10.sp)
+        TextButton(onClick={go(page+1)},enabled=page<12) { Text("SONRAKİ",fontSize=10.sp) }
+    }
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        OutlinedTextField(jump,{jump=it.filter(Char::isDigit).take(2)},label={Text("SAYFA NUMARASI")},singleLine=true,modifier=Modifier.weight(1f))
+        TextButton(onClick={jump.toIntOrNull()?.takeIf { it in 1..13 }?.let { go(it-1);jump="" }}) { Text("GİT") }
     }
 }
