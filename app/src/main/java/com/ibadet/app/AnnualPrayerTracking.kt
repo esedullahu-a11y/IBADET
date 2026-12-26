@@ -137,7 +137,6 @@ internal fun PrayerAnnualSettingsScreen(context:Context,onBack:()->Unit) {
             val name=prayerInput.trim()
             if(name.isNotEmpty() && names.none { it.equals(name,true) }) {
                 names=names+name
-                prefs.edit().putStringSet("custom_prayers",names.filter { it !in prayerAnnualNames(context).filter { existing -> existing !in prefs.getStringSet("custom_prayers",emptySet()).orEmpty() } }.toSet()).apply()
                 val custom=prefs.getStringSet("custom_prayers",emptySet()).orEmpty()+name
                 prefs.edit().putStringSet("custom_prayers",custom).apply()
                 prayerInput=""
