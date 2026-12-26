@@ -17,32 +17,33 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 
-private val prayerMonths = listOf("OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK")
-private const val prayerAnnualPrefs = "ibadet_prayer_yearly"
-internal fun prayerAnnualKey(prayer:String,year:Int,month:Int) = "done:$prayer:$year:$month"
-internal fun prayerAnnualYears(context:Context):List<Int> {
-    val p=context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE)
-    return ((1995..2030).toList()+p.getStringSet("extra_years",emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }).distinct().sorted()
-}
-internal fun prayerAnnualNames(context:Context):List<String> {
-    val custom=context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE).getStringSet("custom_prayers",emptySet()).orEmpty()
-    return (prayerCatalogGroups(widgetPrayerCategories).values.flatten().map(::prayerCatalogLabel)+custom).distinct()
-}
-internal fun prayerAnnualMarks(context:Context,prayer:String,year:Int,month:Int):Set<Int> =
-    context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE).getStringSet(prayerAnnualKey(prayer,year,month),emptySet()).orEmpty()
-        .mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 1..30 } }.toSet()
+private val annualGreen = Color(0xFF17694F)
 
 @Composable
 internal fun AnnualPrayerTrackingScreen(context:Context,onSettings:()->Unit,onBack:()->Unit) {
     var year by remember { mutableStateOf<Int?>(null) }
     var prayer by remember { mutableStateOf<String?>(null) }
     var month by remember { mutableStateOf<Int?>(null) }
-    var refresh by remember { mutableIntStateOf(0) }
+    val store = remember(context) { AnnualPrayerStore(context) }
+    val years = remember(context) { prayerAnnualYears(context) }
+    val yearState = rememberLazyListState()
+    val groupState = key(year) { rememberLazyListState() }
+    var expanded by remember(year) { mutableIntStateOf(-1) }
     fun back() { when { month!=null -> month=null; prayer!=null -> prayer=null; year!=null -> year=null; else -> onBack() } }
     BackHandler { back() }
-    val years=remember(refresh) { prayerAnnualYears(context) }
-    val names=remember(refresh) { prayerAnnualNames(context) }
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp, vertical=8.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             Text("‹",Modifier.testTag("prayer-year-back").clickable { back() }.padding(end=10.dp),fontSize=32.sp,color=MaterialTheme.colorScheme.primary)
@@ -52,20 +53,45 @@ internal fun AnnualPrayerTrackingScreen(context:Context,onSettings:()->Unit,onBa
         when {
             year==null -> {
                 Text("YIL SEÇ",fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.primary)
-                LazyColumn(Modifier.weight(1f).testTag("prayer-year-list"),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                    items(years) { y -> PrayerYearRow(y.toString(),"prayer-year-$y") { year=y } }
+                LazyColumn(Modifier.weight(1f).testTag("prayer-year-list"), state = yearState,
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(years, key = { it }) { y ->
+                        PrayerYearRow(y.toString(), "prayer-year-$y", store.yearDone(y)) { year = y }
+                    }
                 }
             }
-            prayer==null -> {
-                Text(year.toString(),fontSize=16.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-                LazyColumn(Modifier.weight(1f).testTag("prayer-name-list"),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                    items(names) { name -> PrayerYearRow(name,"prayer-name-${name.hashCode()}") { prayer=name } }
+            prayer == null -> {
+                val y = requireNotNull(year)
+                val groups = remember(y) { store.groups(y) }
+                Text(y.toString(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                LazyColumn(Modifier.weight(1f).testTag("prayer-name-list"), state = groupState,
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    groups.forEachIndexed { index, group ->
+                        item(key = "header-$index") {
+                            PrayerYearRow(group.title, "annual-prayer-group-$index", store.groupDone(group, y),
+                                expanded = expanded == index) {
+                                expanded = if (expanded == index) -1 else index
+                            }
+                        }
+                        if (expanded == index) {
+                            items(group.names, key = { "name-$index-$it" }) { name ->
+                                PrayerYearRow(name, "prayer-name-${name.hashCode()}", store.prayerDone(name, y)) {
+                                    prayer = name
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            month==null -> {
-                Text("$year • $prayer",fontSize=15.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(columns=GridCells.Fixed(2),modifier=Modifier.weight(1f).testTag("prayer-month-list"),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    items(prayerMonths.size) { i -> PrayerYearRow(prayerMonths[i],"prayer-month-$i") { month=i } }
+            month == null -> {
+                val y = requireNotNull(year)
+                val name = requireNotNull(prayer)
+                Text("$y • $name", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f).testTag("prayer-month-list"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(prayerMonths.size) { i ->
+                        PrayerYearRow(prayerMonths[i], "prayer-month-$i", store.monthDone(name, y, i)) { month = i }
+                    }
                 }
             }
             else -> {
@@ -83,11 +109,18 @@ internal fun AnnualPrayerTrackingScreen(context:Context,onSettings:()->Unit,onBa
                     items(30) { index ->
                         val n=index+1
                         val done=n in marks
-                        Surface(shape=RoundedCornerShape(10.dp),color=if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                            modifier=Modifier.height(48.dp).testTag("prayer-day-$n").clickable {
-                                marks=if(done) marks-n else marks+n
-                                context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE).edit().putStringSet(key,marks.map { it.toString() }.toSet()).apply()
-                            }) { Box(contentAlignment=Alignment.Center) { Text(n.toString(),fontSize=15.sp,fontWeight=FontWeight.SemiBold,color=if(done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) } }
+                        Surface(shape = RoundedCornerShape(10.dp),
+                            color = if (done) annualGreen else MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.height(48.dp).testTag("prayer-day-$n").clickable {
+                                marks = if (n in marks) marks - n else marks + n
+                                store.saveMarks(selectedPrayer, selectedYear, selectedMonth, marks)
+                            }) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(n.toString(), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                                    color = if (done) Color.White else MaterialTheme.colorScheme.onSurface)
+                                if (done) AnnualTick("prayer-day-$n", Modifier.align(Alignment.TopEnd))
+                            }
+                        }
                     }
                 }
             }
@@ -96,56 +129,148 @@ internal fun AnnualPrayerTrackingScreen(context:Context,onSettings:()->Unit,onBa
 }
 
 @Composable
-private fun PrayerYearRow(label:String,tag:String,onClick:()->Unit) {
-    Surface(shape=RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surface,
-        border=androidx.compose.foundation.BorderStroke(1.dp,MaterialTheme.colorScheme.primary.copy(alpha=.25f)),
-        modifier=Modifier.fillMaxWidth().height(54.dp).testTag(tag).clickable(onClick=onClick)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal=15.dp),verticalAlignment=Alignment.CenterVertically) {
-            Text(label,Modifier.weight(1f),fontSize=14.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onSurface)
-            Text("›",fontSize=22.sp,color=MaterialTheme.colorScheme.primary)
+private fun AnnualTick(tag: String, modifier: Modifier = Modifier) {
+    Box(modifier.size(17.dp).background(Color.White, CircleShape).testTag("$tag-complete")
+        .semantics { contentDescription = "Tamamlandı" }, contentAlignment = Alignment.Center) {
+        Text("✓", color = Color(0xFF148344), fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun PrayerYearRow(label: String, tag: String, done: Boolean, expanded: Boolean? = null, onClick: () -> Unit) {
+    val header = expanded != null
+    Surface(shape = RoundedCornerShape(10.dp),
+        color = if (header) annualGreen else MaterialTheme.colorScheme.surface,
+        border = if (header) null else BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .22f)),
+        modifier = Modifier.fillMaxWidth().testTag(tag).clickable(onClick = onClick)) {
+        Row(Modifier.heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f, fill = false), fontSize = 13.sp, lineHeight = 17.sp,
+                fontWeight = if (header) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (header) Color.White else MaterialTheme.colorScheme.onSurface)
+            if (done) AnnualTick(tag)
+            if (!header) Text("›", fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
 
 @Composable
-internal fun PrayerAnnualSettingsScreen(context:Context,onBack:()->Unit) {
+private fun AnnualOption(label: String, tag: String, selected: Boolean, modifier: Modifier,
+                         done: Boolean = false, onClick: () -> Unit) {
+    Surface(modifier.testTag(tag).selectable(selected, onClick = onClick),
+        shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, annualGreen.copy(alpha = .45f)),
+        color = if (selected) annualGreen else MaterialTheme.colorScheme.surface) {
+        Row(Modifier.heightIn(min = 39.dp).padding(4.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+            Text(label, fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Medium, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface)
+            if (done) AnnualTick(tag)
+        }
+    }
+}
+
+@Composable
+private fun AnnualSaveButton(label: String, tag: String, fraction: Float, enabled: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled,
+        modifier = Modifier.fillMaxWidth(fraction).heightIn(min = 38.dp).testTag(tag),
+        shape = CircleShape, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = annualGreen, contentColor = Color.White)) {
+        Text(label, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+internal fun PrayerAnnualSettingsScreen(context: Context, onBack: () -> Unit) {
     BackHandler { onBack() }
-    val prefs=remember(context) { context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE) }
+    val focus = LocalFocusManager.current
+    val store = remember(context) { AnnualPrayerStore(context) }
     var yearInput by remember { mutableStateOf("") }
     var prayerInput by remember { mutableStateOf("") }
     var years by remember { mutableStateOf(prayerAnnualYears(context)) }
-    var names by remember { mutableStateOf(prayerAnnualNames(context)) }
-    Column(Modifier.fillMaxSize().padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("‹",Modifier.clickable(onClick=onBack).padding(end=10.dp),fontSize=32.sp,color=MaterialTheme.colorScheme.primary)
-            Text("NAMAZLARIM AYARLARI",fontSize=19.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface)
+    var group by remember { mutableIntStateOf(2) }
+    var limited by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(emptySet<Int>()) }
+    var yearMessage by remember { mutableStateOf("") }
+    var prayerMessage by remember { mutableStateOf("") }
+    var revision by remember { mutableIntStateOf(0) }
+    val scroll = rememberScrollState()
+    val accent = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", Modifier.testTag("prayer-settings-back").clickable(onClick = onBack).padding(end = 14.dp),
+                fontSize = 28.sp, color = accent)
+            Text("NAMAZLARIM AYARLARI", fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
-        Text("SENE EKLE",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-        OutlinedTextField(yearInput,{yearInput=it.filter(Char::isDigit).take(4)},label={Text("YENİ SENE")},singleLine=true,modifier=Modifier.fillMaxWidth().testTag("prayer-add-year-input"))
-        Button(onClick={
-            val y=yearInput.toIntOrNull()
-            if(y!=null && y>2030 && y !in years) {
-                years=(years+y).distinct().sorted()
-                prefs.edit().putStringSet("extra_years",years.filter { it !in 1995..2030 }.map(Int::toString).toSet()).apply()
-                yearInput=""
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("SENE EKLE", Modifier.align(Alignment.Start), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = accent)
+            OutlinedTextField(yearInput, { yearInput = it.filter(Char::isDigit).take(4); yearMessage = "" },
+                label = { Text("YENİ SENE", fontSize = 12.sp) }, singleLine = true,
+                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                modifier = Modifier.fillMaxWidth().testTag("prayer-add-year-input"))
+            AnnualSaveButton("SENEYİ EKLE", "prayer-add-year", .68f, yearInput.length == 4) {
+                focus.clearFocus()
+                val y = yearInput.toIntOrNull() ?: 0
+                if (store.addYear(y)) {
+                    years = prayerAnnualYears(context)
+                    yearInput = ""
+                    yearMessage = "$y eklendi."
+                } else yearMessage = "2030’dan büyük, listede olmayan bir sene girin."
             }
-        },modifier=Modifier.fillMaxWidth().testTag("prayer-add-year")) { Text("SENEYİ EKLE") }
-        Text("Yeni sene; bütün namaz başlıkları, 12 ay ve 1–30 gün yapısıyla otomatik oluşturulur.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        HorizontalDivider()
-        Text("TÜM SENELERE NAMAZ EKLE",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-        OutlinedTextField(prayerInput,{prayerInput=it},label={Text("NAMAZ ADI")},singleLine=true,modifier=Modifier.fillMaxWidth().testTag("prayer-add-name-input"))
-        Button(onClick={
-            val name=prayerInput.trim()
-            if(name.isNotEmpty() && names.none { it.equals(name,true) }) {
-                names=names+name
-                val custom=prefs.getStringSet("custom_prayers",emptySet()).orEmpty()+name
-                prefs.edit().putStringSet("custom_prayers",custom).apply()
-                prayerInput=""
+            if (yearMessage.isNotEmpty()) Text(yearMessage, fontSize = 12.sp)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Text("NAMAZ EKLE", Modifier.align(Alignment.Start), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = accent)
+            OutlinedTextField(prayerInput, { prayerInput = it; prayerMessage = "" },
+                label = { Text("NAMAZ ADI", fontSize = 12.sp) }, singleLine = true,
+                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                modifier = Modifier.fillMaxWidth().testTag("prayer-add-name-input"))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("FARZ", "SÜNNET", "VACİP VE NAFİLE").forEachIndexed { i, title ->
+                    AnnualOption(title, "prayer-add-group-$i", group == i, Modifier.weight(if (i == 2) 1.8f else 1f)) {
+                        focus.clearFocus()
+                        group = i
+                        prayerMessage = ""
+                    }
+                }
             }
-        },modifier=Modifier.fillMaxWidth().testTag("prayer-add-name")) { Text("BÜTÜN SENELERE EKLE") }
-        Text("Eklenen namaz, mevcut ve sonradan eklenecek bütün senelerde aynı ay ve gün yapısıyla görünür.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        HorizontalDivider()
-        Text("EKLENEN NAMAZLAR",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-        LazyColumn(verticalArrangement=Arrangement.spacedBy(6.dp)) { items(names) { PrayerYearRow(it,"prayer-setting-name-${it.hashCode()}") {} } }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("BÜTÜN SENELER", "SEÇİLİ SENELER").forEachIndexed { i, label ->
+                    AnnualOption(label, "prayer-scope-$i", limited == (i == 1), Modifier.weight(1f)) {
+                        focus.clearFocus()
+                        limited = i == 1
+                        prayerMessage = ""
+                    }
+                }
+            }
+            Text(if (limited) "Seçilen sene sayısı • ${selected.size}" else "Sonradan eklenen seneler de dahildir.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AnnualSaveButton(if (limited) "SEÇİLİ SENELERE EKLE" else "BÜTÜN SENELERE EKLE",
+                "prayer-add-name", .78f, prayerInput.isNotBlank() && (!limited || selected.isNotEmpty())) {
+                focus.clearFocus()
+                val name = prayerInput.trim()
+                if (store.addPrayer(name, group, if (limited) selected else null)) {
+                    revision++
+                    prayerMessage = "$name kaydedildi."
+                    prayerInput = ""
+                    selected = emptySet()
+                } else prayerMessage = "Bu namaz zaten kayıtlı. Grubu ve seneleri kontrol edin."
+            }
+            if (prayerMessage.isNotBlank()) Text(prayerMessage, fontSize = 12.sp)
+            if (limited) {
+                years.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { y ->
+                            val complete = remember(y, revision) { store.yearDone(y) }
+                            AnnualOption(y.toString(), "prayer-select-year-$y", y in selected, Modifier.weight(1f), complete) {
+                                selected = if (y in selected) selected - y else selected + y
+                                prayerMessage = ""
+                            }
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
     }
 }

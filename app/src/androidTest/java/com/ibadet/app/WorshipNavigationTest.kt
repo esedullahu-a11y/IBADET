@@ -14,14 +14,18 @@ class WorshipNavigationTest {
     @Test fun trackingAndLocalSettings() {
         val context=rule.activity
         val prefs=context.getSharedPreferences("ibadet_prayer_yearly",android.content.Context.MODE_PRIVATE)
-        val oldYears=prefs.getStringSet("extra_years",emptySet())?.toSet()
-        val oldNames=prefs.getStringSet("custom_prayers",emptySet())?.toSet()
+        val firstPrayer=prayerAnnualNames(context).first()
+        val firstKey=prayerAnnualKey(firstPrayer,1995,0)
+        val old=prefs.all
         try {
+            prefs.edit().remove(firstKey).remove("group:TEST NAMAZI").remove("scope:TEST NAMAZI")
+                .putStringSet("custom_prayers",prefs.getStringSet("custom_prayers",null).orEmpty()-"TEST NAMAZI")
+                .putStringSet("extra_years",prefs.getStringSet("extra_years",null).orEmpty()-"2031").commit()
             rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Namazlarım"))
             rule.onNodeWithTag("section-Namazlarım").performClick()
             rule.onNodeWithTag("prayer-year-list").assertIsDisplayed()
             rule.onNodeWithTag("prayer-year-1995").performClick()
-            val firstPrayer=prayerAnnualNames(context).first()
+            rule.onNodeWithTag("annual-prayer-group-0").performClick()
             rule.onNodeWithTag("prayer-name-${firstPrayer.hashCode()}").performClick()
             rule.onNodeWithTag("prayer-month-list").assertIsDisplayed()
             rule.onNodeWithTag("prayer-month-0").performClick()
@@ -37,22 +41,20 @@ class WorshipNavigationTest {
 
             rule.onNodeWithTag("prayer-year-settings").performClick()
             rule.onNodeWithText("NAMAZLARIM AYARLARI").assertExists()
-            rule.onNodeWithTag("prayer-add-year-input").performTextInput("2031")
-            rule.onNodeWithTag("prayer-add-year").performClick()
-            rule.onNodeWithTag("prayer-add-name-input").performTextInput("TEST NAMAZI")
-            rule.onNodeWithTag("prayer-add-name").performClick()
+            rule.onNodeWithTag("prayer-add-year-input").performScrollTo().performTextInput("2031")
+            rule.onNodeWithTag("prayer-add-year").performScrollTo().performClick()
+            rule.onNodeWithTag("prayer-add-name-input").performScrollTo().performTextInput("TEST NAMAZI")
+            rule.onNodeWithTag("prayer-add-name").performScrollTo().performClick()
             rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             rule.waitForIdle()
             rule.onNodeWithTag("prayer-year-list").assertExists()
             rule.onNodeWithTag("prayer-year-list").performScrollToNode(hasTestTag("prayer-year-2031"))
             rule.onNodeWithTag("prayer-year-2031").performClick()
+            rule.onNodeWithTag("annual-prayer-group-2").performClick()
             rule.onNodeWithTag("prayer-name-list").performScrollToNode(hasTestTag("prayer-name-${"TEST NAMAZI".hashCode()}"))
             rule.onNodeWithTag("prayer-name-${"TEST NAMAZI".hashCode()}").assertExists()
         } finally {
-            val editor=prefs.edit()
-            if(oldYears==null) editor.remove("extra_years") else editor.putStringSet("extra_years",oldYears)
-            if(oldNames==null) editor.remove("custom_prayers") else editor.putStringSet("custom_prayers",oldNames)
-            editor.commit()
+            restoreAnnualPrefs(prefs,old,listOf(firstKey,"group:TEST NAMAZI","scope:TEST NAMAZI","extra_years","custom_prayers"))
         }
     }
     @Test fun prayerPageJumpPersistsAndReturnsToCatalog() {
@@ -66,6 +68,7 @@ class WorshipNavigationTest {
             rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Namazlarım"))
             rule.onNodeWithTag("section-Namazlarım").performClick()
             rule.onNodeWithTag("prayer-year-1995").performClick()
+            rule.onNodeWithTag("annual-prayer-group-0").performClick()
             rule.onNodeWithTag("prayer-name-${firstPrayer.hashCode()}").performClick()
             rule.onNodeWithTag("prayer-month-0").performClick()
             rule.onNodeWithTag("prayer-day-7").performClick()
@@ -86,6 +89,119 @@ class WorshipNavigationTest {
             editor.commit()
         }
     }
+    private fun restoreAnnualPrefs(prefs: android.content.SharedPreferences, old: Map<String, *>, keys: List<String>) {
+        val editor = prefs.edit()
+        for (key in keys) {
+            when (val value = old[key]) {
+                null -> editor.remove(key)
+                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                is Int -> editor.putInt(key, value)
+            }
+        }
+        editor.commit()
+    }
+
+    private fun openAnnualPrayers() {
+        rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Namazlarım"))
+        rule.onNodeWithTag("section-Namazlarım").performClick()
+    }
+
+    @Test fun selectedPrayerYearsRemainLimitedAndGlobalPrayersIncludeFutureYears() {
+        val context = rule.activity
+        val prefs = context.getSharedPreferences("ibadet_prayer_yearly", android.content.Context.MODE_PRIVATE)
+        val old = prefs.all
+        val name = "DENEME SEÇİLİ"
+        val global = "DENEME GENEL"
+        val legacy = "ESKİ KAYIT"
+        val keys = listOf(name, global, legacy).flatMap { listOf("group:$it", "scope:$it") }
+        try {
+            val setup = prefs.edit()
+            keys.forEach { setup.remove(it) }
+            setup.putStringSet("custom_prayers", setOf(legacy)).remove("extra_years").commit()
+            openAnnualPrayers()
+            rule.onNodeWithTag("prayer-year-settings").performClick()
+            rule.onNodeWithText("EKLENEN NAMAZLAR").assertDoesNotExist()
+            rule.onNodeWithTag("prayer-add-name-input").performScrollTo().performTextInput(name)
+            rule.onNodeWithTag("prayer-add-group-1").performScrollTo().performClick()
+            rule.onNodeWithTag("prayer-scope-1").performScrollTo().performClick()
+            rule.onNodeWithTag("prayer-add-name").assertIsNotEnabled()
+            for (year in listOf(1995, 1997)) {
+                rule.onNodeWithTag("prayer-select-year-$year").performScrollTo().performClick().assertIsSelected()
+            }
+            rule.onNodeWithTag("prayer-select-year-1996").assertIsNotSelected()
+            rule.onNodeWithTag("prayer-add-name").performScrollTo().performClick()
+            rule.onNodeWithTag("prayer-settings-back").performClick()
+            val store = AnnualPrayerStore(context)
+            assertFalse(store.addPrayer("BOŞ", 1, emptySet()))
+            assertFalse(store.addPrayer("deneme seçili", 1, setOf(1995)))
+            assertTrue(store.addPrayer(global, 2, null))
+            assertTrue(store.addYear(2031))
+            for (y in prayerAnnualYears(context)) {
+                val groups = store.groups(y)
+                assertEquals(y == 1995 || y == 1997, name in groups[1].names)
+                assertTrue(global in groups[2].names)
+                assertTrue(legacy in groups[2].names)
+            }
+            rule.onNodeWithTag("prayer-year-1995").performClick()
+            rule.onNodeWithTag("annual-prayer-group-1").performClick()
+            val tag = "prayer-name-${name.hashCode()}"
+            rule.onNodeWithTag("prayer-name-list").performScrollToNode(hasTestTag(tag))
+            rule.onNodeWithTag(tag).assertIsDisplayed()
+        } finally {
+            restoreAnnualPrefs(prefs, old, keys + listOf("extra_years", "custom_prayers"))
+        }
+    }
+
+    @Test fun finalDayUpdatesMonthGroupYearAndSettingsAndUndoClearsTicks() {
+        val context = rule.activity
+        val prefs = context.getSharedPreferences("ibadet_prayer_yearly", android.content.Context.MODE_PRIVATE)
+        val old = prefs.all
+        val store = AnnualPrayerStore(context)
+        val names = store.groups(1995).flatMap { it.names }
+        val keys = names.flatMap { name -> (0..11).map { prayerAnnualKey(name, 1995, it) } }
+        val days = (1..30).map(Int::toString).toSet()
+        val nameTag = "prayer-name-${names.first().hashCode()}"
+        fun tick(tag: String, expected: Boolean) {
+            val node = rule.onNodeWithTag("$tag-complete", useUnmergedTree = true)
+            if (expected) node.assertExists() else node.assertDoesNotExist()
+        }
+        fun back() { rule.onNodeWithTag("prayer-year-back").performClick() }
+        try {
+            val editor = prefs.edit()
+            keys.forEach { editor.putStringSet(it, days) }
+            editor.putStringSet(keys.first(), (days - "1") + setOf("0", "31", "x")).commit()
+            assertFalse(store.yearDone(1995))
+            openAnnualPrayers()
+            tick("prayer-year-1995", false)
+            for (done in listOf(true, false)) {
+                rule.onNodeWithTag("prayer-year-1995").performClick()
+                rule.onNodeWithTag("annual-prayer-group-0").performClick()
+                rule.onNodeWithTag(nameTag).performClick()
+                tick("prayer-month-0", !done)
+                tick("prayer-month-1", true)
+                rule.onNodeWithTag("prayer-month-0").performClick()
+                rule.onNodeWithTag("prayer-day-1").performClick()
+                tick("prayer-day-1", done)
+                rule.onNodeWithTag("prayer-month-progress").assertTextEquals(if (done) "30/30" else "29/30")
+                back()
+                tick("prayer-month-0", done)
+                back()
+                tick(nameTag, done)
+                tick("annual-prayer-group-0", done)
+                back()
+                tick("prayer-year-1995", done)
+                assertEquals(done, AnnualPrayerStore(context).yearDone(1995))
+                rule.onNodeWithTag("prayer-year-settings").performClick()
+                rule.onNodeWithTag("prayer-scope-1").performScrollTo().performClick()
+                rule.onNodeWithTag("prayer-select-year-1995").performScrollTo().assertIsNotSelected()
+                tick("prayer-select-year-1995", done)
+                rule.onNodeWithTag("prayer-settings-back").performClick()
+            }
+        } finally {
+            restoreAnnualPrefs(prefs, old, keys)
+        }
+    }
+
     @Test fun prayerCatalogHasThreeGroupsAndExactNames() {
         val groups=prayerCatalogGroups(widgetPrayerCategories)
         assertEquals(listOf("FARZ NAMAZLARIMIN","SÜNNET NAMAZLARIMIN","VACİP VE NAFİLE NAMAZLARIM"),groups.keys.toList())
