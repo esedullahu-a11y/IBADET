@@ -116,6 +116,10 @@ internal fun WorshipSectionSettings(context: Context, section: String, onCustom:
     var group by remember(section) { mutableStateOf<String?>(null) }
     if (group == null) {
         when (section) {
+            TESBIHAT_SECTION -> {
+                TesbihatAnnualSettingsScreen(context, onBack)
+                return
+            }
             "Namazlarım" -> {
                 PrayerAnnualSettingsScreen(context, onBack)
                 return

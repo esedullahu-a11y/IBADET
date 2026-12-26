@@ -5,24 +5,38 @@ import android.content.Context
 internal val prayerMonths = listOf("OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK")
 private const val prayerAnnualPrefs = "ibadet_prayer_yearly"
 internal fun prayerAnnualKey(prayer:String,year:Int,month:Int) = "done:$prayer:$year:$month"
-internal fun prayerAnnualYears(context:Context):List<Int> {
-    val p=context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE)
-    return ((1995..2030).toList()+p.getStringSet("extra_years",emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }).distinct().sorted()
-}
-internal fun prayerAnnualMarks(context:Context,prayer:String,year:Int,month:Int):Set<Int> =
-    context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE).getStringSet(prayerAnnualKey(prayer,year,month),emptySet()).orEmpty()
-        .mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 1..30 } }.toSet()
+internal const val TESBIHAT_SECTION = "Farz Namazlarımın Tesbihatları"
+internal const val TESBIHAT_SETTINGS = "FARZ NAMAZLARIMIN TESBİHATLARI AYARLARI"
+
+internal fun prayerAnnualYears(context: Context) = AnnualPrayerStore(context).years()
+internal fun prayerAnnualMarks(context: Context, prayer: String, year: Int, month: Int) =
+    AnnualPrayerStore(context).marks(prayer, year, month)
 
 internal data class AnnualPrayerGroup(val title: String, val names: List<String>)
 
 internal fun prayerAnnualNames(context: Context) =
     AnnualPrayerStore(context).groups(null).flatMap { it.names }.distinct()
 
-internal class AnnualPrayerStore(private val context: Context) {
-    private val prefs = context.getSharedPreferences(prayerAnnualPrefs, Context.MODE_PRIVATE)
-    private val catalog = prayerCatalogGroups(widgetPrayerCategories).map { (title, names) ->
+internal class AnnualPrayerStore(context: Context, private val tesbihat: Boolean = false) {
+    // Legacy undated counters use counter_* and tesbihat_marks_* in this same backed-up file.
+    private val prefs = context.getSharedPreferences(
+        if (tesbihat) "ibadet_feature_$TESBIHAT_SECTION" else prayerAnnualPrefs, Context.MODE_PRIVATE
+    )
+    private val catalog = if (tesbihat) {
+        PersonalizationStore.builtinCounterNames(context, TESBIHAT_SECTION).map {
+            AnnualPrayerGroup(upperTr(it), listOf(upperTr(it)))
+        }
+    } else prayerCatalogGroups(widgetPrayerCategories).map { (title, names) ->
         AnnualPrayerGroup(title, names.map(::prayerCatalogLabel))
     }
+
+    fun years() = ((1995..2030).toList() + prefs.getStringSet("extra_years", null).orEmpty()
+        .mapNotNull { it.toIntOrNull() }).distinct().sorted()
+
+    fun marks(prayer: String, year: Int, month: Int): Set<Int> =
+        prefs.getStringSet(prayerAnnualKey(prayer, year, month), null).orEmpty()
+            .mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 1..30 } }.toSet()
+
     private fun customNames() = prefs.getStringSet("custom_prayers", emptySet()).orEmpty()
 
     // A missing scope is the old, global format. An empty scope never means all years.
@@ -36,16 +50,16 @@ internal class AnnualPrayerStore(private val context: Context) {
     }
 
     fun addYear(year: Int): Boolean {
-        if (year !in 2031..9999 || year in prayerAnnualYears(context)) return false
+        if (year !in 2031..9999 || year in years()) return false
         val extra = prefs.getStringSet("extra_years", emptySet()).orEmpty()
         prefs.edit().putStringSet("extra_years", extra + year.toString()).apply()
         return true
     }
 
     fun addPrayer(input: String, group: Int, years: Set<Int>?): Boolean {
-        val name = input.trim()
-        if (name.isBlank() || group !in catalog.indices) return false
-        if (years != null && (years.isEmpty() || !prayerAnnualYears(context).containsAll(years))) return false
+        if (input.isBlank() || group !in catalog.indices) return false
+        val name = if (tesbihat) catalog[group].title + " • " + input.trim() else input.trim()
+        if (years != null && (years.isEmpty() || !this.years().containsAll(years))) return false
         if (catalog.any { g -> g.names.any { upperTr(it) == upperTr(name) } }) return false
         val custom = customNames()
         val existing = custom.firstOrNull { upperTr(it) == upperTr(name) }
@@ -69,7 +83,7 @@ internal class AnnualPrayerStore(private val context: Context) {
     }
 
     fun monthDone(name: String, year: Int, month: Int) =
-        prayerAnnualMarks(context, name, year, month).size == 30
+        marks(name, year, month).size == 30
 
     fun prayerDone(name: String, year: Int) = prayerMonths.indices.all { monthDone(name, year, it) }
 
