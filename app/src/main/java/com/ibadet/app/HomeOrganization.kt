@@ -58,37 +58,74 @@ internal object HomeOrganization {
 
 @Composable
 internal fun HomeOrderSettings(context: Context, groupOrder: Boolean, onBack: () -> Unit) {
-    var selected by remember { mutableStateOf(HomeOrganization.groups.keys.first()) }
     val groups = remember { HomeOrganization.loadGroups(context) }
+    var selected by remember { mutableStateOf(groups.first()) }
     var order by remember(groupOrder, selected) {
-        mutableStateOf(if (groupOrder) groups else HomeOrganization.loadSections(context, selected))
+        mutableStateOf(if (groupOrder) HomeOrganization.loadGroups(context) else HomeOrganization.loadSections(context, selected))
     }
-    var chosen by remember(selected) { mutableStateOf<String?>(null) }
-    var position by remember(selected) { mutableStateOf("") }
     fun save(value: List<String>) {
         order = value
         if (groupOrder) HomeOrganization.saveGroups(context, value) else HomeOrganization.saveSections(context, selected, value)
-        android.widget.Toast.makeText(context,"KAYDEDİLDİ",android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, "SIRALAMA KAYDEDİLDİ", android.widget.Toast.LENGTH_SHORT).show()
     }
-    LazyColumn(Modifier.fillMaxSize().testTag("home-order-settings"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { CustomSettingsHeader(PersonalizationStore.label(context, if (groupOrder) "GRUP SIRALAMASI" else "BÖLÜM SIRALAMASI"), onBack) }
-        if (!groupOrder) item {
-            SettingsTileGrid(groups.map { SettingChoice(it, PersonalizationStore.label(context, it), selected = selected == it) }) { selected = it }
-        }
-        item { OutlinedButton(onClick = { save(if (groupOrder) HomeOrganization.groups.keys.toList() else HomeOrganization.groups.getValue(selected)) }) { Text("Varsayılan sıra") } }
+    LazyColumn(
+        Modifier.fillMaxSize().testTag("home-order-settings"),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
         item {
-            SettingsTileGrid(order.mapIndexed { index,value -> SettingChoice(value,"${index+1}. "+PersonalizationStore.label(context,value),selected=chosen==value) }) {
-                chosen=it;position=(order.indexOf(it)+1).toString()
+            CustomSettingsHeader(
+                if (groupOrder) "GRUP SIRALAMASI" else "BÖLÜM SIRALAMASI",
+                onBack
+            )
+        }
+        if (!groupOrder) item {
+            SettingsTileGrid(groups.map {
+                SettingChoice(it, upperTr(PersonalizationStore.label(context, it)), selected = selected == it)
+            }) {
+                selected = it
+                order = HomeOrganization.loadSections(context, selected)
             }
         }
-        if(chosen!=null) item {
-            Text(PersonalizationStore.label(context,chosen!!))
-            OutlinedTextField(position,{position=it.filter(Char::isDigit).take(3)},label={Text("SIRA NUMARASI")},singleLine=true)
-            Button(onClick={
-                val from=order.indexOf(chosen)
-                val to=(position.toIntOrNull()?:1)-1
-                save(HomeOrganization.move(order,from,to-from))
-            },enabled=(position.toIntOrNull()?:0) in 1..order.size) { Text("KAYDET") }
+        item {
+            OutlinedButton(
+                onClick = {
+                    save(if (groupOrder) HomeOrganization.groups.keys.toList()
+                    else HomeOrganization.groups.getValue(selected))
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("VARSAYILAN SIRAYA DÖN") }
+        }
+        itemsIndexed(order, key = { _, value -> value }) { index, value ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(13.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "${index + 1}. " + upperTr(PersonalizationStore.label(context, value)),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    TextButton(
+                        onClick = { save(HomeOrganization.move(order, index, -1)) },
+                        enabled = index > 0,
+                        modifier = Modifier.testTag("home-order-up-" + value),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)
+                    ) { Text("↑", fontSize = 19.sp) }
+                    TextButton(
+                        onClick = { save(HomeOrganization.move(order, index, 1)) },
+                        enabled = index < order.lastIndex,
+                        modifier = Modifier.testTag("home-order-down-" + value),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp)
+                    ) { Text("↓", fontSize = 19.sp) }
+                }
+            }
         }
     }
 }
