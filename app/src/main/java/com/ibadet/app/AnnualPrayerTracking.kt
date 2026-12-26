@@ -129,7 +129,7 @@ internal fun AnnualPrayerTrackingScreen(context:Context,onSettings:()->Unit,onBa
 }
 
 @Composable
-private fun AnnualTick(tag: String, modifier: Modifier = Modifier) {
+internal fun AnnualTick(tag: String, modifier: Modifier = Modifier) {
     Box(modifier.size(17.dp).background(Color.White, CircleShape).testTag("$tag-complete")
         .semantics { contentDescription = "Tamamlandı" }, contentAlignment = Alignment.Center) {
         Text("✓", color = Color(0xFF148344), fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold)
@@ -181,26 +181,45 @@ private fun AnnualSaveButton(label: String, tag: String, fraction: Float, enable
 
 @Composable
 internal fun PrayerAnnualSettingsScreen(context: Context, onBack: () -> Unit) {
+    val store = remember(context) { AnnualPrayerStore(context) }
+    AnnualEntrySettings("NAMAZLARIM", "NAMAZ", "prayer", listOf("FARZ", "SÜNNET", "VACİP VE NAFİLE"),
+        { prayerAnnualYears(context) }, store::addYear, store::addPrayer, store::yearDone, onBack)
+}
+
+@Composable
+internal fun AnnualWorshipSettings(context: Context, section: String, onBack: () -> Unit, onSort: (() -> Unit)?) {
+    val store = remember(context, section) { AnnualWorshipStore(context, section) }
+    AnnualEntrySettings(upperTr(section), if (store.fasting) "ORUÇ" else "ZİKİR",
+        if (store.fasting) "fast" else "dhikr", store.categories, store::years, store::addYear,
+        store::addEntry, store::yearDone, onBack, onSort)
+}
+
+@Composable
+private fun AnnualEntrySettings(
+    title: String, noun: String, tag: String, categories: List<String>,
+    loadYears: () -> List<Int>, addYear: (Int) -> Boolean,
+    addEntry: (String, Int, Set<Int>?) -> Boolean, yearDone: (Int) -> Boolean,
+    onBack: () -> Unit, onSort: (() -> Unit)? = null
+) {
     BackHandler { onBack() }
     val focus = LocalFocusManager.current
-    val store = remember(context) { AnnualPrayerStore(context) }
     var yearInput by remember { mutableStateOf("") }
-    var prayerInput by remember { mutableStateOf("") }
-    var years by remember { mutableStateOf(prayerAnnualYears(context)) }
-    var group by remember { mutableIntStateOf(2) }
+    var entryInput by remember { mutableStateOf("") }
+    var years by remember { mutableStateOf(loadYears()) }
+    var group by remember { mutableIntStateOf(categories.lastIndex) }
     var limited by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(emptySet<Int>()) }
     var yearMessage by remember { mutableStateOf("") }
-    var prayerMessage by remember { mutableStateOf("") }
+    var entryMessage by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     val accent = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", Modifier.testTag("prayer-settings-back").clickable(onClick = onBack).padding(end = 14.dp),
+            Text("‹", Modifier.testTag("$tag-settings-back").clickable(onClick = onBack).padding(end = 14.dp),
                 fontSize = 28.sp, color = accent)
-            Text("NAMAZLARIM AYARLARI", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text("$title AYARLARI", fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -208,68 +227,75 @@ internal fun PrayerAnnualSettingsScreen(context: Context, onBack: () -> Unit) {
             OutlinedTextField(yearInput, { yearInput = it.filter(Char::isDigit).take(4); yearMessage = "" },
                 label = { Text("YENİ SENE", fontSize = 12.sp) }, singleLine = true,
                 textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
-                modifier = Modifier.fillMaxWidth().testTag("prayer-add-year-input"))
-            AnnualSaveButton("SENEYİ EKLE", "prayer-add-year", .68f, yearInput.length == 4) {
+                modifier = Modifier.fillMaxWidth().testTag("$tag-add-year-input"))
+            AnnualSaveButton("SENEYİ EKLE", "$tag-add-year", .68f, yearInput.isNotEmpty() && (tag != "prayer" || yearInput.length == 4)) {
                 focus.clearFocus()
                 val y = yearInput.toIntOrNull() ?: 0
-                if (store.addYear(y)) {
-                    years = prayerAnnualYears(context)
+                if (addYear(y)) {
+                    years = loadYears()
                     yearInput = ""
                     yearMessage = "$y eklendi."
-                } else yearMessage = "2030’dan büyük, listede olmayan bir sene girin."
+                } else yearMessage = if (tag == "prayer") "2030’dan büyük, listede olmayan bir sene girin."
+                    else "Listede olmayan geçerli bir sene girin."
             }
             if (yearMessage.isNotEmpty()) Text(yearMessage, fontSize = 12.sp)
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Text("NAMAZ EKLE", Modifier.align(Alignment.Start), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = accent)
-            OutlinedTextField(prayerInput, { prayerInput = it; prayerMessage = "" },
-                label = { Text("NAMAZ ADI", fontSize = 12.sp) }, singleLine = true,
+            Text("$noun EKLE", Modifier.align(Alignment.Start), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = accent)
+            OutlinedTextField(entryInput, { entryInput = it; entryMessage = "" },
+                label = { Text("$noun ADI", fontSize = 12.sp) }, singleLine = true,
                 textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
-                modifier = Modifier.fillMaxWidth().testTag("prayer-add-name-input"))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("FARZ", "SÜNNET", "VACİP VE NAFİLE").forEachIndexed { i, title ->
-                    AnnualOption(title, "prayer-add-group-$i", group == i, Modifier.weight(if (i == 2) 1.8f else 1f)) {
-                        focus.clearFocus()
-                        group = i
-                        prayerMessage = ""
+                modifier = Modifier.fillMaxWidth().testTag("$tag-add-name-input"))
+            categories.indices.chunked(if (categories.size == 4) 2 else 3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { i ->
+                        val width = if (categories[i].length > 10) 1.8f else 1f
+                        AnnualOption(categories[i], "$tag-add-group-$i", group == i, Modifier.weight(width)) {
+                            focus.clearFocus()
+                            group = i
+                            entryMessage = ""
+                        }
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("BÜTÜN SENELER", "SEÇİLİ SENELER").forEachIndexed { i, label ->
-                    AnnualOption(label, "prayer-scope-$i", limited == (i == 1), Modifier.weight(1f)) {
+                    AnnualOption(label, "$tag-scope-$i", limited == (i == 1), Modifier.weight(1f)) {
                         focus.clearFocus()
                         limited = i == 1
-                        prayerMessage = ""
+                        entryMessage = ""
                     }
                 }
             }
             Text(if (limited) "Seçilen sene sayısı • ${selected.size}" else "Sonradan eklenen seneler de dahildir.",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AnnualSaveButton(if (limited) "SEÇİLİ SENELERE EKLE" else "BÜTÜN SENELERE EKLE",
-                "prayer-add-name", .78f, prayerInput.isNotBlank() && (!limited || selected.isNotEmpty())) {
+                "$tag-add-name", .78f, entryInput.isNotBlank() && (!limited || selected.isNotEmpty())) {
                 focus.clearFocus()
-                val name = prayerInput.trim()
-                if (store.addPrayer(name, group, if (limited) selected else null)) {
+                val name = entryInput.trim()
+                if (addEntry(name, group, if (limited) selected else null)) {
                     revision++
-                    prayerMessage = "$name kaydedildi."
-                    prayerInput = ""
+                    entryMessage = "$name kaydedildi."
+                    entryInput = ""
                     selected = emptySet()
-                } else prayerMessage = "Bu namaz zaten kayıtlı. Grubu ve seneleri kontrol edin."
+                } else entryMessage = "Bu ad zaten kayıtlı. Grubu ve seneleri kontrol edin."
             }
-            if (prayerMessage.isNotBlank()) Text(prayerMessage, fontSize = 12.sp)
+            if (entryMessage.isNotBlank()) Text(entryMessage, fontSize = 12.sp)
             if (limited) {
                 years.chunked(3).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         row.forEach { y ->
-                            val complete = remember(y, revision) { store.yearDone(y) }
-                            AnnualOption(y.toString(), "prayer-select-year-$y", y in selected, Modifier.weight(1f), complete) {
+                            val complete = remember(y, revision) { yearDone(y) }
+                            AnnualOption(y.toString(), "$tag-select-year-$y", y in selected, Modifier.weight(1f), complete) {
                                 selected = if (y in selected) selected - y else selected + y
-                                prayerMessage = ""
+                                entryMessage = ""
                             }
                         }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+            }
+            if (onSort != null) {
+                TextButton(onClick = onSort) { Text("SIRALAMA DÜZENLEME", fontSize = 12.sp) }
             }
         }
     }
