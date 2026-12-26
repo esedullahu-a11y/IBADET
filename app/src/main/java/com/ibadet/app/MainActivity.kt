@@ -1027,7 +1027,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(upperTr(PersonalizationStore.label(androidx.compose.ui.platform.LocalContext.current,if (title == "KUR\'AN\'I KERİM") "Kur’an-ı Kerim" else title,title))), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(upperTr(PersonalizationStore.label(androidx.compose.ui.platform.LocalContext.current, if (title == "KUR\\'AN\\'I KERİM") "Kur’an-ı Kerim" else title, title)), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Spacer(Modifier.height(3.dp))
                 Text(subtitle, color = Muted, fontSize = 11.sp)
             }
