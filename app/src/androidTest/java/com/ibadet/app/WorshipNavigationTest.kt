@@ -152,4 +152,49 @@ class WorshipNavigationTest {
         CurrentWorshipCounts.clear()
         assertEquals(0,CurrentWorshipCounts.get("Zikirlerim","Allah"))
     }
+
+    @Test fun dhikrDayOpensIndependentPersistentOneToHundredCounter() {
+        val prefs=rule.activity.getSharedPreferences("ibadet_dhikr_years",android.content.Context.MODE_PRIVATE)
+        val keyOne=dhikrDayKey("Allah",1995,0,1)
+        val keyTwo=dhikrDayKey("Allah",1995,0,2)
+        val oldOne=prefs.getStringSet(keyOne,null)?.toSet()
+        val oldTwo=prefs.getStringSet(keyTwo,null)?.toSet()
+        try {
+            prefs.edit().remove(keyOne).remove(keyTwo).commit()
+            rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Zikirlerim"))
+            rule.onNodeWithTag("section-Zikirlerim").performClick()
+            rule.onNodeWithTag("annual-catalog-ALLAH").performClick()
+            rule.onNodeWithTag("annual-year-list").performScrollToNode(hasTestTag("annual-catalog-1995"))
+            rule.onNodeWithTag("annual-catalog-1995").performClick()
+            rule.onNodeWithTag("annual-month-list").performScrollToNode(hasTestTag("annual-catalog-OCAK"))
+            rule.onNodeWithTag("annual-catalog-OCAK").performClick()
+            rule.onNodeWithTag("annual-day-1").assertExists().performClick()
+            rule.onNodeWithTag("dhikr-day-number-grid").assertExists()
+            rule.onNodeWithTag("dhikr-day-number-1").assertExists()
+            rule.onNodeWithTag("dhikr-day-number-100").assertExists()
+            rule.onNodeWithTag("dhikr-day-plus").performClick()
+            rule.onNodeWithTag("dhikr-day-plus").performClick()
+            rule.onNodeWithTag("dhikr-day-progress").assertTextEquals("2/100")
+            rule.onNodeWithTag("dhikr-day-minus").performClick()
+            rule.onNodeWithTag("dhikr-day-progress").assertTextEquals("1/100")
+            rule.onNodeWithTag("annual-back").performClick()
+            rule.onNodeWithTag("annual-day-2").performClick()
+            rule.onNodeWithTag("dhikr-day-progress").assertTextEquals("0/100")
+            rule.onNodeWithTag("dhikr-day-plus").performClick()
+            rule.onNodeWithTag("dhikr-day-progress").assertTextEquals("1/100")
+            rule.onNodeWithTag("annual-back").performClick()
+            rule.onNodeWithTag("annual-day-1").performClick()
+            rule.onNodeWithTag("dhikr-day-progress").assertTextEquals("1/100")
+            rule.onNodeWithTag("annual-back").performClick()
+            rule.onNodeWithTag("annual-day-grid").performScrollToIndex(29)
+            rule.onNodeWithTag("annual-day-30").assertExists()
+            rule.onNodeWithTag("annual-day-31").assertDoesNotExist()
+        } finally {
+            val editor=prefs.edit()
+            if(oldOne==null) editor.remove(keyOne) else editor.putStringSet(keyOne,oldOne)
+            if(oldTwo==null) editor.remove(keyTwo) else editor.putStringSet(keyTwo,oldTwo)
+            editor.commit()
+        }
+    }
+
 }
