@@ -21,11 +21,26 @@ class OrganizationAndCalendarTest {
         assertEquals(original[0], moved[1])
         assertEquals(original.toSet(), moved.toSet())
     }
-    @Test fun fastingMonthsHaveThirtyDaysAndIgnoreLegacyDayThirtyOne() {
+    @Test fun annualMonthsHaveThirtyDaysAndIgnoreLegacyDayThirtyOne() {
         assertEquals(30, annualDayCount(true))
-        assertEquals(31, annualDayCount(false))
+        assertEquals(30, annualDayCount(false))
         assertEquals(setOf("1","15","30"), normalizeAnnualMarks(setOf("1","15","30","31","0","x"),30))
-        assertEquals(setOf("1","30","31"), normalizeAnnualMarks(setOf("1","30","31"),31))
+        assertEquals(setOf("1","30"), normalizeAnnualMarks(setOf("1","30","31"),30))
+    }
+    @Test fun dhikrDayCountersAreIndependentAndBoundedToOneHundred() {
+        assertEquals("dhikr-day:Salavat:1995:0:1", dhikrDayKey("Salavat",1995,0,1))
+        assertEquals(setOf(1,30,100), normalizeDhikrDayMarks(setOf("1","30","100","101","0","x")))
+        var marks=emptySet<Int>()
+        repeat(100) { marks=nextDhikrMark(marks) }
+        assertEquals((1..100).toSet(),marks)
+        assertEquals(marks,nextDhikrMark(marks))
+        marks=previousDhikrMark(marks)
+        assertEquals((1..99).toSet(),marks)
+        assertEquals(emptySet<Int>(),previousDhikrMark(emptySet()))
+        val dayOne=nextDhikrMark(emptySet())
+        val dayTwo=nextDhikrMark(emptySet())
+        assertEquals(setOf(1),dayOne)
+        assertEquals(setOf(1),dayTwo)
     }
     @Test fun calendarsAndDuration() {
         val date = LocalDate.of(2026, 12, 25)
