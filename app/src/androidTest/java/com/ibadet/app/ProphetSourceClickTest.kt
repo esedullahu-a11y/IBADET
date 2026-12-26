@@ -168,7 +168,6 @@ class ProphetSourceClickTest {
         compose.onNodeWithTag("annual-back").performClick()
         compose.onNodeWithTag("annual-back").performClick()
         compose.onNodeWithTag("annual-back").performClick()
-        compose.onNodeWithTag("annual-back").performClick()
         compose.onNodeWithTag("annual-catalog-SÜBHANALLAH").performClick()
         compose.onNodeWithTag("annual-catalog-1995").performClick()
         compose.onNodeWithTag("annual-catalog-OCAK").performClick()
