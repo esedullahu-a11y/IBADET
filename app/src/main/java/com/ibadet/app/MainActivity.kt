@@ -437,7 +437,12 @@ private fun IbadetApp(context: Context, themeId: String, textScale: Float, image
         selectedSection == "Allah" -> AllahNamesScreen(context, initialItem) { goBack() }
         
         selectedSection == "Namazlarım" -> AnnualPrayerTrackingScreen(context,{ openSection("NAMAZLARIM YILLIK AYARLARI") },{ goBack() })
-        selectedSection == "NAMAZLARIM YILLIK AYARLARI" -> PrayerAnnualSettingsScreen(context) { openSection("Namazlarım") }
+        selectedSection == "NAMAZLARIM YILLIK AYARLARI" -> PrayerAnnualSettingsScreen(context) {
+            parentSections.clear()
+            parentPages.clear()
+            selectedSection = "Namazlarım"
+            page = 0
+        }
         selectedSection == "Zikirlerim" -> AnnualWorshipScreen(context,"Zikirlerim",{ openSection("ZİKİRLERİM AYARLARI") },{ goBack() })
         selectedSection == "Oruçlarım" -> AnnualWorshipScreen(context,"Oruçlarım",{ openSection("ORUÇLARIM AYARLARI") },{ goBack() })
         selectedSection == "Geçmişlerim" -> FeatureSectionScreen(
