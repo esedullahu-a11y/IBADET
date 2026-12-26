@@ -174,8 +174,8 @@ class ProphetSourceClickTest {
         compose.onNodeWithTag("annual-catalog-OCAK").performClick()
         compose.onNodeWithTag("annual-day-1").assertExists()
         val prefs = compose.activity.getSharedPreferences("ibadet_dhikr_years", android.content.Context.MODE_PRIVATE)
-        assertTrue(prefs.getStringSet("dhikr:Allahu Ekber:"+annualMonthKey(1995,0),emptySet()).orEmpty().contains("1"))
-        assertTrue(prefs.getStringSet("dhikr:Sübhanallah:"+annualMonthKey(1995,0),emptySet()).orEmpty().isEmpty())
+        assertTrue(prefs.getStringSet(dhikrDayKey("Allahu Ekber",1995,0,1),emptySet()).orEmpty().contains("1"))
+        assertTrue(prefs.getStringSet(dhikrDayKey("Sübhanallah",1995,0,1),emptySet()).orEmpty().isEmpty())
     }
 
 }
