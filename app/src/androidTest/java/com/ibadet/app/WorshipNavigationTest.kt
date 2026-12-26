@@ -73,6 +73,8 @@ class WorshipNavigationTest {
             rule.onNodeWithTag("prayer-month-progress").assertTextEquals("1/30")
             rule.onNodeWithTag("prayer-year-back").performClick()
             rule.onNodeWithTag("prayer-name-list").assertExists()
+            rule.onNodeWithTag("prayer-year-back").performClick()
+            rule.onNodeWithTag("prayer-year-list").assertExists()
         } finally {
             val editor=prefs.edit()
             if(old==null) editor.remove(key) else editor.putStringSet(key,old)
