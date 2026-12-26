@@ -921,6 +921,11 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
             var numberMarks by remember(numberKey) {
                 mutableStateOf(normalizeDhikrDayMarks(prefs.getStringSet(numberKey,emptySet()).orEmpty()))
             }
+            var numberPage by remember(numberKey) {
+                mutableIntStateOf(prefs.getInt(numberKey+":page",0).coerceIn(0,3))
+            }
+            val pageStart=numberPage*30+1
+            val pageEnd=minOf(pageStart+29,100)
             Text((upperTr(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty())+" • "+y+" • "+annualMonthNames[mo]+" • "+selectedDay+". GÜN"),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                 Text("TAMAMLANAN",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.SemiBold)
@@ -932,8 +937,8 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
                 horizontalArrangement=Arrangement.spacedBy(5.dp),
                 verticalArrangement=Arrangement.spacedBy(5.dp)
             ) {
-                items(100) { index ->
-                    val n=index+1
+                items(pageEnd-pageStart+1) { index ->
+                    val n=pageStart+index
                     val done=n in numberMarks
                     Surface(
                         shape=RoundedCornerShape(9.dp),
@@ -948,6 +953,19 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
                         }
                     }
                 }
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                TextButton(
+                    onClick={numberPage=(numberPage-1).coerceAtLeast(0);prefs.edit().putInt(numberKey+":page",numberPage).apply()},
+                    enabled=numberPage>0,
+                    modifier=Modifier.testTag("dhikr-day-page-previous")
+                ) { Text("ÖNCEKİ") }
+                Text("$pageStart–$pageEnd / 100",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.primary,modifier=Modifier.testTag("dhikr-day-page-label"))
+                TextButton(
+                    onClick={numberPage=(numberPage+1).coerceAtMost(3);prefs.edit().putInt(numberKey+":page",numberPage).apply()},
+                    enabled=numberPage<3,
+                    modifier=Modifier.testTag("dhikr-day-page-next")
+                ) { Text("SONRAKİ") }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically) {
                 OutlinedButton(
