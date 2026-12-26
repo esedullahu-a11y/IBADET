@@ -855,7 +855,10 @@ internal fun nextDhikrMark(marks:Set<Int>):Set<Int> {
     val next=(1..100).firstOrNull { it !in marks } ?: return marks
     return marks+next
 }
-internal fun previousDhikrMark(marks:Set<Int>):Set<Int> = marks - (marks.maxOrNull() ?: return marks)
+internal fun previousDhikrMark(marks:Set<Int>):Set<Int> {
+    val last=marks.maxOrNull() ?: return marks
+    return marks-last
+}
 
 @Composable
 internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->Unit,onBack:()->Unit) {
