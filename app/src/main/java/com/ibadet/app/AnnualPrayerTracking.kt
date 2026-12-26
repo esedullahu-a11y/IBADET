@@ -109,6 +109,7 @@ private fun PrayerYearRow(label:String,tag:String,onClick:()->Unit) {
 
 @Composable
 internal fun PrayerAnnualSettingsScreen(context:Context,onBack:()->Unit) {
+    BackHandler { onBack() }
     val prefs=remember(context) { context.getSharedPreferences(prayerAnnualPrefs,Context.MODE_PRIVATE) }
     var yearInput by remember { mutableStateOf("") }
     var prayerInput by remember { mutableStateOf("") }
