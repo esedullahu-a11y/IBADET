@@ -113,7 +113,24 @@ internal fun WorshipSummary(context: Context, section: String, item: String, com
 
 @Composable
 internal fun WorshipSectionSettings(context: Context, section: String, onCustom: () -> Unit, onBack: () -> Unit) {
-    var group by remember { mutableStateOf<String?>(null) }
+    var group by remember(section) { mutableStateOf<String?>(null) }
+    if (group == null) {
+        when (section) {
+            TESBIHAT_SECTION -> {
+                TesbihatAnnualSettingsScreen(context, onBack)
+                return
+            }
+            "Namazlarım" -> {
+                PrayerAnnualSettingsScreen(context, onBack)
+                return
+            }
+            "Oruçlarım", "Zikirlerim" -> {
+                AnnualWorshipSettings(context, section, onBack,
+                    if (section == "Zikirlerim") ({ group = "sira" }) else null)
+                return
+            }
+        }
+    }
     var names by remember { mutableStateOf(WorshipGoals.names(context,section)) }
     var selected by remember(group) { mutableStateOf<String?>(null) }
     var savedNotice by remember(group) { mutableStateOf(false) }

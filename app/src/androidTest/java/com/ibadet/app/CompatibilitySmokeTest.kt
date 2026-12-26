@@ -34,4 +34,19 @@ class CompatibilitySmokeTest {
         rule.onNodeWithText("Oturumu başlat / sürdür").assertDoesNotExist()
         rule.onNodeWithText("Oturumu bitir").assertDoesNotExist()
     }
+
+    @Test fun launcherUsesIslandAndRendersOnDevice() {
+        val activity = rule.activity
+        assertEquals(R.mipmap.ic_launcher, activity.applicationInfo.icon)
+        val icon = requireNotNull(activity.getDrawable(R.mipmap.ic_launcher))
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            assertTrue(icon is android.graphics.drawable.AdaptiveIconDrawable)
+        }
+        val image = android.graphics.Bitmap.createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, 144, 144)
+        icon.draw(android.graphics.Canvas(image))
+        val colors = (30..114 step 6).flatMap { x -> (30..114 step 6).map { y -> image.getPixel(x, y) } }
+        assertTrue(colors.distinct().size > 50)
+        assertTrue(colors.count { android.graphics.Color.green(it) > android.graphics.Color.blue(it) } > colors.size / 2)
+    }
 }
