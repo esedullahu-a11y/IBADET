@@ -258,8 +258,8 @@ internal fun PersonalCounterScreen(context: Context, initialScope: String?, onBa
                 Text("TAMAMLANMAYAN SAYI: ${(selected.target-selected.value).coerceAtLeast(0)}")
                 Text("ŞU ANKİ TAMAMLANAN SAYI: ${currentWorshipCount("Özel Sayaçlar",selected.id)}")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick={ PersonalizationStore.adjust(context,selected.id,-1); if(selected.value>0) CurrentWorshipCounts.record("Özel Sayaçlar",selected.id,-1); refresh() },modifier=Modifier.weight(1f)) { Text("AZALT") }
-                    Button(onClick={ PersonalizationStore.adjust(context,selected.id,1); if(selected.value<Int.MAX_VALUE) CurrentWorshipCounts.record("Özel Sayaçlar",selected.id,1); refresh() },modifier=Modifier.weight(1f)) { Text("ARTIR") }
+                    OutlinedButton(onClick={ PersonalizationStore.adjust(context,selected.id,-1); if(selected.value>0) CurrentWorshipCounts.record("Özel Sayaçlar",selected.id,-1); refresh() },modifier=Modifier.size(width=48.dp,height=44.dp),contentPadding=PaddingValues(0.dp)) { Text("−",fontSize=23.sp) }
+                    Button(onClick={ PersonalizationStore.adjust(context,selected.id,1); if(selected.value<Int.MAX_VALUE) CurrentWorshipCounts.record("Özel Sayaçlar",selected.id,1); refresh() },modifier=Modifier.size(width=48.dp,height=44.dp),contentPadding=PaddingValues(0.dp)) { Text("+",fontSize=23.sp) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick={ editor=true },modifier=Modifier.weight(1f)) { Text("DÜZENLE") }
@@ -312,8 +312,8 @@ internal fun SectionPersonalCounters(context:Context, section:String) {
             Text("TAMAMLANAN SAYI: "+row.value)
             Text("TAMAMLANMAYAN SAYI: "+(row.target-row.value).coerceAtLeast(0))
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick={PersonalizationStore.adjust(context,row.id,-1);rows=PersonalizationStore.counters(context).filter { it.section==section }}) { Text("AZALT") }
-                Button(onClick={PersonalizationStore.adjust(context,row.id,1);rows=PersonalizationStore.counters(context).filter { it.section==section }}) { Text("ARTIR") }
+                OutlinedButton(onClick={PersonalizationStore.adjust(context,row.id,-1);rows=PersonalizationStore.counters(context).filter { it.section==section }},modifier=Modifier.size(width=48.dp,height=44.dp),contentPadding=PaddingValues(0.dp)) { Text("−",fontSize=23.sp) }
+                Button(onClick={PersonalizationStore.adjust(context,row.id,1);rows=PersonalizationStore.counters(context).filter { it.section==section }},modifier=Modifier.size(width=48.dp,height=44.dp),contentPadding=PaddingValues(0.dp)) { Text("+",fontSize=23.sp) }
             }
         }
     },confirmButton={TextButton(onClick={selected=null}) { Text("KAPAT") }})
