@@ -41,9 +41,12 @@ class WorshipNavigationTest {
             rule.onNodeWithTag("prayer-add-year").performClick()
             rule.onNodeWithTag("prayer-add-name-input").performTextInput("TEST NAMAZI")
             rule.onNodeWithTag("prayer-add-name").performClick()
-            sendHardwareBack()
+            rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
             rule.onNodeWithTag("prayer-year-list").assertExists()
+            rule.onNodeWithTag("prayer-year-list").performScrollToNode(hasTestTag("prayer-year-2031"))
             rule.onNodeWithTag("prayer-year-2031").performClick()
+            rule.onNodeWithTag("prayer-name-list").performScrollToNode(hasTestTag("prayer-name-${"TEST NAMAZI".hashCode()}"))
             rule.onNodeWithTag("prayer-name-${"TEST NAMAZI".hashCode()}").assertExists()
         } finally {
             val editor=prefs.edit()
@@ -71,6 +74,8 @@ class WorshipNavigationTest {
             rule.onNodeWithTag("prayer-month-0").performClick()
             rule.onNodeWithTag("prayer-day-7").assertExists()
             rule.onNodeWithTag("prayer-month-progress").assertTextEquals("1/30")
+            rule.onNodeWithTag("prayer-year-back").performClick()
+            rule.onNodeWithTag("prayer-month-list").assertExists()
             rule.onNodeWithTag("prayer-year-back").performClick()
             rule.onNodeWithTag("prayer-name-list").assertExists()
             rule.onNodeWithTag("prayer-year-back").performClick()
