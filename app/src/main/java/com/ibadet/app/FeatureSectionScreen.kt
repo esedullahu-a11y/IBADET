@@ -846,8 +846,17 @@ internal fun TesbihatPages(context:Context,prayer:String,count:Int,onCountChange
 
 internal val annualMonthNames=listOf("OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK")
 internal fun annualMonthKey(year:Int,month:Int)="month:"+year+":"+month
-internal fun annualDayCount(fasting:Boolean):Int=if(fasting) 30 else 31
+internal fun annualDayCount(fasting:Boolean):Int=30
 internal fun normalizeAnnualMarks(marks:Set<String>,dayCount:Int):Set<String> = marks.filterTo(mutableSetOf()) { it.toIntOrNull()?.let { day -> day in 1..dayCount } == true }
+internal fun dhikrDayKey(dhikr:String?,year:Int,month:Int,day:Int)="dhikr-day:"+dhikr.orEmpty()+":"+year+":"+month+":"+day
+internal fun normalizeDhikrDayMarks(marks:Set<String>):Set<Int> = marks.mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 1..100 } }.toSet()
+internal fun nextDhikrMark(marks:Set<Int>):Set<Int> {
+    if(marks.size>=100) return marks
+    val next=(1..100).firstOrNull { it !in marks } ?: return marks
+    return marks+next
+}
+internal fun previousDhikrMark(marks:Set<Int>):Set<Int> = marks - (marks.maxOrNull() ?: return marks)
+
 @Composable
 internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->Unit,onBack:()->Unit) {
     val fasting=section=="Oruçlarım"
@@ -857,9 +866,10 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
     val custom = PersonalizationStore.counters(context).filter { it.section==section }
     var year by remember { mutableStateOf<Int?>(null) }
     var month by remember { mutableStateOf<Int?>(null) }
+    var selectedDay by remember { mutableIntStateOf(0) }
     var extra by remember { mutableStateOf("") }
     var years by remember { mutableStateOf(((1995..2030).toList()+prefs.getStringSet("extra",emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }).distinct().sorted()) }
-    fun back() { when { month!=null -> month=null;year!=null -> year=null;group!="" -> { group="";dhikr=null };else -> onBack() } }
+    fun back() { when { selectedDay>0 -> selectedDay=0; month!=null -> month=null;year!=null -> year=null;group!="" -> { group="";dhikr=null };else -> onBack() } }
     androidx.activity.compose.BackHandler { back() }
     if(group=="RAMAZAN") {
         FeatureSectionScreen(context,"Ramazanlarım",onBack={group=""})
@@ -901,6 +911,59 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
             LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.weight(1f).testTag("annual-month-list")) {
                 items(annualMonthNames.indices.toList()) { i -> AnnualCatalogRow(annualMonthNames[i]) { month=i } }
             }
+        } else if(!fasting && selectedDay>0) {
+            val y=year!!
+            val mo=month!!
+            val numberKey=dhikrDayKey(dhikr,y,mo,selectedDay)
+            var numberMarks by remember(numberKey) {
+                mutableStateOf(normalizeDhikrDayMarks(prefs.getStringSet(numberKey,emptySet()).orEmpty()))
+            }
+            Text((upperTr(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty())+" • "+y+" • "+annualMonthNames[mo]+" • "+selectedDay+". GÜN"),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                Text("TAMAMLANAN",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.SemiBold)
+                Text(numberMarks.size.toString()+"/100",fontSize=20.sp,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold,modifier=Modifier.testTag("dhikr-day-progress"))
+            }
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns=androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),
+                modifier=Modifier.weight(1f).fillMaxWidth().testTag("dhikr-day-number-grid"),
+                horizontalArrangement=Arrangement.spacedBy(5.dp),
+                verticalArrangement=Arrangement.spacedBy(5.dp)
+            ) {
+                items(100) { index ->
+                    val n=index+1
+                    val done=n in numberMarks
+                    Surface(
+                        shape=RoundedCornerShape(9.dp),
+                        color=if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        modifier=Modifier.height(42.dp).testTag("dhikr-day-number-"+n).clickable {
+                            numberMarks=if(done) numberMarks-n else numberMarks+n
+                            prefs.edit().putStringSet(numberKey,numberMarks.map { it.toString() }.toSet()).apply()
+                        }
+                    ) {
+                        Box(contentAlignment=Alignment.Center) {
+                            Text(n.toString(),fontSize=14.sp,fontWeight=FontWeight.Medium,color=if(done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick={
+                        numberMarks=previousDhikrMark(numberMarks)
+                        prefs.edit().putStringSet(numberKey,numberMarks.map { it.toString() }.toSet()).apply()
+                    },
+                    enabled=numberMarks.isNotEmpty(),
+                    modifier=Modifier.weight(1f).height(48.dp).testTag("dhikr-day-minus")
+                ) { Text("−",fontSize=25.sp,fontWeight=FontWeight.Bold) }
+                Button(
+                    onClick={
+                        numberMarks=nextDhikrMark(numberMarks)
+                        prefs.edit().putStringSet(numberKey,numberMarks.map { it.toString() }.toSet()).apply()
+                    },
+                    enabled=numberMarks.size<100,
+                    modifier=Modifier.weight(1f).height(48.dp).testTag("dhikr-day-plus")
+                ) { Text("+",fontSize=25.sp,fontWeight=FontWeight.Bold) }
+            }
         } else {
             val y=year!!
             val mo=month!!
@@ -912,16 +975,21 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
             )) }
             var current by remember(key) { mutableIntStateOf(0) }
             Text((if(fasting) "" else upperTr(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty())+" • ")+y.toString()+" • "+annualMonthNames[mo],fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-            WorshipSummary(context,section,dhikr ?: "Genel",marks.size,current,pageTarget=dayCount)
+            if(fasting) WorshipSummary(context,section,dhikr ?: "Genel",marks.size,current,pageTarget=dayCount)
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(columns=androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("annual-day-grid"),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                 items(dayCount) { index ->
                     val n=(index+1).toString()
                     val done=n in marks
-                    Surface(shape=RoundedCornerShape(9.dp),color=if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,modifier=Modifier.height(44.dp).testTag("annual-day-"+n).clickable {
-                        marks=if(done) marks-n else marks+n
-                        current=(current+if(done) -1 else 1).coerceAtLeast(0)
-                        prefs.edit().putStringSet(key,marks).apply()
-                    }) { Box(contentAlignment=Alignment.Center) { Text(n,fontSize=15.sp,color=if(done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) } }
+                    val dailyCount=if(fasting) 0 else normalizeDhikrDayMarks(prefs.getStringSet(dhikrDayKey(dhikr,y,mo,index+1),emptySet()).orEmpty()).size
+                    Surface(shape=RoundedCornerShape(9.dp),color=if(fasting && done || !fasting && dailyCount>0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,modifier=Modifier.height(44.dp).testTag("annual-day-"+n).clickable {
+                        if(fasting) {
+                            marks=if(done) marks-n else marks+n
+                            current=(current+if(done) -1 else 1).coerceAtLeast(0)
+                            prefs.edit().putStringSet(key,marks).apply()
+                        } else {
+                            selectedDay=index+1
+                        }
+                    }) { Box(contentAlignment=Alignment.Center) { Text(n,fontSize=15.sp,color=if(fasting && done || !fasting && dailyCount>0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) } }
                 }
             }
         }
