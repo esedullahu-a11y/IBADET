@@ -974,7 +974,7 @@ private fun HomeScreen(context: Context, homeListState: LazyListState, onOpen: (
         }
         HomeOrganization.loadGroups(context).forEach { group ->
             item(key = "group-" + group) {
-                Text(PersonalizationStore.label(context, group), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp).testTag("home-group-" + group))
+                Text(upperTr(PersonalizationStore.label(context, group)), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp).testTag("home-group-" + group))
             }
             items(HomeOrganization.loadSections(context, group), key = { "home-section-" + it }) { route ->
                 val section = HomeOrganization.sections.getValue(route)
@@ -1027,7 +1027,7 @@ private fun SectionCard(title: String, subtitle: String, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(PersonalizationStore.label(androidx.compose.ui.platform.LocalContext.current,if (title == "KUR\'AN\'I KERİM") "Kur’an-ı Kerim" else title,title), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(upperTr(PersonalizationStore.label(androidx.compose.ui.platform.LocalContext.current, if (title == "KUR\\'AN\\'I KERİM") "Kur’an-ı Kerim" else title, title)), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Spacer(Modifier.height(3.dp))
                 Text(subtitle, color = Muted, fontSize = 11.sp)
             }

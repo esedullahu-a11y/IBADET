@@ -21,6 +21,12 @@ class OrganizationAndCalendarTest {
         assertEquals(original[0], moved[1])
         assertEquals(original.toSet(), moved.toSet())
     }
+    @Test fun fastingMonthsHaveThirtyDaysAndIgnoreLegacyDayThirtyOne() {
+        assertEquals(30, annualDayCount(true))
+        assertEquals(31, annualDayCount(false))
+        assertEquals(setOf("1","15","30"), normalizeAnnualMarks(setOf("1","15","30","31","0","x"),30))
+        assertEquals(setOf("1","30","31"), normalizeAnnualMarks(setOf("1","30","31"),31))
+    }
     @Test fun calendarsAndDuration() {
         val date = LocalDate.of(2026, 12, 25)
         assertEquals("25 Aralık 2026", DualCalendar.gregorian(date))

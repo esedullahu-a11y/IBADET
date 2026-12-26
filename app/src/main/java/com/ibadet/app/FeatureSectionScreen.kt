@@ -846,6 +846,8 @@ internal fun TesbihatPages(context:Context,prayer:String,count:Int,onCountChange
 
 internal val annualMonthNames=listOf("OCAK","ŞUBAT","MART","NİSAN","MAYIS","HAZİRAN","TEMMUZ","AĞUSTOS","EYLÜL","EKİM","KASIM","ARALIK")
 internal fun annualMonthKey(year:Int,month:Int)="month:"+year+":"+month
+internal fun annualDayCount(fasting:Boolean):Int=if(fasting) 30 else 31
+internal fun normalizeAnnualMarks(marks:Set<String>,dayCount:Int):Set<String> = marks.filterTo(mutableSetOf()) { it.toIntOrNull()?.let { day -> day in 1..dayCount } == true }
 @Composable
 internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->Unit,onBack:()->Unit) {
     val fasting=section=="Oruçlarım"
@@ -879,9 +881,12 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
                 items(custom) { row -> AnnualCatalogRow(upperTr(row.name)) { dhikr="custom:"+row.id;group="YILLIK" } }
             }
         } else if(group=="") {
-            SectionPersonalCounters(context,section)
+            if(custom.isNotEmpty()) AnnualCatalogRow("ÖZEL SAYAÇLAR") { group="ÖZEL" }
             AnnualCatalogRow("RAMAZAN ORUÇLARIM") { group="RAMAZAN" }
             AnnualCatalogRow("YILLIK ORUÇLARIM") { group="YILLIK" }
+        } else if(group=="ÖZEL") {
+            Text("ÖZEL SAYAÇLAR",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+            SectionPersonalCounters(context,section)
         } else if(year==null) {
             if(!fasting) Text(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty(),fontWeight=FontWeight.Bold)
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -900,12 +905,16 @@ internal fun AnnualWorshipScreen(context:Context,section:String,onSettings:()->U
             val y=year!!
             val mo=month!!
             val key=if(fasting) annualMonthKey(y,mo) else "dhikr:"+dhikr+":"+annualMonthKey(y,mo)
-            var marks by remember(key) { mutableStateOf(prefs.getStringSet(key,null)?.toSet() ?: if(!fasting && dhikr=="Allah") prefs.getStringSet(annualMonthKey(y,mo),null) ?: prefs.getStringSet("cells:"+y,emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.filter { it in (mo*31+1)..(mo*31+31) }.map { (it-mo*31).toString() }.toSet() else emptySet()) }
+            val dayCount=annualDayCount(fasting)
+            var marks by remember(key) { mutableStateOf(normalizeAnnualMarks(
+                prefs.getStringSet(key,null)?.toSet() ?: if(!fasting && dhikr=="Allah") prefs.getStringSet(annualMonthKey(y,mo),null) ?: prefs.getStringSet("cells:"+y,emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.filter { it in (mo*31+1)..(mo*31+31) }.map { (it-mo*31).toString() }.toSet() else emptySet(),
+                dayCount
+            )) }
             var current by remember(key) { mutableIntStateOf(0) }
             Text((if(fasting) "" else upperTr(custom.firstOrNull { "custom:"+it.id==dhikr }?.name ?: dhikr.orEmpty())+" • ")+y.toString()+" • "+annualMonthNames[mo],fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
-            WorshipSummary(context,section,dhikr ?: "Genel",marks.size,current,pageTarget=31)
+            WorshipSummary(context,section,dhikr ?: "Genel",marks.size,current,pageTarget=dayCount)
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(columns=androidx.compose.foundation.lazy.grid.GridCells.Fixed(5),modifier=Modifier.weight(1f).testTag("annual-day-grid"),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                items(31) { index ->
+                items(dayCount) { index ->
                     val n=(index+1).toString()
                     val done=n in marks
                     Surface(shape=RoundedCornerShape(9.dp),color=if(done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,modifier=Modifier.height(44.dp).testTag("annual-day-"+n).clickable {
