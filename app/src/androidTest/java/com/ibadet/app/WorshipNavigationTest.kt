@@ -12,99 +12,72 @@ import org.junit.Assert.*
 class WorshipNavigationTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
     @Test fun trackingAndLocalSettings() {
-        rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Namazlarım"))
-        rule.onNodeWithTag("section-Namazlarım").performClick()
-        val catalog=rule.onNodeWithTag("prayer-category-list")
-        try { catalog.assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 18: catalog.assertIsDisplayed()",e) }
-        rule.onNodeWithTag("tracking-prayer-grid").assertDoesNotExist()
-        rule.onNodeWithTag("prayer-group-GENEL").assertDoesNotExist()
-        rule.onNodeWithTag("prayer-group-VACİP NAMAZLAR").assertDoesNotExist()
-        rule.onNodeWithTag("prayer-group-FARZ NAMAZLARIMIN").performClick()
-        catalog.performScrollToNode(hasTestTag("prayer-category-Farz • Sabah"))
-        rule.onNodeWithTag("prayer-category-Farz • Sabah").performClick()
-        val grid=rule.onNodeWithTag("tracking-prayer-grid")
-        try { grid.assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 25: grid.assertIsDisplayed()",e) }
-        rule.onNodeWithTag("tracking-category-Farz • Sabah").assertExists()
-        rule.onNodeWithTag("tracking-number-1").assertExists()
-        grid.performScrollToIndex(29)
-        try { rule.onNodeWithTag("tracking-number-30").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 29: rule.onNodeWithTag(\"tracking-number-30\").assertIsDisplayed()",e) }
-        rule.onNodeWithTag("tracking-number-31").assertDoesNotExist()
-        rule.onNodeWithTag("tracking-back").performClick()
-        try { catalog.assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 32: catalog.assertIsDisplayed()",e) }
-        rule.onNodeWithTag("prayer-group-FARZ NAMAZLARIMIN").performClick()
-        catalog.performScrollToNode(hasTestTag("prayer-category-Farz • Sabah"))
-        rule.onNodeWithTag("prayer-category-Farz • Sabah").performClick()
-        rule.onNodeWithTag("tracking-category-Farz • Sabah").assertExists()
-        try { grid.assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 37: grid.assertIsDisplayed()",e) }
-        rule.onNodeWithTag("tracking-number-1").assertExists()
-        rule.onNodeWithTag("section-settings").performClick()
-        rule.onNodeWithTag("worship-settings").assertExists()
-        rule.onNodeWithTag("settings-choice-hedef").assertExists().performClick()
-        rule.onNodeWithTag("worship-goal-settings").assertExists()
-        rule.onNodeWithTag("settings-choice-FARZ").assertExists()
-        listOf(100,300,500,700,1000).forEach { rule.onNodeWithTag("goal-preset-"+it).assertExists() }
-        rule.onNodeWithTag("goal-preset-30").assertDoesNotExist()
-        rule.onNodeWithText("SABAH NAMAZLARIMIN FARZI").performClick()
-        rule.onNodeWithTag("worship-goal-Farz • Sabah").assertExists()
-        try { rule.onNodeWithTag("worship-save-all").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 48: rule.onNodeWithTag(\"worship-save-all\").assertIsDisplayed()",e) }
         val context=rule.activity
-        val other=WorshipGoals.target(context,"Namazlarım","Farz • Öğle")
-        val original=WorshipGoals.target(context,"Namazlarım","Farz • Sabah")
+        val prefs=context.getSharedPreferences("ibadet_prayer_yearly",android.content.Context.MODE_PRIVATE)
+        val oldYears=prefs.getStringSet("extra_years",emptySet())?.toSet()
+        val oldNames=prefs.getStringSet("custom_prayers",emptySet())?.toSet()
         try {
-            rule.onNodeWithTag("goal-preset-700").performClick()
-            rule.onNodeWithTag("worship-save-all").performClick()
-            try { rule.onNodeWithText("KAYDEDİLDİ").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 55: rule.onNodeWithText(\"KAYDEDİLDİ\").assertIsDisplayed()",e) }
-            assertEquals(700,WorshipGoals.target(context,"Namazlarım","Farz • Sabah"))
-            assertEquals(other,WorshipGoals.target(context,"Namazlarım","Farz • Öğle"))
-        } finally { WorshipGoals.save(context,"Namazlarım","Farz • Sabah",original) }
-        sendHardwareBack()
-        try { rule.onNodeWithTag("worship-settings").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 60: rule.onNodeWithTag(\"worship-settings\").assertIsDisplayed()",e) }
-        rule.onNodeWithTag("worship-settings").performScrollToNode(hasTestTag("settings-choice-ad"))
-        rule.onNodeWithTag("settings-choice-ad").performClick()
-        rule.onNodeWithTag("worship-settings").performScrollToNode(hasTestTag("settings-choice-Farz • Sabah"))
-        rule.onNodeWithTag("settings-choice-Farz • Sabah").assertExists().performClick()
-        rule.onNodeWithTag("worship-settings").performScrollToIndex(WorshipGoals.names(context,"Namazlarım").chunked(5).size+1)
-        rule.onNodeWithTag("worship-settings").performScrollToNode(hasText("KAYDET"))
-        try { rule.onNodeWithText("KAYDET").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 67: rule.onNodeWithText(\"KAYDET\").assertIsDisplayed()",e) }
-        sendHardwareBack()
-        rule.onNodeWithTag("worship-settings").performScrollToNode(hasTestTag("settings-choice-sira"))
-        rule.onNodeWithTag("settings-choice-sira").performClick()
-        rule.onNodeWithTag("worship-settings").performScrollToNode(hasTestTag("settings-choice-Farz • Sabah"))
-        rule.onNodeWithTag("settings-choice-Farz • Sabah").assertExists().performClick()
-        rule.onNodeWithTag("worship-settings").performScrollToIndex(WorshipGoals.names(context,"Namazlarım").chunked(5).size+1)
-        rule.onNodeWithTag("worship-settings").performScrollToNode(hasText("SIRA NUMARASI"))
-        try { rule.onNodeWithText("SIRA NUMARASI").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 75: rule.onNodeWithText(\"SIRA NUMARASI\").assertIsDisplayed()",e) }
-        rule.onNodeWithTag("worship-settings").performScrollToIndex(0)
-        sendHardwareBack()
-        rule.waitForIdle()
-        rule.onNodeWithTag("settings-choice-sira").assertExists()
-        sendHardwareBack()
-        rule.waitForIdle()
-        try { rule.onNodeWithTag("tracking-category-Farz • Sabah").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 78: rule.onNodeWithTag(\"tracking-category-Farz • Sabah\").assertIsDisplayed()",e) }
-        sendHardwareBack()
-        try { catalog.assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 80: catalog.assertIsDisplayed()",e) }
-        sendHardwareBack()
-        try { rule.onNodeWithTag("home-sections-list").assertIsDisplayed() } catch (e: AssertionError) { throw AssertionError("Visibility check 82: rule.onNodeWithTag(\"home-sections-list\").assertIsDisplayed()",e) }
-    }
-    @Test fun prayerPageJumpPersistsAndReturnsToCatalog() {
-        val prefs=rule.activity.getSharedPreferences("ibadet_tracking",android.content.Context.MODE_PRIVATE)
-        val old=prefs.getInt("page:Farz • Sabah",0)
-        try {
-            prefs.edit().putInt("page:Farz • Sabah",0).commit()
             rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Namazlarım"))
             rule.onNodeWithTag("section-Namazlarım").performClick()
-            rule.onNodeWithTag("prayer-group-FARZ NAMAZLARIMIN").performClick()
-            rule.onNodeWithTag("prayer-category-list").performScrollToNode(hasTestTag("prayer-category-Farz • Sabah"))
-            rule.onNodeWithTag("prayer-category-Farz • Sabah").performClick()
-            rule.onNodeWithText("SAYFA NUMARASI").performTextInput("7")
-            rule.onNodeWithText("GİT",ignoreCase=false).performClick()
-            rule.waitForIdle()
-            assertEquals(6,prefs.getInt("page:Farz • Sabah",-1))
-            rule.onNodeWithTag("tracking-prayer-grid").performScrollToIndex(0)
-            rule.onNodeWithTag("tracking-number-181").assertExists()
-            rule.onNodeWithTag("tracking-back").performClick()
-            rule.onNodeWithTag("prayer-category-list").assertExists()
-        } finally { prefs.edit().putInt("page:Farz • Sabah",old).commit() }
+            rule.onNodeWithTag("prayer-year-list").assertIsDisplayed()
+            rule.onNodeWithTag("prayer-year-1995").performClick()
+            val firstPrayer=prayerAnnualNames(context).first()
+            rule.onNodeWithTag("prayer-name-${firstPrayer.hashCode()}").performClick()
+            rule.onNodeWithTag("prayer-month-list").assertIsDisplayed()
+            rule.onNodeWithTag("prayer-month-0").performClick()
+            rule.onNodeWithTag("prayer-day-grid").assertIsDisplayed()
+            rule.onNodeWithTag("prayer-day-1").performClick()
+            rule.onNodeWithTag("prayer-month-progress").assertTextEquals("1/30")
+            rule.onNodeWithTag("prayer-year-back").performClick()
+            rule.onNodeWithTag("prayer-month-list").assertExists()
+            rule.onNodeWithTag("prayer-year-back").performClick()
+            rule.onNodeWithTag("prayer-name-list").assertExists()
+            rule.onNodeWithTag("prayer-year-back").performClick()
+            rule.onNodeWithTag("prayer-year-list").assertExists()
+
+            rule.onNodeWithTag("prayer-year-settings").performClick()
+            rule.onNodeWithText("NAMAZLARIM AYARLARI").assertExists()
+            rule.onNodeWithTag("prayer-add-year-input").performTextInput("2031")
+            rule.onNodeWithTag("prayer-add-year").performClick()
+            rule.onNodeWithTag("prayer-add-name-input").performTextInput("TEST NAMAZI")
+            rule.onNodeWithTag("prayer-add-name").performClick()
+            sendHardwareBack()
+            rule.onNodeWithTag("prayer-year-list").assertExists()
+            rule.onNodeWithTag("prayer-year-2031").performClick()
+            rule.onNodeWithTag("prayer-name-${"TEST NAMAZI".hashCode()}").assertExists()
+        } finally {
+            val editor=prefs.edit()
+            if(oldYears==null) editor.remove("extra_years") else editor.putStringSet("extra_years",oldYears)
+            if(oldNames==null) editor.remove("custom_prayers") else editor.putStringSet("custom_prayers",oldNames)
+            editor.commit()
+        }
+    }
+    @Test fun prayerPageJumpPersistsAndReturnsToCatalog() {
+        val context=rule.activity
+        val prefs=context.getSharedPreferences("ibadet_prayer_yearly",android.content.Context.MODE_PRIVATE)
+        val firstPrayer=prayerAnnualNames(context).first()
+        val key=prayerAnnualKey(firstPrayer,1995,0)
+        val old=prefs.getStringSet(key,null)?.toSet()
+        try {
+            prefs.edit().remove(key).commit()
+            rule.onNodeWithTag("home-sections-list").performScrollToNode(hasTestTag("section-Namazlarım"))
+            rule.onNodeWithTag("section-Namazlarım").performClick()
+            rule.onNodeWithTag("prayer-year-1995").performClick()
+            rule.onNodeWithTag("prayer-name-${firstPrayer.hashCode()}").performClick()
+            rule.onNodeWithTag("prayer-month-0").performClick()
+            rule.onNodeWithTag("prayer-day-7").performClick()
+            rule.onNodeWithTag("prayer-month-progress").assertTextEquals("1/30")
+            rule.onNodeWithTag("prayer-year-back").performClick()
+            rule.onNodeWithTag("prayer-month-0").performClick()
+            rule.onNodeWithTag("prayer-day-7").assertExists()
+            rule.onNodeWithTag("prayer-month-progress").assertTextEquals("1/30")
+            rule.onNodeWithTag("prayer-year-back").performClick()
+            rule.onNodeWithTag("prayer-name-list").assertExists()
+        } finally {
+            val editor=prefs.edit()
+            if(old==null) editor.remove(key) else editor.putStringSet(key,old)
+            editor.commit()
+        }
     }
     @Test fun prayerCatalogHasThreeGroupsAndExactNames() {
         val groups=prayerCatalogGroups(widgetPrayerCategories)
